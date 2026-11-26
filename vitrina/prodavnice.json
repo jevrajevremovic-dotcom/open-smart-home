@@ -1,0 +1,6 @@
+[
+  { "id": "polica", "naziv": "Polica Shop", "grad": "Beograd", "sajt": "https://polica.example", "feed": "feeds/polica.xml", "dostava": 390, "besplatnaOd": 6000 },
+  { "id": "kutak", "naziv": "Kutak Heroja", "grad": "Novi Sad", "sajt": "https://kutak-heroja.example", "feed": "feeds/kutak.xml", "dostava": 350, "besplatnaOd": null },
+  { "id": "kocka", "naziv": "Kocka i Karta", "grad": "Niš", "sajt": "https://kocka-i-karta.example", "feed": "feeds/kocka.xml", "dostava": 300, "besplatnaOd": 5000 },
+  { "id": "pixel", "naziv": "Pixel Planeta", "grad": "Kragujevac", "sajt": "https://pixel-planeta.example", "feed": "feeds/pixel.xml", "dostava": 420, "besplatnaOd": 8000 }
+]

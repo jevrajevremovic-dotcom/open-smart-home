@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>kutak</title>
+    <link>https://kutak-heroja.example</link>
+    <item>
+      <g:id>KU-1000</g:id>
+      <g:title>Lego 75192 Millennium Falcon UCS</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/lego-75192-millennium-falcon-ucs</g:link>
+      <g:price>89.990,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>LEGO setovi</g:product_type>
+      <g:brand>LEGO</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000011</g:gtin>
+    </item>
+    <item>
+      <g:id>KU-1001</g:id>
+      <g:title>Lego Ideas 21318 Tree House</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/lego-ideas-21318-tree-house</g:link>
+      <g:price>26.490,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>LEGO setovi</g:product_type>
+      <g:brand>LEGO</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000028</g:gtin>
+    </item>
+    <item>
+      <g:id>KU-1002</g:id>
+      <g:title>Funko POP! Witcher - Geralt</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/funko-pop--witcher---geralt</g:link>
+      <g:price>2.290,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Figurice</g:product_type>
+      <g:brand>Funko</g:brand>
+      <g:condition>new</g:condition>
+    </item>
+    <item>
+      <g:id>KU-1004</g:id>
+      <g:title>Hot Toys Iron Man Mark III 1/6 figura</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/hot-toys-iron-man-mark-iii-1-6-figura</g:link>
+      <g:price>54.990,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Figurice &gt; Premium</g:product_type>
+      <g:brand>Hot Toys</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000059</g:gtin>
+    </item>
+    <item>
+      <g:id>KU-1005</g:id>
+      <g:title>Azul - Summer Pavilion</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/azul---summer-pavilion</g:link>
+      <g:price>4.790,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Društvene igre</g:product_type>
+      <g:brand>Next Move</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000066</g:gtin>
+    </item>
+    <item>
+      <g:id>KU-1006</g:id>
+      <g:title>Wingspan</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/wingspan</g:link>
+      <g:price>7.290,00 RSD</g:price>
+      <g:availability>out_of_stock</g:availability>
+      <g:product_type>Društvene igre</g:product_type>
+      <g:brand>Stonemaier</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000073</g:gtin>
+    </item>
+    <item>
+      <g:id>KU-1012</g:id>
+      <g:title>Warhammer 40k Combat Patrol: Space Marines</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/warhammer-40k-combat-patrol--space-marines</g:link>
+      <g:price>15.990,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Minijature &gt; Warhammer</g:product_type>
+      <g:brand>Games Workshop</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000134</g:gtin>
+    </item>
+    <item>
+      <g:id>KU-1014</g:id>
+      <g:title>Zagor - Knjiga 1 (Veseli četvrtak)</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/zagor---knjiga-1--veseli-četvrtak</g:link>
+      <g:price>1.290,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Stripovi &gt; Zagor</g:product_type>
+      <g:brand>Veseli četvrtak</g:brand>
+      <g:condition>new</g:condition>
+    </item>
+    <item>
+      <g:id>KU-1015</g:id>
+      <g:title>Zagor - Knjiga 2 (Veseli četvrtak)</g:title>
+      <g:link>https://kutak-heroja.example/proizvod/zagor---knjiga-2--veseli-četvrtak</g:link>
+      <g:price>1.290,00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Stripovi &gt; Zagor</g:product_type>
+      <g:brand>Veseli četvrtak</g:brand>
+      <g:condition>new</g:condition>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>pixel</title>
+    <link>https://pixel-planeta.example</link>
+    <item>
+      <g:id>PI-1000</g:id>
+      <g:title>LEGO Star Wars Millennium Falcon 75192</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/lego-star-wars-millennium-falcon-75192</g:link>
+      <g:price>RSD 99990</g:price>
+      <g:availability>out_of_stock</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; LEGO</g:product_type>
+      <g:brand>LEGO</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000011</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1002</g:id>
+      <g:title>Funko Pop Witcher Geralt</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/funko-pop-witcher-geralt</g:link>
+      <g:price>RSD 2690</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Figure</g:product_type>
+      <g:brand>Funko</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000035</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1003</g:id>
+      <g:title>Funko POP Darth Vader 01 Star Wars</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/funko-pop-darth-vader-01-star-wars</g:link>
+      <g:price>RSD 2190</g:price>
+      <g:availability>preorder</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Figure</g:product_type>
+      <g:brand>Funko</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000042</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1004</g:id>
+      <g:title>Hot Toys – Iron Man Mark III (1:6)</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/hot-toys---iron-man-mark-iii--1-6</g:link>
+      <g:price>RSD 52990</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Figure</g:product_type>
+      <g:brand>Hot Toys</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000059</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1009</g:id>
+      <g:title>MTG Dominaria United Draft Booster Display (36)</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/mtg-dominaria-united-draft-booster-display--36</g:link>
+      <g:price>RSD 17990</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Kartice</g:product_type>
+      <g:brand>Wizards of the Coast</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000103</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1010</g:id>
+      <g:title>Pokémon S&amp;V Booster Pack</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/pokémon-s-v-booster-pack</g:link>
+      <g:price>RSD 720</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Kartice</g:product_type>
+      <g:brand>Pokémon</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000110</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1011</g:id>
+      <g:title>Pokemon Elite Trainer Box Scarlet Violet</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/pokemon-elite-trainer-box-scarlet-violet</g:link>
+      <g:price>RSD 7490</g:price>
+      <g:availability>preorder</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Kartice</g:product_type>
+      <g:brand>Pokémon</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000127</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1013</g:id>
+      <g:title>8BitDo SN30 Pro kontroler</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/8bitdo-sn30-pro-kontroler</g:link>
+      <g:price>RSD 5290</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Retro gaming &gt; Kontroleri</g:product_type>
+      <g:brand>8BitDo</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000141</g:gtin>
+    </item>
+    <item>
+      <g:id>PI-1016</g:id>
+      <g:title>Dylan Dog – kolekcionarsko izdanje 1</g:title>
+      <g:link>https://pixel-planeta.example/proizvod/dylan-dog---kolekcionarsko-izdanje-1</g:link>
+      <g:price>RSD 1490</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kolekcionarstvo &gt; Stripovi</g:product_type>
+      <g:brand>Veseli četvrtak</g:brand>
+      <g:condition>new</g:condition>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,267 @@
+// Prijave sadržaja i panel za moderatore (radi samo sa serverom).
+"use strict";
+
+const RAZLOZI = {
+  prevara: "Prevara ili sumnjiva prodaja", lazni_predmet: "Lažan predmet ili kopija", zabranjeno: "Zabranjen predmet",
+  uvredljivo: "Uvredljivo ponašanje", spam: "Spam ili duplikat", pogresna_kategorija: "Pogrešna kategorija", drugo: "Nešto drugo",
+  automatski: "Automatski: sumnjiva reč",
+};
+const STATUS_OGLASA = { active: "Aktivan", sold: "Prodat", removed: "Uklonjen" };
+const vremeKratko = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/* ---------- opšti modal sa poljima ---------- */
+// polja: [{ ime, oznaka, tip: "textarea"|"select"|"radio", opcije: [[vrednost, tekst]], obavezno }]
+function pitaj({ naslov, opis = "", polja, dugme = "Potvrdi", opasno = false }) {
+  return new Promise((resolve) => {
+    const polje = (p) => {
+      if (p.tip === "radio") return `<fieldset class="trade-list"><legend class="small muted">${esc(p.oznaka)}</legend>${p.opcije.map(([v, t], i) =>
+        `<label class="trade-item" style="grid-template-columns:auto 1fr"><input type="radio" name="${p.ime}" value="${v}" ${i === 0 ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</fieldset>`;
+      if (p.tip === "select") return `<label class="field"><span>${esc(p.oznaka)}</span><select name="${p.ime}">${p.opcije.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select></label>`;
+      return `<label class="field"><span>${esc(p.oznaka)}</span><textarea name="${p.ime}" rows="3" maxlength="1000" ${p.obavezno ? "required" : ""} placeholder="${esc(p.placeholder || "")}"></textarea></label>`;
+    };
+    prikaziModal(`<form class="modal-box wide" id="pitajForm" role="dialog" aria-modal="true" aria-labelledby="pitajNaslov">
+      <h3 id="pitajNaslov">${esc(naslov)}</h3>${opis ? `<p class="muted small">${opis}</p>` : ""}
+      ${polja.map(polje).join("")}
+      <p class="form-msg" id="pitajMsg" role="alert"></p>
+      <div class="row" style="margin-top:16px"><button type="button" class="btn btn-ghost" data-close>Otkaži</button>
+        <button class="btn ${opasno ? "btn-danger" : "btn-primary"}" type="submit">${esc(dugme)}</button></div></form>`);
+    const f = document.getElementById("pitajForm");
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(f));
+      for (const p of polja) if (p.obavezno && !String(d[p.ime] || "").trim()) { document.getElementById("pitajMsg").textContent = `Popuni polje „${p.oznaka}“.`; return; }
+      zatvoriModal(); resolve(d);
+    });
+    f.querySelector("[data-close]").addEventListener("click", () => resolve(null));
+  });
+}
+
+/* ---------- dugme „Prijavi“ ---------- */
+function dugmePrijavi(cilj, tekst = "Prijavi") {
+  if (!SERVER) return "";
+  return `<button type="button" class="report-btn" data-prijavi='${esc(JSON.stringify(cilj))}'>${ikona("flag", "sm")}${esc(tekst)}</button>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-prijavi]");
+  if (!b) return;
+  if (trebaPrijava()) return;
+  const cilj = JSON.parse(b.dataset.prijavi);
+  const d = await pitaj({
+    naslov: cilj.listing_id ? "Prijavi oglas" : cilj.message_id ? "Prijavi poruku" : "Prijavi korisnika",
+    opis: "Prijava je anonimna za drugu stranu. Moderator je pregleda u roku od 24 sata.",
+    polja: [
+      { ime: "razlog", oznaka: "Razlog", tip: "radio", opcije: Object.entries(RAZLOZI).filter(([k]) => k !== "automatski" && (cilj.listing_id || !["pogresna_kategorija", "lazni_predmet"].includes(k))) },
+      { ime: "detalji", oznaka: "Šta se desilo? (nije obavezno)", placeholder: "Npr. traži uplatu unapred na drugi račun" },
+    ],
+    dugme: "Pošalji prijavu",
+  });
+  if (!d) return;
+  try { await SERVER.prijavi(cilj, d.razlog, d.detalji.trim()); toast("Hvala, prijava je poslata moderatorima", "flag"); }
+  catch (err) { toast(/duplicate|unique/i.test(err.message) ? "Ovaj oglas si već prijavio" : porukaGreske(err), "close"); }
+});
+
+/* ---------- panel ---------- */
+const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
+
+RUTE.admin = (_, params) => {
+  if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "#/", "Početna")}</section>` };
+  const tab = TABOVI.some(([t]) => t === params.get("t")) ? params.get("t") : "pregled";
+  setTimeout(() => crtajTab(tab, params));
+  return { naslov: "Administracija", html: `<section class="section admin">
+    <div class="cene-head"><div><span class="eyebrow">${ikona("shield", "sm")} ${SERVER.admin ? "Administrator" : "Moderator"}</span><h1>Administracija</h1></div></div>
+    <nav class="admin-tabs" aria-label="Delovi administracije">${TABOVI.filter(([t]) => t !== "reci" || SERVER.moderator).map(([t, n]) =>
+      `<a class="chip ${t === tab ? "on" : ""}" href="#/admin?t=${t}" ${t === tab ? 'aria-current="page"' : ""}>${n}<span class="tab-count" id="cnt-${t}"></span></a>`).join("")}</nav>
+    <div id="adminSadrzaj" class="admin-body"><p class="muted">Učitavam…</p></div></section>` };
+};
+
+async function crtajTab(tab, params) {
+  const el = document.getElementById("adminSadrzaj");
+  if (!el) return;
+  try {
+    const stat = (await SERVER.rpc("mod_statistika"))[0];
+    const c = document.getElementById("cnt-prijave"); if (c && stat.otvorenih_prijava) c.textContent = stat.otvorenih_prijava;
+    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
+  } catch (err) { el.innerHTML = `<p class="form-msg">${esc(porukaGreske(err))}</p>`; }
+}
+const osveziAdmin = () => { const p = new URLSearchParams(location.hash.split("?")[1] || ""); crtajTab(p.get("t") || "pregled", p); };
+
+async function tabPregled(_, s) {
+  const k = (n, t, link) => `<a class="stat ${link ? "stat-link" : ""}" ${link ? `href="${link}"` : ""}><span>${t}</span><b class="num">${n}</b></a>`;
+  return `<div class="admin-stats">
+    ${k(s.otvorenih_prijava, "Otvorene prijave", "#/admin?t=prijave")}${k(s.aktivni_oglasi, "Aktivni oglasi", "#/admin?t=oglasi")}
+    ${k(s.uklonjeni_oglasi, "Uklonjeni oglasi", "#/admin?t=oglasi&s=removed")}${k(s.korisnika, "Korisnici", "#/admin?t=korisnici")}
+    ${k(s.novih_korisnika_7d, "Novi korisnici (7 dana)")}${k(s.blokiranih, "Blokirani nalozi", "#/admin?t=korisnici")}
+    ${k(s.oglasa_24h, "Novi oglasi (24h)")}${k(s.ponuda_24h, "Ponude (24h)")}${k(s.poruka_24h, "Poruke (24h)")}</div>
+    <p class="muted small" style="margin-top:16px">Tri prijave istog oglasa od različitih ljudi automatski ga sklanjaju dok ga moderator ne pregleda. Sve radnje moderatora upisuju se u dnevnik.</p>`;
+}
+
+async function tabPrijave(params) {
+  const status = params.get("s") || "open";
+  const { data, error } = await SERVER.sb.from("reports")
+    .select("*, reporter:profiles!reports_reporter_id_fkey(username), listing:listings(id,title,status,removed_reason,seller:profiles!listings_seller_id_fkey(id,username)), reported:profiles!reports_reported_user_id_fkey(id,username), message:messages(id,body)")
+    .eq("status", status).order("created_at", { ascending: status !== "open" }).limit(100);
+  if (error) throw error;
+  const filt = `<div class="chips" style="margin-bottom:16px">${[["open", "Otvorene"], ["resolved", "Rešene"], ["dismissed", "Odbačene"]].map(([v, t]) => `<a class="chip ${v === status ? "on" : ""}" href="#/admin?t=prijave&s=${v}">${t}</a>`).join("")}</div>`;
+  if (!data.length) return filt + prazno("check", status === "open" ? "Nema otvorenih prijava." : "Nema prijava.", "#/admin", "Pregled");
+  return filt + `<ul class="admin-list">${data.map((r) => {
+    const prodavac = r.listing?.seller || r.reported;
+    return `<li class="admin-item">
+      <div class="ai-main">
+        <div class="ai-top"><span class="badge ${r.reason === "automatski" ? "b-auction" : "b-trade"}">${esc(RAZLOZI[r.reason])}</span>
+          <span class="muted small">${vremeKratko(r.created_at)} · ${r.reporter ? "prijavio @" + esc(r.reporter.username) : "sistem"}</span></div>
+        ${r.listing ? `<p><b>Oglas:</b> <a class="link" href="#/oglas/${r.listing.id}">${esc(r.listing.title)}</a> <span class="muted small">(${STATUS_OGLASA[r.listing.status]}${r.listing.removed_reason ? ": " + esc(r.listing.removed_reason) : ""})</span></p>` : ""}
+        ${r.message ? `<blockquote class="quoted">${esc(r.message.body)}</blockquote>` : ""}
+        ${prodavac ? `<p><b>Korisnik:</b> <a class="link" href="#/prodavac/${encodeURIComponent(prodavac.username)}">@${esc(prodavac.username)}</a></p>` : ""}
+        ${r.details ? `<p class="muted">„${esc(r.details)}”</p>` : ""}
+        ${r.status !== "open" ? `<p class="small muted">${r.status === "resolved" ? "Rešeno" : "Odbačeno"} ${r.resolved_at ? vremeKratko(r.resolved_at) : ""}${r.resolution_note ? ": " + esc(r.resolution_note) : ""}</p>` : ""}
+      </div>
+      ${r.status === "open" ? `<div class="ai-actions">
+        ${r.listing && r.listing.status !== "removed" ? `<button class="btn btn-sm-o" data-mod='{"tip":"oglas","id":${r.listing.id},"akcija":"ukloni","prijava":${r.id}}'>${ikona("trash", "sm")}Ukloni oglas</button>` : ""}
+        ${r.listing && r.listing.status === "removed" ? `<button class="btn btn-sm-o" data-mod='{"tip":"oglas","id":${r.listing.id},"akcija":"vrati","prijava":${r.id}}'>${ikona("undo", "sm")}Vrati oglas</button>` : ""}
+        ${prodavac ? `<button class="btn btn-sm-o" data-mod='{"tip":"korisnik","id":"${prodavac.id}","ime":"${esc(prodavac.username)}","akcija":"blokiraj","prijava":${r.id}}'>${ikona("ban", "sm")}Blokiraj</button>` : ""}
+        <button class="btn btn-sm-o" data-mod='{"tip":"prijava","id":${r.id},"akcija":"resolved"}'>${ikona("check", "sm")}Rešeno</button>
+        <button class="btn btn-sm-o" data-mod='{"tip":"prijava","id":${r.id},"akcija":"dismissed"}'>${ikona("close", "sm")}Odbaci</button>
+      </div>` : ""}</li>`;
+  }).join("")}</ul>`;
+}
+
+async function tabOglasi(params) {
+  const q = params.get("q") || "", st = params.get("s") || "";
+  let upit = SERVER.sb.from("listings").select("id,title,status,removed_reason,featured,price,is_auction,created_at,seller:profiles!listings_seller_id_fkey(id,username)").order("created_at", { ascending: false }).limit(100);
+  if (q) upit = upit.ilike("title", `%${q}%`);
+  if (st) upit = upit.eq("status", st);
+  const { data, error } = await upit;
+  if (error) throw error;
+  return `<form class="admin-filter" data-admin-filter="oglasi"><input type="search" name="q" value="${esc(q)}" placeholder="Naslov oglasa" aria-label="Pretraga oglasa">
+      <select name="s" aria-label="Status"><option value="">Svi statusi</option>${Object.entries(STATUS_OGLASA).map(([v, t]) => `<option value="${v}" ${st === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <button class="btn btn-primary" type="submit">Traži</button></form>
+    <div class="table-wrap"><table class="spec admin-table"><thead><tr><th>Oglas</th><th>Prodavac</th><th>Status</th><th>Radnje</th></tr></thead><tbody>
+    ${data.map((o) => `<tr><td><a class="link" href="#/oglas/${o.id}">${esc(o.title)}</a><div class="small muted">${rsd(o.price)}${o.is_auction ? " · licitacija" : ""} · ${vremeKratko(o.created_at)}${o.featured ? ` · <span class="verified">istaknut</span>` : ""}</div></td>
+      <td><a class="link" href="#/prodavac/${encodeURIComponent(o.seller.username)}">@${esc(o.seller.username)}</a></td>
+      <td>${STATUS_OGLASA[o.status]}${o.removed_reason ? `<div class="small muted">${esc(o.removed_reason)}</div>` : ""}</td>
+      <td class="ai-actions">${o.status === "removed"
+        ? `<button class="btn btn-sm-o" data-mod='{"tip":"oglas","id":${o.id},"akcija":"vrati"}'>${ikona("undo", "sm")}Vrati</button>`
+        : `<button class="btn btn-sm-o" data-mod='{"tip":"oglas","id":${o.id},"akcija":"ukloni"}'>${ikona("trash", "sm")}Ukloni</button>`}
+        ${o.status === "active" ? `<button class="btn btn-sm-o" data-mod='{"tip":"oglas","id":${o.id},"akcija":"${o.featured ? "skini_istaknuto" : "istakni"}"}'>${ikona("star", "sm")}${o.featured ? "Skini" : "Istakni"}</button>` : ""}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+async function tabKorisnici(params) {
+  const q = params.get("q") || "";
+  const data = await SERVER.rpc("mod_korisnici", { p_upit: q });
+  const uloga = { user: "", moderator: "Moderator", admin: "Administrator" };
+  return `<form class="admin-filter" data-admin-filter="korisnici"><input type="search" name="q" value="${esc(q)}" placeholder="Korisničko ime ili e-mail" aria-label="Pretraga korisnika">
+      <button class="btn btn-primary" type="submit">Traži</button></form>
+    <div class="table-wrap"><table class="spec admin-table"><thead><tr><th>Korisnik</th><th>Oglasi / prijave</th><th>Status</th><th>Radnje</th></tr></thead><tbody>
+    ${data.map((u) => {
+      const blok = u.banned_until && Date.parse(u.banned_until) > Date.now();
+      const ja_ = u.id === SERVER.korisnik.id, mozeMenjati = !ja_ && (u.role === "user" || SERVER.admin);
+      const m = (akcija, ik, t) => `<button class="btn btn-sm-o" data-mod='{"tip":"korisnik","id":"${u.id}","ime":"${esc(u.username)}","akcija":"${akcija}"}'>${ikona(ik, "sm")}${t}</button>`;
+      return `<tr><td><a class="link" href="#/prodavac/${encodeURIComponent(u.username)}">@${esc(u.username)}</a>${uloga[u.role] ? ` <span class="badge">${uloga[u.role]}</span>` : ""}
+          <div class="small muted">${esc(u.email)} · ${esc(u.city || "")} · od ${new Date(u.created_at).toLocaleDateString("sr-Latn-RS")}</div></td>
+        <td class="num">${u.oglasa} / ${u.prijava}</td>
+        <td>${blok ? `<span class="down">Blokiran do ${vremeKratko(u.banned_until)}</span><div class="small muted">${esc(u.ban_reason || "")}</div>` : u.verified ? `<span class="verified">${ikona("verified", "sm")} Proveren</span>` : "—"}</td>
+        <td class="ai-actions">${!mozeMenjati ? `<span class="muted small">${ja_ ? "Tvoj nalog" : "Samo administrator"}</span>` : [
+          u.verified ? m("skini_proveru", "close", "Skini proveru") : m("proveri", "verified", "Proveri"),
+          blok ? m("odblokiraj", "undo", "Odblokiraj") : m("blokiraj", "ban", "Blokiraj"),
+          SERVER.admin && u.role !== "admin" ? (u.role === "moderator" ? m("ukloni_moderatora", "user", "Ukloni moderatora") : m("postavi_moderatora", "shield", "Postavi za moderatora")) : "",
+        ].join("")}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+
+async function tabReci() {
+  const { data, error } = await SERVER.sb.from("moderation_terms").select("*").order("action").order("term");
+  if (error) throw error;
+  return `<p class="muted" style="margin-bottom:16px">Reči se traže u naslovu, opisu i porukama, i kada su napisane sa razmacima ili tačkama („w h a t s a p p“).
+      <b>Blokiraj</b> odbija objavu. <b>Označi</b> je propušta, ali pravi prijavu za moderatora.</p>
+    ${SERVER.admin ? `<form class="admin-filter" id="recForm"><input name="term" required minlength="2" maxlength="60" placeholder="Reč ili izraz" aria-label="Reč ili izraz">
+      <select name="action" aria-label="Radnja"><option value="oznaci">Označi</option><option value="blokiraj">Blokiraj</option></select>
+      <input name="note" maxlength="100" placeholder="Napomena (nije obavezno)" aria-label="Napomena">
+      <button class="btn btn-primary" type="submit">${ikona("plus", "sm")}Dodaj</button></form>` : `<p class="small muted">Spisak menja samo administrator.</p>`}
+    <div class="table-wrap"><table class="spec"><thead><tr><th>Reč</th><th>Radnja</th><th>Napomena</th>${SERVER.admin ? "<th></th>" : ""}</tr></thead><tbody>
+    ${data.map((t) => `<tr><td><code>${esc(t.term)}</code></td><td>${t.action === "blokiraj" ? `<span class="down">Blokiraj</span>` : "Označi"}</td><td class="muted">${esc(t.note || "")}</td>
+      ${SERVER.admin ? `<td><button class="btn btn-sm-o" data-rec-del="${esc(t.term)}" aria-label="Obriši ${esc(t.term)}">${ikona("trash", "sm")}</button></td>` : ""}</tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+async function tabDnevnik() {
+  const { data, error } = await SERVER.sb.from("moderation_log").select("*, moderator:profiles!moderation_log_moderator_id_fkey(username)").order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  const RADNJE = { ukloni: "uklonio oglas", vrati: "vratio oglas", istakni: "istakao oglas", skini_istaknuto: "skinuo isticanje", proveri: "proverio korisnika",
+    skini_proveru: "skinuo proveru", blokiraj: "blokirao korisnika", odblokiraj: "odblokirao korisnika", postavi_moderatora: "postavio moderatora",
+    ukloni_moderatora: "uklonio moderatora", resolved: "rešio prijavu", dismissed: "odbacio prijavu", automatski_sklonjen: "automatski sklonio oglas" };
+  const imePoId = Object.fromEntries(Object.values(PRODAVCI).map((p) => [p.id, p.ime]));
+  if (!data.length) return `<p class="muted">Dnevnik je prazan.</p>`;
+  return `<ol class="log">${data.map((l) => `<li><time class="small muted">${vremeKratko(l.created_at)}</time>
+    <span><b>${l.moderator ? "@" + esc(l.moderator.username) : "Sistem"}</b> ${RADNJE[l.action] || esc(l.action)}
+    ${l.target_type === "listing" ? `<a class="link" href="#/oglas/${l.target_id}">#${esc(l.target_id)}</a>` : l.target_type === "user" ? `<a class="link" href="#/prodavac/${encodeURIComponent(imePoId[l.target_id] || "")}">@${esc(imePoId[l.target_id] || l.target_id.slice(0, 8))}</a>` : `#${esc(l.target_id)}`}
+    ${l.reason ? `<span class="muted">· ${esc(l.reason)}</span>` : ""}</span></li>`).join("")}</ol>`;
+}
+
+/* ---------- radnje ---------- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-mod]");
+  const del = e.target.closest("[data-rec-del]");
+  if (del) {
+    const { error } = await SERVER.sb.from("moderation_terms").delete().eq("term", del.dataset.recDel);
+    if (error) return toast(porukaGreske(error), "close");
+    toast("Reč je obrisana", "trash"); return osveziAdmin();
+  }
+  if (!b) return;
+  const m = JSON.parse(b.dataset.mod);
+  try {
+    if (m.tip === "oglas") {
+      let razlog = null;
+      if (m.akcija === "ukloni") {
+        const d = await pitaj({ naslov: "Ukloni oglas", opis: "Prodavac će videti razlog uz svoj oglas.", polja: [{ ime: "razlog", oznaka: "Razlog", obavezno: true, placeholder: "Npr. Lažna kartica, potvrđeno poređenjem sa originalom" }], dugme: "Ukloni", opasno: true });
+        if (!d) return; razlog = d.razlog.trim();
+      }
+      await SERVER.rpc("mod_oglas", { p_id: m.id, p_akcija: m.akcija, p_razlog: razlog });
+      if (m.prijava) await SERVER.rpc("mod_prijava", { p_id: m.prijava, p_status: "resolved", p_napomena: (m.akcija === "ukloni" ? "Oglas uklonjen: " : "Oglas vraćen") + (razlog || "") });
+      await SERVER.osveziOglas(m.id);
+    } else if (m.tip === "korisnik") {
+      let dana = null, razlog = null;
+      if (m.akcija === "blokiraj") {
+        const d = await pitaj({ naslov: `Blokiraj @${m.ime}`, opis: "Blokiran nalog ne može da objavljuje, licitira ni šalje poruke. Svi njegovi aktivni oglasi se sklanjaju.",
+          polja: [{ ime: "dana", oznaka: "Trajanje", tip: "select", opcije: [["1", "1 dan"], ["7", "7 dana"], ["30", "30 dana"], ["3650", "Trajno"]] },
+                  { ime: "razlog", oznaka: "Razlog", obavezno: true, placeholder: "Npr. Prodaja lažnih predmeta" }], dugme: "Blokiraj", opasno: true });
+        if (!d) return; dana = +d.dana; razlog = d.razlog.trim();
+      }
+      await SERVER.rpc("mod_korisnik", { p_id: m.id, p_akcija: m.akcija, p_dana: dana, p_razlog: razlog });
+      if (m.prijava) await SERVER.rpc("mod_prijava", { p_id: m.prijava, p_status: "resolved", p_napomena: `Korisnik blokiran: ${razlog}` });
+      if (["blokiraj", "proveri", "skini_proveru"].includes(m.akcija)) await Promise.all([SERVER.ucitajOglase(), SERVER.ucitajProdavce()]);
+    } else if (m.tip === "prijava") {
+      const d = await pitaj({ naslov: m.akcija === "resolved" ? "Označi kao rešeno" : "Odbaci prijavu", polja: [{ ime: "napomena", oznaka: "Napomena (nije obavezno)" }], dugme: "Potvrdi" });
+      if (!d) return;
+      await SERVER.rpc("mod_prijava", { p_id: m.id, p_status: m.akcija, p_napomena: d.napomena.trim() || null });
+    }
+    toast("Sačuvano i upisano u dnevnik", "check");
+    osveziAdmin();
+  } catch (err) { toast(porukaGreske(err), "close"); }
+});
+
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.dataset.adminFilter) {
+    e.preventDefault();
+    const p = new URLSearchParams({ t: f.dataset.adminFilter });
+    for (const [k, v] of new FormData(f)) if (v) p.set(k, v);
+    location.hash = "#/admin?" + p;
+  } else if (f.id === "recForm") {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    const { error } = await SERVER.sb.from("moderation_terms").insert({ term: d.term.trim().toLowerCase(), action: d.action, note: d.note || null });
+    if (error) return toast(/duplicate/i.test(error.message) ? "Ta reč je već na spisku" : porukaGreske(error), "close");
+    toast("Reč je dodata", "check"); osveziAdmin();
+  }
+});
+
+/* ---------- moji oglasi (na strani naloga) ---------- */
+async function mojiOglasiHtml() {
+  const oglasi = await SERVER.mojiSviOglasi();
+  if (!oglasi.length) return `<p class="muted">Još nemaš oglasa. <a class="link" href="#/dodaj">Objavi prvi</a>.</p>`;
+  return `<ul class="admin-list">${oglasi.map((o) => `<li class="admin-item"><div class="ai-main">
+      <div class="ai-top"><span class="badge ${o.status === "removed" ? "b-auction" : ""}">${STATUS_OGLASA[o.status]}</span><span class="muted small">${vremeKratko(o.created_at)}</span></div>
+      <p>${o.status === "removed" ? esc(o.title) : `<a class="link" href="#/oglas/${o.id}">${esc(o.title)}</a>`} · ${rsd(o.price)}</p>
+      ${o.removed_reason ? `<p class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</p>` : ""}</div></li>`).join("")}</ul>`;
+}

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>polica</title>
+    <link>https://polica.example</link>
+    <item>
+      <g:id>PO-1000</g:id>
+      <g:title>LEGO® Star Wars™ 75192 Millennium Falcon™</g:title>
+      <g:link>https://polica.example/proizvod/lego--star-wars--75192-millennium-falcon</g:link>
+      <g:price>94990.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igračke &gt; LEGO &gt; Star Wars</g:product_type>
+      <g:brand>LEGO</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000011</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1001</g:id>
+      <g:title>LEGO® Ideas 21318 Kućica na drvetu</g:title>
+      <g:link>https://polica.example/proizvod/lego--ideas-21318-kućica-na-drvetu</g:link>
+      <g:price>28990.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igračke &gt; LEGO &gt; Ideas</g:product_type>
+      <g:brand>LEGO</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000028</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1002</g:id>
+      <g:title>Funko Pop! The Witcher – Geralt</g:title>
+      <g:link>https://polica.example/proizvod/funko-pop--the-witcher---geralt</g:link>
+      <g:price>2490.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Figure &gt; Funko Pop</g:product_type>
+      <g:brand>Funko</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000035</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1003</g:id>
+      <g:title>Funko Pop! Star Wars – Darth Vader #01</g:title>
+      <g:link>https://polica.example/proizvod/funko-pop--star-wars---darth-vader--01</g:link>
+      <g:price>1990.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Figure &gt; Funko Pop</g:product_type>
+      <g:brand>Funko</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000042</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1005</g:id>
+      <g:title>Azul Summer Pavilion društvena igra</g:title>
+      <g:link>https://polica.example/proizvod/azul-summer-pavilion-društvena-igra</g:link>
+      <g:price>4490.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igre &gt; Društvene igre</g:product_type>
+      <g:brand>Next Move</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000066</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1006</g:id>
+      <g:title>Wingspan društvena igra ENG</g:title>
+      <g:link>https://polica.example/proizvod/wingspan-društvena-igra-eng</g:link>
+      <g:price>6990.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igre &gt; Društvene igre</g:product_type>
+      <g:brand>Stonemaier</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000073</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1007</g:id>
+      <g:title>Terraforming Mars društvena igra</g:title>
+      <g:link>https://polica.example/proizvod/terraforming-mars-društvena-igra</g:link>
+      <g:price>6290.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igre &gt; Društvene igre</g:product_type>
+      <g:brand>FryxGames</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000080</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1008</g:id>
+      <g:title>Catan osnovna igra srpsko izdanje</g:title>
+      <g:link>https://polica.example/proizvod/catan-osnovna-igra-srpsko-izdanje</g:link>
+      <g:price>4990.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igre &gt; Društvene igre</g:product_type>
+      <g:brand>Kosmos</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000097</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1010</g:id>
+      <g:title>Pokemon Scarlet &amp; Violet Booster</g:title>
+      <g:link>https://polica.example/proizvod/pokemon-scarlet---violet-booster</g:link>
+      <g:price>690.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Igračke &gt; Kartice</g:product_type>
+      <g:brand>Pokémon</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000110</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1013</g:id>
+      <g:title>8BitDo SN30 Pro bežični kontroler</g:title>
+      <g:link>https://polica.example/proizvod/8bitdo-sn30-pro-bežični-kontroler</g:link>
+      <g:price>5490.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Gaming &gt; Oprema</g:product_type>
+      <g:brand>8BitDo</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000141</g:gtin>
+    </item>
+    <item>
+      <g:id>PO-1014</g:id>
+      <g:title>ZAGOR knjiga 1</g:title>
+      <g:link>https://polica.example/proizvod/zagor-knjiga-1</g:link>
+      <g:price>1190.00 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Knjige &gt; Stripovi</g:product_type>
+      <g:brand>Veseli četvrtak</g:brand>
+      <g:condition>new</g:condition>
+    </item>
+  </channel>
+</rss>

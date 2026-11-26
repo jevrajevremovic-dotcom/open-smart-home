@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>kocka</title>
+    <link>https://kocka-i-karta.example</link>
+    <item>
+      <g:id>KO-1005</g:id>
+      <g:title>Azul: Summer Pavilion (ENG)</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/azul--summer-pavilion--eng</g:link>
+      <g:price>4290 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Društvene igre &gt; Apstraktne</g:product_type>
+      <g:brand>Next Move</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000066</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1006</g:id>
+      <g:title>Wingspan (ENG)</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/wingspan--eng</g:link>
+      <g:price>6490 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Društvene igre &gt; Strategije</g:product_type>
+      <g:brand>Stonemaier</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000073</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1007</g:id>
+      <g:title>Terraforming Mars (ENG)</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/terraforming-mars--eng</g:link>
+      <g:price>5990 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Društvene igre &gt; Strategije</g:product_type>
+      <g:brand>FryxGames</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000080</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1008</g:id>
+      <g:title>Catan – osnovna igra (SRB)</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/catan---osnovna-igra--srb</g:link>
+      <g:price>4690 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Društvene igre &gt; Porodične</g:product_type>
+      <g:brand>Kosmos</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000097</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1009</g:id>
+      <g:title>Magic: The Gathering – Dominaria United Draft Booster Box</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/magic--the-gathering---dominaria-united-draft-booster-box</g:link>
+      <g:price>16990 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kartaške igre &gt; MTG</g:product_type>
+      <g:brand>Wizards of the Coast</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000103</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1010</g:id>
+      <g:title>Pokémon TCG Scarlet &amp; Violet booster pakovanje</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/pokémon-tcg-scarlet---violet-booster-pakovanje</g:link>
+      <g:price>650 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kartaške igre &gt; Pokémon</g:product_type>
+      <g:brand>Pokémon</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000110</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1011</g:id>
+      <g:title>Pokémon TCG Elite Trainer Box – Scarlet &amp; Violet</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/pokémon-tcg-elite-trainer-box---scarlet---violet</g:link>
+      <g:price>6990 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Kartaške igre &gt; Pokémon</g:product_type>
+      <g:brand>Pokémon</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000127</g:gtin>
+    </item>
+    <item>
+      <g:id>KO-1012</g:id>
+      <g:title>Combat Patrol: Space Marines (Warhammer 40,000)</g:title>
+      <g:link>https://kocka-i-karta.example/proizvod/combat-patrol--space-marines--warhammer-40-000</g:link>
+      <g:price>14990 RSD</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:product_type>Minijature</g:product_type>
+      <g:brand>Games Workshop</g:brand>
+      <g:condition>new</g:condition>
+      <g:gtin>2000000000134</g:gtin>
+    </item>
+  </channel>
+</rss>

@@ -115,3 +115,30 @@ document.addEventListener("click", async (e) => {
   b.disabled = false;
   osveziPushPanel();
 });
+
+/* ---------- nova verzija sajta ---------- */
+// Jednostrana aplikacija se ne učitava ponovo sama, pa telefon dugo drži staru verziju.
+// Kad se aplikacija vrati u prvi plan (i na svakih 30 minuta), proverava se oznaka verzije u index.html;
+// ako je nova, strana se osveži kad korisnik ništa ne kuca, a inače ponudi dugme.
+const mojaVerzija = () => (document.querySelector('script[src*="app.js?v="]')?.getAttribute("src") || "").split("v=")[1];
+let poslednjaProvera = Date.now();
+async function proveriNovuVerziju(odmah = false) {
+  const moja = mojaVerzija();
+  if (!moja || (!odmah && Date.now() - poslednjaProvera < 60e3)) return;
+  poslednjaProvera = Date.now();
+  try {
+    const html = await (await fetch("/", { cache: "no-store" })).text();
+    const nova = (html.match(/app\.js\?v=([0-9a-z]+)/) || [])[1];
+    if (!nova || nova === moja) return;
+    swRegistracija?.update().catch(() => {});
+    const kuca = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (!kuca && $("#modal").hidden) { location.reload(); return; }
+    if (document.getElementById("novaVerzija")) return;
+    const d = document.createElement("div");
+    d.id = "novaVerzija"; d.className = "pwa-ponuda nova-verzija"; d.setAttribute("role", "status");
+    d.innerHTML = `<div><b>Nova verzija Geek Srbije</b><span class="small muted">Osveži da dobiješ poslednje izmene.</span></div><button class="btn btn-primary btn-sm" onclick="location.reload()">Osveži</button>`;
+    document.body.append(d);
+  } catch { /* bez interneta: proveriće se sledeći put */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") proveriNovuVerziju(); });
+setInterval(() => document.visibilityState === "visible" && proveriNovuVerziju(true), 30 * 60e3);

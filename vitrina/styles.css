@@ -1062,3 +1062,5 @@ a.ev-date { text-decoration: none; }
   .nav a[data-nav="poruke"], .nav a.nav-ev { display: none !important; }
   #nalogLink .nav-txt { font-size: 14px; }
 }
+.nova-verzija { bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (min-width: 761px) { .pwa-ponuda.nova-verzija { left: auto; right: 20px; bottom: 20px; max-width: 380px; } }

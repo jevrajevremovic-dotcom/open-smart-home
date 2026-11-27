@@ -999,3 +999,41 @@ a.ev-date { text-decoration: none; }
   .event-head .facts { grid-template-columns: auto minmax(0, 1fr); }
   .ev-map iframe { height: 220px; border-width: 1.5px; }
 }
+
+/* ---------- Događaji u meniju, pretraga, kompaktne kartice događaja ---------- */
+.nav-ev .ev-ico { display: none; }
+@media (max-width: 1240px) and (min-width: 761px) { .nav a[data-nav="katalog"] { display: none; } }
+@media (max-width: 760px) {
+  .nav > a.nav-ev { padding: 0; min-width: 40px; justify-content: center; }
+  .nav-ev .ev-ico { display: flex; }
+  .nav-ev .ev-lbl { display: none; }
+  .search { padding: 4px 4px 4px 12px; }
+  .search .btn-sm { min-height: 32px; padding: 0 14px; }
+}
+
+.events { gap: 10px; }
+.event { grid-template-columns: 56px minmax(0, 1fr); gap: 14px; padding: 12px 14px; align-items: start; border-width: 1.5px; }
+.event .ev-date { height: 56px; border-radius: 10px; flex-direction: column; justify-content: center; gap: 0; padding: 0; }
+.event .ev-date b { font-size: 22px; }
+.event .ev-date span { font-size: 11px; }
+.event .ev-tags .badge { font-size: 10px; padding: 2px 6px; }
+.event .ev-body h3 { font-size: 17px; line-height: 1.25; margin: 5px 0 2px; }
+.event .ev-body p { margin-bottom: 2px; }
+.event .ev-opis { -webkit-line-clamp: 1; font-size: 14px; }
+.event .ev-actions { margin-top: 6px; gap: 8px; }
+.event .ev-actions .btn { min-height: 36px; padding: 0 12px; font-size: 14px; flex: 0 0 auto; }
+.month { font-size: 19px; margin: 22px 0 10px; }
+@media (max-width: 560px) {
+  .event { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+  .event .ev-date { height: 44px; }
+  .event .ev-date b { font-size: 18px; }
+  .event .ev-date span { font-size: 10px; }
+  .event .ev-body h3 { font-size: 15.5px; }
+  .event .ev-body .small { font-size: 12.5px; }
+  .event .ev-opis, .event .ev-detalji { display: none; }
+  .event .ev-actions .btn { flex: 0 0 auto; min-height: 34px; font-size: 13px; }
+}
+.event .ev-body .small { display: block; }
+.event .ev-body .small .ico { display: inline-block; vertical-align: -2px; margin-right: 2px; }
+.logo { white-space: nowrap; flex: none; }
+@media (max-width: 1360px) and (min-width: 761px) { .nav a[data-nav="licitacija"] { display: none; } }

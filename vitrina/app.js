@@ -679,7 +679,7 @@ function ruta() {
   posle?.();
   document.title = naslov;
   $("#searchInput").value = params.get("q") || "";
-  osveziZaglavlje(delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "licitacija" : delovi[0] === "cena" ? "cene" : delovi[0] === "prodavac" && decodeURIComponent(delovi[1] || "") === ja() ? "kolekcija" : delovi[0] === "poruke" ? "poruke" : delovi[0]);
+  osveziZaglavlje(delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "licitacija" : delovi[0] === "cena" ? "cene" : delovi[0] === "dogadjaj" ? "dogadjaji" : delovi[0] === "prodavac" && decodeURIComponent(delovi[1] || "") === ja() ? "kolekcija" : delovi[0] === "poruke" ? "poruke" : delovi[0]);
   if (delovi[0] === "dodaj") crtajSlikeForme();
 }
 

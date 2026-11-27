@@ -83,7 +83,7 @@ function dogadjajKartica(t) {
       ${t.opis ? `<p class="ev-opis">${esc(t.opis)}</p>` : ""}
       <div class="row ev-actions">
         <button type="button" class="btn ${on ? "btn-primary" : ""}" data-idem="${t.kljuc}" aria-pressed="${on}">${ikona(on ? "check" : "plus")}${on ? "Idem" : "Idem i ja"}</button>
-        <a class="btn btn-ghost" href="/dogadjaj/${t.kljuc}">Detalji</a>
+        <a class="btn btn-ghost ev-detalji" href="/dogadjaj/${t.kljuc}">Detalji</a>
         <span class="muted small">${ideTekst(brojIde(t))}${pr.length ? ` · ${pr.length} ${pr.length === 1 ? "prodavac" : "prodavaca"}` : ""}</span>
       </div>
     </div></article>`;

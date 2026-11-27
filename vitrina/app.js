@@ -144,16 +144,6 @@ function početna() {
     </a>`).join("");
 
   return `
-  <section class="section">
-    <div class="section-head"><div><span class="eyebrow">Kategorije</span><h2>Šta skupljaš?</h2></div></div>
-    <div class="cats">${KATEGORIJE.map((k) => {
-      const n = svi.filter((o) => o.kat === k.id).length;
-      return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small>${oglasaTekst(n)}</small></div></a>`;
-    }).join("")}</div>
-  </section>
-
-  ${traka("Sveže", "Novo na Vitrini", "/oglasi", najnoviji)}
-
   <section class="hero">
     <div>
       <span class="eyebrow">Pijaca za kolekcionare</span>
@@ -175,6 +165,17 @@ function početna() {
       ${feed || `<p class="muted">Trenutno nema aktivnih licitacija.</p>`}
     </aside>
   </section>
+
+  <section class="section">
+    <div class="section-head"><div><span class="eyebrow">Kategorije</span><h2>Šta skupljaš?</h2></div></div>
+    <div class="cats">${KATEGORIJE.map((k) => {
+      const n = svi.filter((o) => o.kat === k.id).length;
+      return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small>${oglasaTekst(n)}</small></div></a>`;
+    }).join("")}</div>
+  </section>
+
+  ${traka("Sveže", "Novo na Vitrini", "/oglasi", najnoviji)}
+
 
   ${izlog(istaknuti[0], licitacije[0])}
   ${traka("Kuca sat", "Ističu uskoro", "/oglasi?tip=licitacija&sort=kraj", licitacije.slice(0, 10))}

@@ -871,6 +871,11 @@ a.verified:hover { text-decoration: underline; }
   .banner p { font-size: 14px; }
   .sellers { gap: 8px; }
   .seller-card { padding: 10px; }
+  .seller { flex-wrap: wrap; gap: 10px 12px; }
+  .seller > div { flex: 1 1 calc(100% - 60px) !important; }
+  .seller > .btn { flex: 1 1 auto; }
+  .seller > .btn[data-msg] { flex: none; width: 48px; padding: 0; }
+  .seller .avatar { width: 44px; height: 44px; }
 
   /* kartice */
   .grid { gap: 10px; }

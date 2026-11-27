@@ -77,9 +77,9 @@ function otvoriLightbox(slike, i, naslov) {
   prikaziModal(`<div class="lightbox" role="dialog" aria-modal="true" aria-label="Fotografije: ${esc(naslov)}">
     <img id="lbImg" alt="">
     <div class="lb-bar">
-      <button type="button" class="btn" data-lb="-1" aria-label="Prethodna fotografija">${ikona("left")}</button>
+      ${slike.length > 1 ? `<button type="button" class="btn" data-lb="-1" aria-label="Prethodna fotografija">${ikona("left")}</button>
       <span id="lbBroj" class="lb-count" aria-live="polite"></span>
-      <button type="button" class="btn" data-lb="1" aria-label="Sledeća fotografija">${ikona("right")}</button>
+      <button type="button" class="btn" data-lb="1" aria-label="Sledeća fotografija">${ikona("right")}</button>` : `<span id="lbBroj" hidden></span>`}
       <button type="button" class="btn" data-close aria-label="Zatvori">${ikona("close")}</button>
     </div></div>`, "modal-lightbox");
   pomeriLightbox(0);

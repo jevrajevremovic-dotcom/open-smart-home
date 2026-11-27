@@ -227,7 +227,7 @@ main:focus { outline: none; }
 
 /* ---------- Listing page ---------- */
 .list-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; padding: 28px 0 48px; align-items: start; }
-.filters { background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r); padding: 18px; position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow: auto; }
+.filters { background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r); padding: 14px 16px; position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; }
 .filters fieldset { border: 0; padding: 0; margin: 0 0 18px; }
 .filters legend, .filters .lg { font: 700 12px var(--font-d); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding: 0; display: block; }
 .filters label { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; }
@@ -612,3 +612,29 @@ body.mod-on .mod-only { display: inline-flex !important; }
 .notif .si { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--primary); }
 .notif > span:last-child { display: flex; flex-direction: column; }
 [data-skin="galerija"] .notif, [data-skin="galerija"] .outcome { border-width: 1px; }
+
+/* ---------- Sabijeni filteri i klizač cene ---------- */
+.filters .f-row { display: flex; flex-direction: column; gap: 5px; margin: 0; border: 0; padding: 0; min-height: 0; }
+.filters .f-row > .lg, .filters .f-row > legend { margin: 0 0 1px; font-size: 11px; }
+.filters select, .filters input[type=number] { min-height: 38px; padding: 6px 10px; }
+.f-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.filters .f-chip { position: relative; min-height: 34px; justify-content: center; border: 2px solid var(--line); border-radius: 10px; font-size: 14px; font-weight: 600; gap: 0; }
+.filters .f-chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.f-chip:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.f-chip:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 1px; }
+.filters .f-switch { min-height: 34px; font-size: 14px; }
+.f-reset { align-self: center; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+.f-reset:hover { color: var(--primary); }
+.range2 { position: relative; height: 32px; margin-top: 4px; }
+.range2::before, .range2::after { content: ""; position: absolute; top: 14px; height: 4px; border-radius: 4px; }
+.range2::before { left: 0; right: 0; background: var(--line); }
+.range2::after { left: var(--a); right: calc(100% - var(--b)); background: var(--primary); }
+.range2 input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; height: 32px; min-height: 0; border: 0; padding: 0; z-index: 1; }
+.range2 input::-webkit-slider-runnable-track { background: transparent; height: 32px; }
+.range2 input::-moz-range-track { background: transparent; }
+.range2 input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 5px; border-radius: 50%; background: var(--surface); border: 3px solid var(--primary); cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.range2 input::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 3px solid var(--primary); cursor: grab; }
+.range2 input:active::-webkit-slider-thumb { cursor: grabbing; }
+.range2 input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--primary); outline-offset: 2px; }
+.range-legend { display: flex; justify-content: space-between; margin-top: -2px; }
+[data-skin="galerija"] .f-chip { border-width: 1px; border-radius: 2px; }

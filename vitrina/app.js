@@ -246,19 +246,20 @@ function oglasi(params) {
   return `<div class="list-layout">
     <form class="filters" id="filters" aria-label="Filteri">
       <input type="hidden" name="q" value="${esc(f.q)}">
-      <fieldset><label class="lg" for="fKat">Kategorija</label>
-        <select name="kat" id="fKat"><option value="">Sve kategorije</option>${KATEGORIJE.map((k) => `<option value="${k.id}" ${f.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></fieldset>
-      <fieldset><legend>Tip oglasa</legend>
-        ${radio("", "Sve")}${radio("fiksna", "Fiksna cena")}${radio("licitacija", "Licitacija")}${radio("razmena", "Moguća razmena")}${radio("paket", "Paket")}${radio("snizeno", "Sniženo")}</fieldset>
-      <fieldset><legend>Stanje</legend>
-        ${STANJA.map((s) => `<label><input type="checkbox" name="stanje" value="${s}" ${f.stanje.includes(s) ? "checked" : ""}> ${s}</label>`).join("")}</fieldset>
-      <fieldset><label class="lg" for="fGrad">Grad</label>
-        <select name="grad" id="fGrad"><option value="">Svi gradovi</option>${GRADOVI.map((g) => `<option ${f.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></fieldset>
-      <fieldset><legend>Cena (RSD)</legend>
-        <div class="price-inputs"><input type="number" name="od" min="0" step="100" placeholder="od" aria-label="Cena od" value="${esc(f.od)}"><input type="number" name="do" min="0" step="100" placeholder="do" aria-label="Cena do" value="${esc(f.do)}"></div></fieldset>
-      <fieldset><legend>Prodavac</legend>
-        <label><input type="checkbox" name="proveren" value="1" ${f.proveren ? "checked" : ""}> Samo provereni</label></fieldset>
-      <a class="btn btn-ghost btn-block" href="/oglasi">Poništi filtere</a>
+      <label class="f-row"><span class="lg">Kategorija</span>
+        <select name="kat"><option value="">Sve kategorije</option>${KATEGORIJE.map((k) => `<option value="${k.id}" ${f.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
+      <label class="f-row"><span class="lg">Tip oglasa</span>
+        <select name="tip">${[["", "Svi tipovi"], ["fiksna", "Fiksna cena"], ["licitacija", "Licitacija"], ["razmena", "Moguća razmena"], ["paket", "Paket"], ["snizeno", "Sniženo"]]
+          .map(([v, t]) => `<option value="${v}" ${f.tip === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <fieldset class="f-row"><legend class="lg">Stanje</legend>
+        <div class="f-chips">${STANJA.map((s) => `<label class="f-chip"><input type="checkbox" name="stanje" value="${s}" ${f.stanje.includes(s) ? "checked" : ""}><span>${s === "Novo neotvoreno" ? "Novo" : s}</span></label>`).join("")}</div></fieldset>
+      <label class="f-row"><span class="lg">Grad</span>
+        <select name="grad"><option value="">Svi gradovi</option>${GRADOVI.map((g) => `<option ${f.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
+      <fieldset class="f-row"><legend class="lg">Cena (RSD)</legend>
+        <div class="price-inputs"><input type="number" name="od" min="0" step="100" placeholder="od" aria-label="Cena od" value="${esc(f.od)}"><input type="number" name="do" min="0" step="100" placeholder="do" aria-label="Cena do" value="${esc(f.do)}"></div>
+        ${klizacCene(f)}</fieldset>
+      <label class="f-switch"><input type="checkbox" name="proveren" value="1" ${f.proveren ? "checked" : ""}> Samo provereni prodavci</label>
+      <a class="f-reset" href="/oglasi">Poništi filtere</a>
     </form>
     <div>
       <div class="list-top">
@@ -280,6 +281,35 @@ function oglasi(params) {
 }
 
 const korak = (cena) => (cena < 5000 ? 100 : cena < 20000 ? 500 : 1000);
+
+/* ---------- klizač za cenu (dva palca, nelinearna skala da i niske cene imaju mesta) ---------- */
+const KORAK_KLIZACA = 1000;
+function maksCena() {
+  const m = Math.max(1000, ...sviOglasi().map(trenutnaCena));
+  const red = 10 ** Math.floor(Math.log10(m));
+  return Math.ceil(m / red) * red; // zaokruženo naviše: 89.000 → 90.000
+}
+const cenaIzKlizaca = (v, max) => { const c = max * (v / KORAK_KLIZACA) ** 2; return c < 1000 ? Math.round(c / 50) * 50 : Math.round(c / 500) * 500; };
+const klizacIzCene = (c, max) => Math.round(Math.sqrt(Math.min(c, max) / max) * KORAK_KLIZACA);
+function klizacCene(f) {
+  const max = maksCena();
+  const od = f.od ? klizacIzCene(+f.od, max) : 0, do_ = f.do ? klizacIzCene(+f.do, max) : KORAK_KLIZACA;
+  return `<div class="range2" data-max="${max}" style="--a:${od / KORAK_KLIZACA * 100}%;--b:${do_ / KORAK_KLIZACA * 100}%">
+    <input type="range" min="0" max="${KORAK_KLIZACA}" value="${od}" data-kraj="od" aria-label="Najniža cena">
+    <input type="range" min="0" max="${KORAK_KLIZACA}" value="${do_}" data-kraj="do" aria-label="Najviša cena">
+  </div><div class="range-legend small muted"><span>0</span><span>${rsd(max)}</span></div>`;
+}
+document.addEventListener("input", (e) => {
+  const r = e.target.closest(".range2 input");
+  if (!r) return;
+  const box = r.parentElement, [a, b] = box.querySelectorAll("input"), max = +box.dataset.max;
+  if (+a.value > +b.value) (r === a ? (a.value = b.value) : (b.value = a.value)); // palčevi se ne mimoilaze
+  box.style.setProperty("--a", (a.value / KORAK_KLIZACA) * 100 + "%");
+  box.style.setProperty("--b", (b.value / KORAK_KLIZACA) * 100 + "%");
+  const f = box.closest("form");
+  f.od.value = +a.value > 0 ? cenaIzKlizaca(+a.value, max) : "";
+  f.do.value = +b.value < KORAK_KLIZACA ? cenaIzKlizaca(+b.value, max) : "";
+});
 
 function oglas(id) {
   const o = nadjiOglas(id);

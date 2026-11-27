@@ -11,6 +11,10 @@ class Rukovalac(http.server.SimpleHTTPRequestHandler):
         putanja = self.translate_path(self.path)
         if not os.path.exists(putanja): self.path = "/index.html"
         return super().send_head()
+    def end_headers(self):
+        # Kao na hostingu: index.html se ne kešira, pa nove verzije fajlova stižu odmah
+        if self.path.split("?")[0].endswith((".html", "/")): self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8110
 http.server.ThreadingHTTPServer(("127.0.0.1", port), Rukovalac).serve_forever()

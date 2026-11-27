@@ -24,7 +24,7 @@ if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
 mkdir -p "$IZLAZ"
-cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js app.js "$IZLAZ/"
+cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js dogadjaji.js app.js "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
 
 cat > "$IZLAZ/config.js" <<EOF

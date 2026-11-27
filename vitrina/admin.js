@@ -61,7 +61,7 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------- panel ---------- */
-const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
+const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
 
 RUTE.admin = (_, params) => {
   if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "/", "Početna")}</section>` };
@@ -80,7 +80,8 @@ async function crtajTab(tab, params) {
   try {
     const stat = (await SERVER.rpc("mod_statistika"))[0];
     const c = document.getElementById("cnt-prijave"); if (c && stat.otvorenih_prijava) c.textContent = stat.otvorenih_prijava;
-    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
+    const nPred = DOGADJAJI.filter((d) => d.status === "predlog").length, cd = document.getElementById("cnt-dogadjaji"); if (cd && nPred) cd.textContent = nPred;
+    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, dogadjaji: tabDogadjaji, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
   } catch (err) { el.innerHTML = `<p class="form-msg">${esc(porukaGreske(err))}</p>`; }
 }
 const osveziAdmin = () => { const p = new URLSearchParams(trenutna().split("?")[1] || ""); crtajTab(p.get("t") || "pregled", p); };
@@ -265,3 +266,54 @@ async function mojiOglasiHtml() {
       <p>${o.status === "removed" ? esc(o.title) : `<a class="link" href="/oglas/${o.id}">${esc(o.title)}</a>`} · ${rsd(o.price)}</p>
       ${o.removed_reason ? `<p class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</p>` : ""}</div></li>`).join("")}</ul>`;
 }
+
+/* ---------- događaji: predlozi korisnika i sa kalendara sajmova ---------- */
+async function tabDogadjaji() {
+  await SERVER.ucitajZajednicu();
+  const pred = DOGADJAJI.filter((d) => d.status === "predlog").sort((a, b) => a.pocetak.localeCompare(b.pocetak));
+  const objavljeni = DOGADJAJI.filter((d) => d.status === "odobren" && (d.ponavljanje || datumDogadjaja(d.kraj) > new Date())).sort((a, b) => a.pocetak.localeCompare(b.pocetak));
+  const izvor = (d) => d.izvor === "kalendar" ? `<span class="badge b-auction">Kalendar sajma</span>` : d.izvor === "korisnik" ? `<span class="badge b-trade">Predlog korisnika</span>` : `<span class="badge">Tim</span>`;
+  const red = (d, akcije) => `<li class="admin-item"><div class="ai-main">
+      <div class="ai-top">${izvor(d)}<span class="badge">${esc(d.tip)}</span>${d.ponavljanje ? `<span class="muted small">${esc(opisPonavljanja(d.ponavljanje, d.pocetak))}</span>` : ""}</div>
+      <p><b>${esc(d.naziv)}</b></p>
+      <p class="small muted">${datumDogadjaja(d.pocetak).toLocaleString("sr-Latn-RS", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} · ${esc(d.mesto)}, ${esc(d.grad)}${d.link ? ` · <a class="link" href="${esc(d.link)}" target="_blank" rel="noopener">izvor</a>` : ""}</p>
+      ${d.opis ? `<p class="small">${esc(d.opis.slice(0, 240))}</p>` : ""}</div>
+    <div class="ai-actions">${akcije}</div></li>`;
+  return `<div class="row" style="margin-bottom:16px;align-items:center"><button class="btn" data-kalendari>${ikona("calendar")}Proveri kalendare sajmova sada</button>
+      <span class="muted small">Automatski svakog ponedeljka ujutru. Nađeni događaji stižu ovde kao predlozi.</span></div>
+    <h2 style="font-size:22px;margin:8px 0 12px">Čeka odobrenje (${pred.length})</h2>
+    ${pred.length ? `<ul class="admin-list">${pred.map((d) => red(d, `<button class="btn btn-primary btn-sm" data-mod-dog="${esc(d.id)}:odobri">${ikona("check", "sm")}Odobri</button>
+      <a class="btn btn-sm" href="/dogadjaji/novi?uredi=${encodeURIComponent(d.id)}">Uredi</a>
+      <button class="btn-sm-o" data-mod-dog="${esc(d.id)}:odbij">Odbij</button>`)).join("")}</ul>` : `<p class="muted">Nema predloga.</p>`}
+    <h2 style="font-size:22px;margin:28px 0 12px">Objavljeni (${objavljeni.length})</h2>
+    <ul class="admin-list">${objavljeni.map((d) => red(d, `<a class="btn btn-sm" href="/dogadjaji/novi?uredi=${encodeURIComponent(d.id)}">Uredi</a>
+      <button class="btn-sm-o" data-mod-dog="${esc(d.id)}:obrisi">${ikona("trash", "sm")}Obriši</button>`)).join("")}</ul>`;
+}
+document.addEventListener("click", async (e) => {
+  const k = e.target.closest("[data-kalendari]");
+  if (k) {
+    k.disabled = true; k.lastChild.textContent = "Proveravam…";
+    try {
+      await SERVER.rpc("mod_proveri_kalendare");
+      await new Promise((r) => setTimeout(r, 12000)); // odgovore sajtova baza dobija u pozadini
+      const n = await SERVER.rpc("mod_obradi_kalendare");
+      toast(n ? `Nađeno novih događaja: ${n}` : "Nema novih događaja na kalendarima", "calendar");
+      osveziAdmin();
+    } catch (err) { toast(porukaGreske(err), "close"); k.disabled = false; }
+    return;
+  }
+  const b = e.target.closest("[data-mod-dog]");
+  if (!b) return;
+  const [id, akcija] = b.dataset.modDog.split(":");
+  let razlog = null;
+  if (akcija === "odbij") {
+    const d = await pitaj({ naslov: "Odbij događaj", polja: [{ ime: "razlog", oznaka: "Razlog (vidi ga autor predloga)", placeholder: "npr. Nije kolekcionarski događaj" }], dugme: "Odbij", opasno: true });
+    if (!d) return; razlog = d.razlog.trim() || null;
+  }
+  if (akcija === "obrisi" && !confirm("Obrisati događaj? Brišu se i prijave dolazaka.")) return;
+  try {
+    await SERVER.rpc("mod_dogadjaj", { p_id: id, p_akcija: akcija, p_razlog: razlog });
+    toast({ odobri: "Događaj je objavljen", odbij: "Predlog je odbijen", obrisi: "Događaj je obrisan" }[akcija], "check");
+    osveziAdmin();
+  } catch (err) { toast(porukaGreske(err), "close"); }
+});

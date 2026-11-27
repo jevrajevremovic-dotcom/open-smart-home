@@ -38,6 +38,7 @@ async function serverInit() {
     setTimeout(async () => {
       await SERVER.prijavaIzSesije();
       await SERVER.osveziKorisnika();
+      await SERVER.ucitajZajednicu(); // moderator vidi predloge, autor svoje
       ruta();
     }, 0);
   });
@@ -179,17 +180,24 @@ class Server {
   }
 
   async ucitajZajednicu() {
-    const [{ data: tr }, { data: ev }, { data: br }] = await Promise.all([
+    const [{ data: tr }, { data: ev }, { data: br }, { data: es }] = await Promise.all([
       this.sb.rpc("sta_drugi_traze"),
       this.sb.from("events").select("*").order("starts_at"),
       this.sb.rpc("broj_dolazaka"),
+      this.sb.from("event_sellers").select("event_id,day,note,seller:profiles!event_sellers_user_id_fkey(username)"),
     ]);
     isprazni(TRAZENO_DEMO);
     TRAZENO_DEMO.push(...(tr || []).filter((t) => t.username !== this.ime).map((t) => ({ ko: t.username, pojam: t.term, kat: t.category, maxCena: t.max_price, grad: t.city || "", dana: Math.floor((Date.now() - Date.parse(t.created_at)) / DAN_MS) })));
-    const dolazi = Object.fromEntries((br || []).map((x) => [x.event_id, x.going]));
+    // Broj dolazaka po terminu: „id“ za jednokratne, „id~YYYY-MM-DD“ za termine događaja koji se ponavljaju
+    this.dolasci = Object.fromEntries((br || []).map((x) => [x.day ? `${x.event_id}~${x.day}` : x.event_id, x.going]));
+    this.idemPocetno = new Set(this.stanje.idem || []); // ovi dolasci su već u brojevima iz baze
+    isprazni(PRODAJU_NA);
+    PRODAJU_NA.push(...(es || []).map((x) => ({ dogadjaj: x.event_id, dan: x.day, ime: x.seller?.username, napomena: x.note })).filter((x) => x.ime));
     const lok = (iso) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Belgrade" }).slice(0, 16).replace(" ", "T");
     isprazni(DOGADJAJI);
-    DOGADJAJI.push(...(ev || []).map((e) => ({ id: e.id, naziv: e.title, tip: e.kind, grad: e.city, mesto: e.venue, pocetak: lok(e.starts_at), kraj: lok(e.ends_at), opis: e.description, ide: dolazi[e.id] ?? e.base_going })));
+    DOGADJAJI.push(...(ev || []).map((e) => ({ id: e.id, naziv: e.title, tip: e.kind, grad: e.city, mesto: e.venue, pocetak: lok(e.starts_at), kraj: lok(e.ends_at), opis: e.description,
+      ide: e.base_going, status: e.status, izvor: e.source, organizator: e.organizer, link: e.link, ponavljanje: e.recurrence, napomena: e.review_note,
+      mojPredlog: !!this.korisnik && e.created_by === this.korisnik.id })));
   }
 
   async osveziKorisnika() {
@@ -198,7 +206,7 @@ class Server {
       this.sb.from("favorites").select("listing_id"),
       this.sb.from("collection_items").select("*").order("created_at"),
       this.sb.from("saved_searches").select("*").order("created_at", { ascending: false }),
-      this.sb.from("event_attendees").select("event_id"),
+      this.sb.from("event_attendees").select("event_id,day"),
       this.sb.from("follows").select("seller:profiles!follows_seller_id_fkey(username)"),
       this.sb.from("series_progress").select("series_id,have"),
       this.sb.from("blocks").select("blocked:profiles!blocks_blocked_id_fkey(username)"),
@@ -208,14 +216,14 @@ class Server {
       zelje: (fav || []).map((f) => f.listing_id),
       kolekcija: (kol || []).map((k) => ({ id: k.id, naziv: k.name, kat: k.category, stanje: k.condition, nabavna: k.purchase_price, javno: k.public })),
       potrage: (pot || []).map((t) => ({ id: t.id, pojam: t.term, kat: t.category || "", maxCena: t.max_price, prodavnice: t.include_shops, javno: t.public, vidjeno: t.seen || [] })),
-      idem: (idem || []).map((x) => x.event_id),
+      idem: (idem || []).map((x) => (x.day ? `${x.event_id}~${x.day}` : x.event_id)),
       pratim: (prat || []).map((x) => x.seller?.username).filter(Boolean),
       serije: Object.fromEntries((ser || []).map((x) => [x.series_id, x.have])),
       blokirani: (blk || []).map((x) => x.blocked?.username).filter(Boolean),
       katalog: { imam: (kat_ || []).filter((x) => x.kind === "imam").map((x) => x.catalog_id), zelim: (kat_ || []).filter((x) => x.kind === "zelim").map((x) => x.catalog_id) },
     };
-    // „ide“ iz baze već uključuje mene; aplikacija dodaje +1 kad je „Idem“ uključeno
-    DOGADJAJI.forEach((d) => { if (this.stanje.idem.includes(d.id)) d.ide -= 1; });
+    // Brojevi dolazaka iz baze već uključuju mene; dogadjaji.js to oduzima pa dodaje prema trenutnom izboru
+    this.idemPocetno = new Set(this.stanje.idem);
     await this.brojNeprocitanih();
   }
 
@@ -271,8 +279,8 @@ class Server {
         if (pre && JSON.stringify(pre.vidjeno) !== JSON.stringify(t.vidjeno)) ok(await sb.from("saved_searches").update({ seen: t.vidjeno }).eq("id", t.id));
       }
     } else if (key === "idem") {
-      for (const x of dodato) ok(await sb.from("event_attendees").insert({ event_id: x }));
-      for (const x of uklonjeno) ok(await sb.from("event_attendees").delete().eq("event_id", x));
+      for (const x of dodato) { const [ev, dan] = x.split("~"); ok(await sb.from("event_attendees").insert({ event_id: ev, day: dan || null })); }
+      for (const x of uklonjeno) { const [ev, dan] = x.split("~"); let q = sb.from("event_attendees").delete().eq("event_id", ev); q = dan ? q.eq("day", dan) : q.is("day", null); ok(await q); }
     }
   }
 
@@ -420,7 +428,7 @@ class Server {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, async (p) => {
         const t = { nadmasen: "Neko je ponudio više od tebe", pobeda: "Pobedio si na licitaciji", prodato: "Tvoja licitacija je završena", bez_ponuda: "Licitacija je završena bez ponuda",
           istice: "Licitacija koju pratiš uskoro ističe", trazim: "Pojavilo se nešto što tražiš", nova_ponuda: "Nova ponuda na tvom oglasu", pracenje: "Novi oglas prodavca kog pratiš",
-          pojeftinilo: "Pojeftinio je oglas koji pratiš", ponuda: { prihvati: "Ponuda je prihvaćena", odbij: "Ponuda je odbijena" }[p.new.payload?.odluka] || "Odgovor na ponudu" }[p.new.kind];
+          pojeftinilo: "Pojeftinio je oglas koji pratiš", dogadjaj: `@${p.new.payload?.prodavac} dolazi da prodaje`, podsetnik: "Sutra je događaj na koji ideš", ponuda: { prihvati: "Ponuda je prihvaćena", odbij: "Ponuda je odbijena" }[p.new.payload?.odluka] || "Odgovor na ponudu" }[p.new.kind];
         if (t) toast(`${t}: ${p.new.payload?.naslov || ""}`, "bell");
         await this.brojNeprocitanih();
         if (trenutna().startsWith("/obavestenja")) prerender();

@@ -166,6 +166,8 @@ const OBAV = {
   istice: ["clock", (p) => `„${p.naslov}” ističe za manje od sat vremena`, (p, n) => `/oglas/${n.listing_id}`],
   pracenje: ["user", (p) => `@${p.prodavac} je objavio „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
   trazim: ["bell", (p) => `Za tvoju potragu „${p.pojam}”: „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
+  dogadjaj: ["calendar", (p) => `@${p.prodavac} dolazi da prodaje na „${p.naslov}” (${p.grad})${p.napomena ? ": " + p.napomena : ""}`, (p) => `/dogadjaj/${p.dogadjaj}`],
+  podsetnik: ["calendar", (p) => `Sutra: „${p.naslov}” u ${p.vreme}, ${p.mesto}, ${p.grad}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   pojeftinilo: ["tag", (p) => `„${p.naslov}” je pojeftinio: ${rsd(p.iznos)} umesto ${rsd(p.staro)}`, (p, n) => `/oglas/${n.listing_id}`],
   ponuda: ["tag", (p) => `@${p.od} je ${p.odluka === "prihvati" ? "prihvatio" : "odbio"} tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”`, (p) => `/poruke/${p.razgovor}`],
 };

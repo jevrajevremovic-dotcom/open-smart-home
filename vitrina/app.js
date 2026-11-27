@@ -386,6 +386,7 @@ function oglas(id) {
         <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}</span></div>
       ${on && !o.licitacija ? `<p class="small muted" style="margin:-6px 0 12px">${ikona("bell", "sm")} Pratiš oglas: javićemo ti ako pojeftini.</p>` : ""}
       ${cenaBlok}
+      ${o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : ""}
       ${paketPanel(o)}
       ${stavkePaketaHtml(o)}
       ${katalogPanel(o)}

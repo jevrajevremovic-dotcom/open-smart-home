@@ -94,6 +94,7 @@ const DOGADJAJI = [
   { id: "d4", naziv: "MTG draft veče", tip: "Turnir", grad: "Beograd", mesto: "Klub „Kartaški dvor“", pocetak: "2026-12-03T18:00", kraj: "2026-12-03T22:00", opis: "Draft sa Dominaria United paketima, 8 mesta.", ide: 8 },
   { id: "d5", naziv: "Razmena LEGO kockica i figurica", tip: "Razmena", grad: "Kragujevac", mesto: "Gradska biblioteka, čitaonica", pocetak: "2027-01-09T11:00", kraj: "2027-01-09T15:00", opis: "Donesi višak kockica i minifigura, nađi delove koji ti fale.", ide: 17 },
   { id: "d6", naziv: "Vinil sajam", tip: "Sajam", grad: "Subotica", mesto: "Pozorišni hol", pocetak: "2027-01-16T10:00", kraj: "2027-01-16T16:00", opis: "Ex-YU i strani vinil, gramofoni i oprema.", ide: 40 },
+  { id: "d8", naziv: "Nedeljni kolekcionarski buvljak", tip: "Buvljak", grad: "Novi Sad", mesto: "Plato ispred SPENS-a", pocetak: "2026-11-29T08:00", kraj: "2026-11-29T13:00", ponavljanje: { tip: "nedeljno" }, opis: "Stari stripovi, ploče, igračke i sitnice. Prodavci dolaze od 7h.", ide: 14 },
   { id: "d7", naziv: "Numizmatička berza", tip: "Sajam", grad: "Pančevo", mesto: "Dom kulture", pocetak: "2027-01-24T09:00", kraj: "2027-01-24T13:00", opis: "Kupoprodaja i razmena novca, maraka i medalja.", ide: 25 },
 ];
 
@@ -109,6 +110,14 @@ const PRODATO_DEMO = [
   { naslov: "Wingspan sa ekspanzijama", kat: "drustvene", stanje: "Mint", cena: 8000, dana: 21 },
   { naslov: "Funko Pop Witcher Geralt", kat: "figure", stanje: "Mint", cena: 4600, dana: 15 },
   { naslov: "Hot Toys Iron Man Mark III", kat: "figure", stanje: "Mint", cena: 39000, dana: 60 },
+];
+
+// Prodavci koji su javili da dolaze na događaj (dan: termin događaja koji se ponavlja)
+const PRODAJU_NA = [
+  { dogadjaj: "d1", dan: null, ime: "strip_kutak", napomena: "Sto 4: Zagor, Alan Ford i Dylan Dog" },
+  { dogadjaj: "d1", dan: null, ime: "vinilmanija", napomena: "Ex-YU vinil" },
+  { dogadjaj: "d3", dan: null, ime: "retro_mile", napomena: "Game Boy i Sega kertridži" },
+  { dogadjaj: "d8", dan: "2026-11-29", ime: "kolekcionar_ns", napomena: "Stari novac i marke" },
 ];
 
 // Kolekcionarske serije: šta korisnik ima i šta mu fali

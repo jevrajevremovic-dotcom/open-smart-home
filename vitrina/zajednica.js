@@ -52,6 +52,7 @@ RUTE.prodavac = ([ime]) => {
         <div><b class="num">${(p.pratilaca ?? 0) + (!SERVER && pratim().includes(ime) ? 1 : 0)}</b><span>pratilaca</span></div>
       </div>
     </section>
+    ${dolazakProdavcaHtml(ime)}
     <section class="section"><div class="section-head"><div><span class="eyebrow">Na prodaju</span><h2>Oglasi</h2></div></div>
       ${oglasi.length ? mreža(oglasi) : prazno("tag", "Trenutno nema aktivnih oglasa.", "/oglasi", "Pregledaj sve oglase")}</section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Nije na prodaju</span><h2>Polica</h2></div>
@@ -338,63 +339,7 @@ document.addEventListener("pointermove", (e) => {
   tip.style.left = Math.min(Math.max(left, 70), par.width - 70) + "px";
 });
 
-/* ---------- događaji ---------- */
-const idem = () => store.get("idem", []);
-const datumDogadjaja = (d) => new Date(d);
-function icsFajl(d) {
-  const f = (s) => s.replace(/[-:]/g, "") + "00";
-  const tekst = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vitrina//SR", "BEGIN:VEVENT", `UID:${d.id}@vitrina`,
-    `DTSTART:${f(d.pocetak)}`, `DTEND:${f(d.kraj)}`, `SUMMARY:${d.naziv}`, `LOCATION:${d.mesto}, ${d.grad}`,
-    `DESCRIPTION:${d.opis}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([tekst], { type: "text/calendar" }));
-  a.download = `${d.id}-vitrina.ics`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-function dogadjajKartica(d) {
-  const p = datumDogadjaja(d.pocetak), on = idem().includes(d.id);
-  const vreme = (s) => datumDogadjaja(s).toLocaleTimeString("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
-  return `<article class="event">
-    <div class="ev-date"><b>${p.getDate()}</b><span>${p.toLocaleDateString("sr-Latn-RS", { month: "short" })}</span></div>
-    <div class="ev-body">
-      <span class="badge">${esc(d.tip)}</span>
-      <h3>${esc(d.naziv)}</h3>
-      <p class="small muted">${ikona("pin", "sm")} ${esc(d.mesto)}, ${esc(d.grad)} · ${p.toLocaleDateString("sr-Latn-RS", { weekday: "long" })} ${vreme(d.pocetak)}–${vreme(d.kraj)}</p>
-      <p>${esc(d.opis)}</p>
-      <div class="row ev-actions">
-        <button type="button" class="btn ${on ? "btn-primary" : ""}" data-idem="${d.id}" aria-pressed="${on}">${ikona(on ? "check" : "plus")}${on ? "Idem" : "Idem i ja"}</button>
-        <button type="button" class="btn btn-ghost" data-ics="${d.id}">${ikona("calendar")}Dodaj u kalendar</button>
-        <span class="muted small">${d.ide + (on ? 1 : 0)} kolekcionara ide</span>
-      </div>
-    </div></article>`;
-}
-const sledeciDogadjaji = () => [...DOGADJAJI].filter((d) => datumDogadjaja(d.kraj) > new Date()).sort((a, b) => a.pocetak.localeCompare(b.pocetak));
-
-RUTE.dogadjaji = (_, params) => {
-  const g = params.get("grad") || "", tip = params.get("tip") || "";
-  const svi = sledeciDogadjaji();
-  const lista = svi.filter((d) => (!g || d.grad === g) && (!tip || d.tip === tip));
-  const gradovi = [...new Set(svi.map((d) => d.grad))], tipovi = [...new Set(svi.map((d) => d.tip))];
-  const link = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); return "/dogadjaji" + (p.toString() ? "?" + p : ""); };
-  const poMesecu = {};
-  lista.forEach((d) => { const m = datumDogadjaja(d.pocetak).toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" }); (poMesecu[m] ||= []).push(d); });
-  const html = `<section class="section">
-    <div class="cene-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h1>Događaji</h1>
-      <p class="muted">Sajmovi, turniri i susreti kolekcionara širom Srbije.</p></div></div>
-    <div class="chips" style="margin-top:20px" aria-label="Grad"><a class="chip ${!g ? "on" : ""}" href="${link("grad", "")}">Svi gradovi</a>${gradovi.map((x) => `<a class="chip ${g === x ? "on" : ""}" href="${link("grad", x)}">${esc(x)}</a>`).join("")}</div>
-    <div class="chips" style="margin-top:10px" aria-label="Vrsta"><a class="chip ${!tip ? "on" : ""}" href="${link("tip", "")}">Sve vrste</a>${tipovi.map((x) => `<a class="chip ${tip === x ? "on" : ""}" href="${link("tip", x)}">${esc(x)}</a>`).join("")}</div>
-    ${lista.length ? Object.entries(poMesecu).map(([m, ds]) => `<h2 class="month">${m}</h2><div class="events">${ds.map(dogadjajKartica).join("")}</div>`).join("")
-      : prazno("calendar", "Nema događaja za ovaj izbor.", "/dogadjaji", "Prikaži sve")}
-  </section>`;
-  return { html, naslov: "Događaji" };
-};
-document.addEventListener("click", (e) => {
-  const i = e.target.closest("[data-idem]");
-  if (i) { const s = idem(), k = s.indexOf(i.dataset.idem); k >= 0 ? s.splice(k, 1) : s.push(i.dataset.idem); store.set("idem", s); const y = scrollY; ruta(); scrollTo(0, y); return; }
-  const c = e.target.closest("[data-ics]");
-  if (c) { icsFajl(DOGADJAJI.find((d) => d.id === c.dataset.ics)); toast("Fajl za kalendar je preuzet", "calendar"); }
-});
+/* ---------- događaji: vidi dogadjaji.js ---------- */
 
 /* ---------- sekcije za početnu ---------- */
 function pocetnaZajednica() {

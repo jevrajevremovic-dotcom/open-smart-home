@@ -56,7 +56,7 @@ const oglasaTekst = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "o
 function art(o) {
   const k = kat(o.kat);
   if (o.slike?.length) return `<div class="art has-photo"><img src="${o.slike[0]}" alt="${esc(o.naslov)}" loading="lazy"></div>`;
-  return `<div class="art" style="background-color:${k.boja}" role="img" aria-label="${esc(k.naziv)}">${ikona(k.ikona)}</div>`;
+  return `<div class="art art-${k.id}" style="background-color:${k.boja}" role="img" aria-label="${esc(k.naziv)}"><span class="art-deco" aria-hidden="true">${ikona(k.ikona)}</span><span class="art-deco d2" aria-hidden="true">${ikona(k.ikona)}</span>${ikona(k.ikona)}</div>`;
 }
 
 function bedževi(o) {
@@ -88,12 +88,35 @@ function kartica(o) {
     ${art(o)}
     <div class="info">
       <h3><a class="stretched" href="/oglas/${o.id}">${esc(o.naslov)}</a></h3>
-      <div class="meta">${p.proveren ? `<span class="verified">${ikona("verified", "sm")}Proveren</span>` : ""}<span>${ikona("pin", "sm")}${esc(grad(o))}</span></div>
+      <div class="meta">${p.proveren ? `<span class="verified">${ikona("verified", "sm")}Proveren</span>` : ""}${ocenaHtml(p)}<span>${ikona("pin", "sm")}${esc(grad(o))}</span>${dostavaHtml(o)}</div>
       <div class="price-row">${cenaRed}</div>
     </div></article>`;
 }
 
 const mreža = (lista) => `<div class="grid">${lista.map(kartica).join("")}</div>`;
+
+// Istaknuti oglas preko cele širine („izlog“)
+function izlog(o, lic) {
+  o = o || lic;
+  if (!o) return "";
+  const k = kat(o.kat), p = prodavac(o);
+  return `<section class="section"><a class="showcase" href="/oglas/${o.id}">
+    <div class="sc-art">${bedževi(o)}${art(o)}</div>
+    <div class="sc-info"><span class="eyebrow">${ikona("star", "sm")} Izdvojeno · ${esc(k.naziv)}</span>
+      <h2>${esc(o.naslov)}</h2>
+      ${o.opis ? `<p class="muted">${esc(o.opis.slice(0, 160))}</p>` : ""}
+      <div class="sc-price"><span class="big-price ${o.licitacija ? "bid" : ""}">${rsd(trenutnaCena(o))}</span>
+        ${o.licitacija ? tajmer(o.licitacija.kraj, "sc-timer") : o.staraCena ? `<span class="old">${rsd(o.staraCena)}</span>` : ""}</div>
+      <p class="small muted">@${esc(p.ime)} ${p.proveren ? "· proveren prodavac" : ""} · ${esc(grad(o))}</p>
+      <span class="btn btn-primary">${o.licitacija ? ikona("gavel") + "Licitiraj" : ikona("arrow") + "Pogledaj oglas"}</span>
+    </div></a></section>`;
+}
+// Traka kartica koja se pomera bočno
+function traka(eyebrow, naslov, link, lista) {
+  if (!lista.length) return "";
+  return `<section class="section rail-sec"><div class="section-head"><div><span class="eyebrow">${eyebrow}</span><h2>${naslov}</h2></div>
+    <a href="${link}">Vidi sve ${ikona("arrow", "sm")}</a></div><div class="rail" tabindex="0" aria-label="${esc(naslov)}">${lista.map(kartica).join("")}</div></section>`;
+}
 
 function sekcija(eyebrow, naslov, link, lista, klasa = "grid") {
   if (!lista.length) return "";
@@ -107,10 +130,10 @@ const prazno = (ik, tekst, link, dugme) => `<div class="empty"><div class="ei">$
 function početna() {
   const svi = sviOglasi();
   const istaknuti = [...svi.filter((o) => o.istaknuto), ...svi.filter((o) => !o.istaknuto && o.staraCena)].slice(0, 5);
-  const najnoviji = [...svi].sort((a, b) => (a.dana ?? 0) - (b.dana ?? 0)).slice(0, 8);
+  const najnoviji = [...svi].sort((a, b) => (a.dana ?? 0) - (b.dana ?? 0)).slice(0, 12);
   const licitacije = svi.filter((o) => o.licitacija && o.licitacija.kraj > Date.now()).sort((a, b) => a.licitacija.kraj - b.licitacija.kraj);
-  const snizeno = svi.filter((o) => o.staraCena).slice(0, 4);
-  const paketi = svi.filter((o) => o.paket).slice(0, 4);
+  const snizeno = svi.filter((o) => o.staraCena).slice(0, 12);
+  const paketi = svi.filter((o) => o.paket).slice(0, 12);
   const prodavci = Object.values(PRODAVCI).filter((p) => p.proveren).sort((a, b) => b.prodato - a.prodato).slice(0, 4);
 
   const feed = licitacije.slice(0, 4).map((o) => `
@@ -143,7 +166,9 @@ function početna() {
     </aside>
   </section>
 
-  ${sekcija("Izdvojeno", "Istaknuti oglasi", "/oglasi", istaknuti, "bento")}
+  ${izlog(istaknuti[0], licitacije[0])}
+  ${traka("Sveže", "Novo na Vitrini", "/oglasi", najnoviji)}
+  ${traka("Kuca sat", "Ističu uskoro", "/oglasi?tip=licitacija&sort=kraj", licitacije.slice(0, 10))}
 
   <section class="section">
     <div class="section-head"><div><span class="eyebrow">Kategorije</span><h2>Šta skupljaš?</h2></div></div>
@@ -158,9 +183,9 @@ function početna() {
     <p class="muted" style="margin:-8px 0 20px;max-width:640px">Isti proizvod, ${Object.keys(PRODAVNICE).length} prodavnice, različite cene. Pronađi najpovoljniju za par sekundi.</p>
     <div class="grid">${[...PROIZVODI].sort((a, b) => usteda(b) - usteda(a)).slice(0, 4).map(proizvodKartica).join("")}</div></section>` : ""}
 
-  ${sekcija("Sveže", "Najnoviji oglasi", "/oglasi", najnoviji)}
-  ${sekcija("Prilika", "Snižene cene", "/oglasi?tip=snizeno", snizeno)}
-  ${sekcija("Više za manje", "Paketi i kolekcije", "/oglasi?tip=paket", paketi)}
+  ${traka("Prilika", "Sniženo", "/oglasi?tip=snizeno", snizeno)}
+  ${traka("Više za manje", "Paketi i kolekcije", "/oglasi?tip=paket", paketi)}
+  <section class="section"><a class="banner series-banner" href="/serije"><div><span class="eyebrow" style="color:inherit">Novo</span><h2>Skupljaš seriju?</h2><p>Označi brojeve koje imaš, a mi ti pokažemo gde da nađeš one koji fale.</p></div><span class="btn">${ikona("shelf")}Moje serije</span></a></section>
 
   <section class="section">
     <div class="section-head"><div><span class="eyebrow">Poverenje</span><h2>Provereni prodavci</h2></div></div>
@@ -354,6 +379,8 @@ function oglas(id) {
       <div class="title-row"><button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Na listi želja" : "Sačuvaj"}</button>
         <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}</span></div>
       ${cenaBlok}
+      ${stavkePaketaHtml(o)}
+      ${istorijaProdaja(o)}
       ${(() => { const pr = o.gtin && proizvod(o.gtin); if (!pr) return "";
         const n = najnizaPonuda(pr), razlika = n.cena - trenutnaCena(o);
         return `<a class="panel shop-compare" href="/cena/${encodeURIComponent(pr.id)}">
@@ -365,6 +392,7 @@ function oglas(id) {
         <dl class="facts">
           <dt>Stanje</dt><dd>${esc(o.stanje)}</dd>
           <dt>Lokacija</dt><dd>${esc(grad(o))}</dd>
+          ${o.dostava?.length ? `<dt>Preuzimanje</dt><dd>${o.dostava.map((d) => d === "posta" ? "Slanje poštom" : "Lično").join(", ")}</dd>` : ""}
           <dt>Tip</dt><dd>${o.licitacija ? "Licitacija" : "Fiksna cena"}${o.paket ? " · paket" : ""}${o.razmena ? " · razmena" : ""}</dd>
         </dl>
         ${o.opis ? `<p style="margin-top:14px">${esc(o.opis)}</p>` : ""}
@@ -373,6 +401,7 @@ function oglas(id) {
         <span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
         <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${p.proveren ? `<span class="verified small" style="display:inline-flex;align-items:center;gap:4px">${ikona("verified", "sm")}Proveren</span>` : ""}
           <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${p.ocena}</span> · ${p.prodato} prodatih` : ""}</div></div>
+        ${dugmePrati(p.ime)}
         ${o.licitacija && o.prodavac !== ja() ? `<button class="btn" data-msg aria-label="Pošalji poruku prodavcu">${ikona("message")}</button>` : ""}
       </div>
       ${o.prodavac !== ja() ? `<div class="report-row">${dugmePrijavi({ listing_id: o.id }, "Prijavi oglas")}</div>` : ""}
@@ -391,6 +420,7 @@ function dodaj(params = new URLSearchParams()) {
     <h1>Prodaj nešto iz kolekcije</h1>
     <p class="muted">Oglas je besplatan. U demo verziji se čuva samo u ovom pregledaču.</p>
     <div class="form-card">
+      ${uvozHtml()}
       <label class="field"><span>Naslov</span><input name="naslov" required maxlength="90" placeholder="npr. Funko Pop! Darth Vader #01" value="${esc(v.naslov)}">
         <span class="help">Navedi naziv, izdanje i jezik ako je bitno.</span></label>
       ${uploaderHtml()}
@@ -412,7 +442,10 @@ function dodaj(params = new URLSearchParams()) {
       <div class="check-row">
         <label><input type="checkbox" name="razmena"> Prihvatam razmenu</label>
         <label><input type="checkbox" name="paket"> Paket više predmeta</label>
+        <label><input type="checkbox" name="dostava" value="posta" checked> Šaljem poštom</label>
+        <label><input type="checkbox" name="dostava" value="licno" checked> Lično preuzimanje</label>
       </div>
+      ${stavkeFormeHtml()}
       <button class="btn btn-primary btn-block" style="margin-top:24px" type="submit">${ikona("plus")}Objavi oglas</button>
     </div>
   </form>`;
@@ -640,6 +673,7 @@ function osveziZaglavlje(aktivna) {
   c.textContent = n; c.dataset.n = n;
   osveziObavestenja();
   osveziBrojPoruka();
+  osveziDonjiMeni();
   const nl = $("#nalogLink");
   if (SERVER?.korisnik) { nl.href = "/prijava"; nl.setAttribute("aria-label", `Moj nalog (@${SERVER.ime})`); nl.innerHTML = `<span class="mini-avatar">${esc(SERVER.ime[0].toUpperCase())}</span>`; }
   else if (SERVER) { nl.href = "/prijava?posle=" + encodeURIComponent(trenutna()); nl.setAttribute("aria-label", "Prijava"); nl.innerHTML = `<span class="nav-txt">Prijava</span>`; }
@@ -741,6 +775,7 @@ document.addEventListener("submit", (e) => {
       id: "m" + Date.now(), naslov: d.naslov.trim(), kat: d.kat, stanje: d.stanje, cena: +d.cena,
       prodavac: ja(), grad: d.grad, razmena: !!d.razmena, paket: !!d.paket, dana: 0, opis: d.opis.trim(),
       slike: [...SLIKE_FORMA],
+      ...dodaciIzForme(f),
     };
     if (d.nacin === "licitacija") novi.licitacija = { kraj: Date.now() + +d.trajanje * 864e5, start: +d.cena, ponude: [] };
     if (SERVER) {
@@ -831,6 +866,7 @@ setInterval(() => document.querySelectorAll("[data-end]").forEach((el) => {
 // Statične ikone u zaglavlju
 $("#searchIco").innerHTML = ikona("search");
 document.querySelectorAll("[data-ico]").forEach((el) => (el.innerHTML = ikona(el.dataset.ico)));
+primeniTemu(store.get("izgled", "auto"));
 $("#addBtn").innerHTML = ikona("plus") + `<span class="lbl">Dodaj oglas</span>`;
 $("#addBtn").setAttribute("aria-label", "Dodaj oglas");
 

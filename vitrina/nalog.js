@@ -159,6 +159,7 @@ const OBAV = {
   prodato: ["check", (p) => `„${p.naslov}” je prodat za ${rsd(p.iznos)}, kupac @${p.kupac}`, (p) => `/poruke/${p.razgovor}`],
   bez_ponuda: ["clock", (p) => `Licitacija „${p.naslov}” je završena bez ponuda`, (p, n) => `/oglas/${n.listing_id}`],
   istice: ["clock", (p) => `„${p.naslov}” ističe za manje od sat vremena`, (p, n) => `/oglas/${n.listing_id}`],
+  pracenje: ["user", (p) => `@${p.prodavac} je objavio „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
   trazim: ["bell", (p) => `Za tvoju potragu „${p.pojam}”: „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
 };
 RUTE.obavestenja = () => {

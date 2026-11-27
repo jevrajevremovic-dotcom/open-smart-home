@@ -40,6 +40,7 @@ RUTE.prodavac = ([ime]) => {
         <h1>@${esc(ime)}</h1>
         <p class="muted">${[p.proveren ? `<span class="verified">${ikona("verified", "sm")} Proveren prodavac</span>` : "", p.grad && `${ikona("pin", "sm")} ${esc(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
         ${p.opis ? `<p style="margin-top:8px;max-width:620px">${esc(p.opis)}</p>` : ""}
+        ${PRODAVCI[ime] ? `<div style="margin-top:10px">${dugmePrati(ime)}</div>` : ""}
         ${SERVER && ime !== ja() && PRODAVCI[ime] ? `<div style="margin-top:6px">${dugmePrijavi({ reported_user_id: PRODAVCI[ime].id }, "Prijavi korisnika")}</div>` : ""}
       </div>
       <div class="profile-stats">

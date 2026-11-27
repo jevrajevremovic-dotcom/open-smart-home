@@ -6,18 +6,33 @@
   <base href="/">
   <title>Vitrina – kupoprodaja kolekcionarskih stvari</title>
   <meta name="description" content="Kupuj, prodaj, licitiraj i menjaj kolekcionarske stvari širom Srbije.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vitrina">
+  <meta property="og:title" content="Vitrina – pijaca za kolekcionare">
+  <meta property="og:description" content="Figure, kartice, stripovi, retro igre, vinil, LEGO i društvene igre. Kupuj, licitiraj i menjaj širom Srbije.">
+  <meta property="og:image" content="https://www.geeksrbija.in.rs/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="sr_RS">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    // Izabrana tema (svetla/tamna) se primenjuje pre crtanja strane, da ne bi trepnula
+    try { var t = JSON.parse(localStorage.getItem("vitrina.izgled")); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <meta name="theme-color" content="#FAF7FF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0D0B17" media="(prefers-color-scheme: dark)">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body>
   <a class="skip" href="#app">Preskoči na sadržaj</a>
   <header class="top">
     <div class="wrap top-row">
-      <a href="/" class="logo" aria-label="Vitrina – početna"><span class="logo-mark" aria-hidden="true">V</span>Vitrina</a>
+      <a href="/" class="logo" aria-label="Vitrina – početna"><img class="logo-img" src="/logo.svg" alt="" width="34" height="34">Vitrina</a>
       <form class="search" id="searchForm" role="search">
         <span class="search-ico" id="searchIco"></span>
         <input id="searchInput" type="search" placeholder="Traži figure, kartice, stripove…" aria-label="Pretraga oglasa">
@@ -32,6 +47,7 @@
         <a href="/admin" class="icon-link mod-only" data-nav="admin" aria-label="Administracija"><span data-ico="shield"></span><span class="count" id="modCount">0</span></a>
         <a href="/poruke" class="icon-link server-only" data-nav="poruke" aria-label="Poruke"><span data-ico="message"></span><span class="count" id="msgCount">0</span></a>
         <a href="/kolekcija" class="icon-link" data-nav="kolekcija" id="nalogLink" aria-label="Moja kolekcija"><span data-ico="user"></span></a>
+        <button type="button" class="icon-link theme-toggle hide-sm" id="temaDugme" aria-label="Tema"></button>
         <a href="/dodaj" class="btn btn-primary" id="addBtn"></a>
       </nav>
     </div>
@@ -42,7 +58,7 @@
 
   <footer class="foot">
     <div class="wrap foot-row">
-      <div><a href="/" class="logo small"><span class="logo-mark" aria-hidden="true">V</span>Vitrina</a>
+      <div><a href="/" class="logo small"><img class="logo-img" src="/logo.svg" alt="" width="34" height="34">Vitrina</a>
         <p class="muted" id="footNapomena">Pijaca za kolekcionare. Demo verzija – podaci se čuvaju samo u tvom pregledaču.</p></div>
       <nav class="foot-links" aria-label="Podnožje">
         <a href="/oglasi">Svi oglasi</a>
@@ -51,26 +67,29 @@
         <a href="/trazim">Tražim</a>
         <a href="/kolekcija">Moja kolekcija</a>
         <a href="/dogadjaji">Događaji</a>
+        <a href="/serije">Serije</a>
         <a href="/za-prodavnice">Za prodavnice</a>
         <a href="/dodaj">Prodaj nešto</a>
       </nav>
     </div>
   </footer>
 
+  <nav class="bottom-nav" id="donjiMeni" aria-label="Glavni meni"></nav>
   <div id="modal" class="modal" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=28"></script>
-  <script src="ruter.js?v=28"></script>
-  <script src="icons.js?v=28"></script>
-  <script src="data.js?v=28"></script>
-  <script src="cene-data.js?v=28"></script>
-  <script src="slike.js?v=28"></script>
-  <script src="api.js?v=28"></script>
-  <script src="zajednica.js?v=28"></script>
-  <script src="nalog.js?v=28"></script>
-  <script src="admin.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="config.js?v=30"></script>
+  <script src="ruter.js?v=30"></script>
+  <script src="icons.js?v=30"></script>
+  <script src="data.js?v=30"></script>
+  <script src="cene-data.js?v=30"></script>
+  <script src="slike.js?v=30"></script>
+  <script src="api.js?v=30"></script>
+  <script src="zajednica.js?v=30"></script>
+  <script src="nalog.js?v=30"></script>
+  <script src="admin.js?v=30"></script>
+  <script src="dodaci.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

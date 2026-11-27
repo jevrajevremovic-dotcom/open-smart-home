@@ -28,28 +28,28 @@ const DAN = 86400000;
 const SAD = Date.now();
 
 const OGLASI_DEMO = [
-  { id: 1, naslov: "Gloomhaven (1. izdanje) ENG", kat: "drustvene", stanje: "Mint", cena: 14500, prodavac: "kolekcionar_ns", razmena: true, istaknuto: true, dana: 1, opis: "Sve kartice u sleevovima, kutija bez oštećenja. Igrano 3 puta." },
+  { id: 1, dostava: ["posta", "licno"], naslov: "Gloomhaven (1. izdanje) ENG", kat: "drustvene", stanje: "Mint", cena: 14500, prodavac: "kolekcionar_ns", razmena: true, istaknuto: true, dana: 1, opis: "Sve kartice u sleevovima, kutija bez oštećenja. Igrano 3 puta." },
   { id: 2, naslov: "Pokémon Base Set Charizard (Unlimited)", kat: "kartice", stanje: "Korišćeno", cena: 38000, prodavac: "retro_mile", licitacija: { kraj: SAD + 3 * DAN + 5 * 3600e3, start: 25000, ponude: [{ ko: "pika99", iznos: 31000 }, { ko: "tcg_bg", iznos: 33500 }] }, dana: 2, opis: "Lagano izlizane ivice, bez ogrebotina na hologramu. PSA nije rađen." },
-  { id: 3, naslov: "Zagor – Lunov magnus strip, br. 1–50", kat: "stripovi", stanje: "Korišćeno", cena: 22000, prodavac: "strip_kutak", paket: true, razmena: true, dana: 3, opis: "Kompletan niz od 1 do 50, par brojeva sa potpisom na koricama." },
-  { id: 4, naslov: "Nintendo Game Boy (DMG-01) + Tetris", kat: "retro", stanje: "Korišćeno", cena: 9500, staraCena: 11000, prodavac: "retro_mile", dana: 1, opis: "Radi ispravno, ekran bez mrtvih linija. Poklopac baterije original." },
+  { id: 3, dostava: ["posta"], stavke: [{ naziv: "Zagor 1–10", cena: 4500 }, { naziv: "Zagor 11–25", cena: 6500 }, { naziv: "Zagor 26–50", cena: 11000 }], naslov: "Zagor – Lunov magnus strip, br. 1–50", kat: "stripovi", stanje: "Korišćeno", cena: 22000, prodavac: "strip_kutak", paket: true, razmena: true, dana: 3, opis: "Kompletan niz od 1 do 50, par brojeva sa potpisom na koricama." },
+  { id: 4, dostava: ["posta", "licno"], naslov: "Nintendo Game Boy (DMG-01) + Tetris", kat: "retro", stanje: "Korišćeno", cena: 9500, staraCena: 11000, prodavac: "retro_mile", dana: 1, opis: "Radi ispravno, ekran bez mrtvih linija. Poklopac baterije original." },
   { id: 5, gtin: "2000000000066", naslov: "Azul: Summer Pavilion", kat: "drustvene", stanje: "Novo neotvoreno", cena: 4200, prodavac: "ana_kocke", dana: 0, opis: "U celofanu, nikad otvoreno." },
   { id: 6, naslov: "Riblja Čorba – Kost u grlu (prvo izdanje, PGP)", kat: "vinil", stanje: "Korišćeno", cena: 6500, prodavac: "vinilmanija", razmena: true, dana: 4, opis: "Ploča VG+, omot VG. Pušta bez preskakanja." },
   { id: 7, naslov: "Warhammer 40k – Space Marine kutija (neobojeno)", kat: "figure", stanje: "Novo neotvoreno", cena: 11000, prodavac: "pozarevac_vault", licitacija: { kraj: SAD + 6 * DAN, start: 8000, ponude: [] }, dana: 1, opis: "Fabrički zatvoreno." },
-  { id: 8, gtin: "2000000000011", naslov: "LEGO Star Wars 75192 Millennium Falcon UCS", kat: "lego", stanje: "Mint", cena: 89000, prodavac: "pozarevac_vault", istaknuto: true, dana: 5, opis: "Sklopljen jednom, sve kese i uputstvo, originalna kutija." },
+  { id: 8, dostava: ["licno"], gtin: "2000000000011", naslov: "LEGO Star Wars 75192 Millennium Falcon UCS", kat: "lego", stanje: "Mint", cena: 89000, prodavac: "pozarevac_vault", istaknuto: true, dana: 5, opis: "Sklopljen jednom, sve kese i uputstvo, originalna kutija." },
   { id: 9, naslov: "Srebrni dinar 1904 – Petar I", kat: "numizmatika", stanje: "Korišćeno", cena: 7800, staraCena: 9000, prodavac: "kolekcionar_ns", dana: 6, opis: "Stanje VF, bez čišćenja." },
   { id: 10, gtin: "2000000000103", naslov: "Magic: The Gathering – Dominaria United booster box", kat: "kartice", stanje: "Novo neotvoreno", cena: 16500, prodavac: "ana_kocke", dana: 2, opis: "36 bustera, originalno pakovanje." },
-  { id: 11, naslov: "Wingspan + European i Oceania ekspanzije", kat: "drustvene", stanje: "Mint", cena: 8900, prodavac: "ana_kocke", paket: true, dana: 0, opis: "Sve komponente na broju, organizer od pene uključen." },
+  { id: 11, dostava: ["posta"], stavke: [{ naziv: "Wingspan (osnovna igra)", cena: 5800 }, { naziv: "European ekspanzija", cena: 2200 }, { naziv: "Oceania ekspanzija", cena: 2400 }], naslov: "Wingspan + European i Oceania ekspanzije", kat: "drustvene", stanje: "Mint", cena: 8900, prodavac: "ana_kocke", paket: true, dana: 0, opis: "Sve komponente na broju, organizer od pene uključen." },
   { id: 12, gtin: "2000000000035", naslov: "Funko Pop! The Witcher – Geralt (Chase)", kat: "figure", stanje: "Mint", cena: 5200, staraCena: 6000, prodavac: "retro_mile", razmena: true, dana: 3, opis: "Kutija bez ulubljenja, u zaštitnom kućištu." },
-  { id: 13, naslov: "Sega Mega Drive II + 6 kertridža", kat: "retro", stanje: "Korišćeno", cena: 14000, prodavac: "pozarevac_vault", paket: true, licitacija: { kraj: SAD + 1 * DAN + 7 * 3600e3, start: 10000, ponude: [{ ko: "segafan", iznos: 11500 }] }, dana: 2, opis: "Sonic 2, Streets of Rage 2, Mortal Kombat, Aladdin, Lion King, FIFA 98." },
+  { id: 13, dostava: ["posta"], naslov: "Sega Mega Drive II + 6 kertridža", kat: "retro", stanje: "Korišćeno", cena: 14000, prodavac: "pozarevac_vault", paket: true, licitacija: { kraj: SAD + 1 * DAN + 7 * 3600e3, start: 10000, ponude: [{ ko: "segafan", iznos: 11500 }] }, dana: 2, opis: "Sonic 2, Streets of Rage 2, Mortal Kombat, Aladdin, Lion King, FIFA 98." },
   { id: 14, naslov: "Dylan Dog – Prva serija, br. 1 (Dnevnik)", kat: "stripovi", stanje: "Oštećeno", cena: 2500, prodavac: "strip_kutak", dana: 7, opis: "Korica malo pocepana na hrbatu, unutrašnjost odlična." },
   { id: 15, naslov: "Pink Floyd – The Dark Side of the Moon (UK press)", kat: "vinil", stanje: "Mint", cena: 12500, prodavac: "vinilmanija", istaknuto: true, dana: 1, opis: "Sa oba postera i stikerima." },
-  { id: 16, naslov: "Kolekcija maraka SFRJ 1960–1975 (album)", kat: "numizmatika", stanje: "Korišćeno", cena: 9900, prodavac: "kolekcionar_ns", paket: true, razmena: true, dana: 5, opis: "Oko 400 maraka, neke serije kompletne." },
+  { id: 16, dostava: ["posta", "licno"], naslov: "Kolekcija maraka SFRJ 1960–1975 (album)", kat: "numizmatika", stanje: "Korišćeno", cena: 9900, prodavac: "kolekcionar_ns", paket: true, razmena: true, dana: 5, opis: "Oko 400 maraka, neke serije kompletne." },
   { id: 17, gtin: "2000000000080", naslov: "Terraforming Mars ENG", kat: "drustvene", stanje: "Korišćeno", cena: 4500, staraCena: 5200, prodavac: "kolekcionar_ns", dana: 4, opis: "Kartice u sleevovima, kocke na broju." },
   { id: 18, gtin: "2000000000028", naslov: "LEGO Ideas 21318 Tree House", kat: "lego", stanje: "Novo neotvoreno", cena: 27000, prodavac: "ana_kocke", licitacija: { kraj: SAD + 9 * DAN + 3 * 3600e3, start: 22000, ponude: [] }, dana: 0, opis: "Zatvorena kutija, bez oštećenja." },
   { id: 19, naslov: "Yu-Gi-Oh! Blue-Eyes White Dragon LOB 1st Edition", kat: "kartice", stanje: "Korišćeno", cena: 18000, prodavac: "strip_kutak", razmena: true, dana: 8, opis: "Blago belo na ivicama pozadine." },
   { id: 20, gtin: "2000000000059", naslov: "Hot Toys – Iron Man Mark III 1:6", kat: "figure", stanje: "Mint", cena: 42000, staraCena: 48000, prodavac: "pozarevac_vault", dana: 3, opis: "Kompletno sa svim šakama i postoljem, LED radi." },
   { id: 21, naslov: "PlayStation 1 SCPH-1002 + Memory Card", kat: "retro", stanje: "Korišćeno", cena: 8000, prodavac: "retro_mile", dana: 6, opis: "Čita sve diskove, jedan džojstik." },
-  { id: 22, naslov: "Alan Ford – Super strip, br. 1–30", kat: "stripovi", stanje: "Korišćeno", cena: 9000, prodavac: "strip_kutak", paket: true, dana: 2, opis: "Lepo očuvano, čuvano u kutiji." },
+  { id: 22, dostava: ["licno"], stavke: [{ naziv: "Alan Ford 1–15", cena: 4800 }, { naziv: "Alan Ford 16–30", cena: 4800 }], naslov: "Alan Ford – Super strip, br. 1–30", kat: "stripovi", stanje: "Korišćeno", cena: 9000, prodavac: "strip_kutak", paket: true, dana: 2, opis: "Lepo očuvano, čuvano u kutiji." },
 ];
 
 // Profili prodavaca: recenzije i „polica“ (kolekcija koju pokazuju, a ne prodaju)
@@ -95,4 +95,27 @@ const DOGADJAJI = [
   { id: "d5", naziv: "Razmena LEGO kockica i figurica", tip: "Razmena", grad: "Kragujevac", mesto: "Gradska biblioteka, čitaonica", pocetak: "2027-01-09T11:00", kraj: "2027-01-09T15:00", opis: "Donesi višak kockica i minifigura, nađi delove koji ti fale.", ide: 17 },
   { id: "d6", naziv: "Vinil sajam", tip: "Sajam", grad: "Subotica", mesto: "Pozorišni hol", pocetak: "2027-01-16T10:00", kraj: "2027-01-16T16:00", opis: "Ex-YU i strani vinil, gramofoni i oprema.", ide: 40 },
   { id: "d7", naziv: "Numizmatička berza", tip: "Sajam", grad: "Pančevo", mesto: "Dom kulture", pocetak: "2027-01-24T09:00", kraj: "2027-01-24T13:00", opis: "Kupoprodaja i razmena novca, maraka i medalja.", ide: 25 },
+];
+
+// Ranije prodato na Vitrini (demo): osnova za „istoriju prodaja“
+const PRODATO_DEMO = [
+  { naslov: "Azul: Summer Pavilion", kat: "drustvene", stanje: "Mint", cena: 3800, dana: 12 },
+  { naslov: "Azul Summer Pavilion (ENG)", kat: "drustvene", stanje: "Korišćeno", cena: 3300, dana: 40 },
+  { naslov: "Pokémon Base Set Charizard Unlimited", kat: "kartice", stanje: "Korišćeno", cena: 31000, dana: 25 },
+  { naslov: "Charizard Base Set (Unlimited)", kat: "kartice", stanje: "Oštećeno", cena: 19500, dana: 70 },
+  { naslov: "Nintendo Game Boy DMG-01", kat: "retro", stanje: "Korišćeno", cena: 8500, dana: 9 },
+  { naslov: "Game Boy DMG-01 + kutija", kat: "retro", stanje: "Korišćeno", cena: 11500, dana: 33 },
+  { naslov: "Terraforming Mars", kat: "drustvene", stanje: "Korišćeno", cena: 4200, dana: 18 },
+  { naslov: "Wingspan sa ekspanzijama", kat: "drustvene", stanje: "Mint", cena: 8000, dana: 21 },
+  { naslov: "Funko Pop Witcher Geralt", kat: "figure", stanje: "Mint", cena: 4600, dana: 15 },
+  { naslov: "Hot Toys Iron Man Mark III", kat: "figure", stanje: "Mint", cena: 39000, dana: 60 },
+];
+
+// Kolekcionarske serije: šta korisnik ima i šta mu fali
+const SERIJE = [
+  { id: "zagor-lmx", naziv: "Zagor – Lunov magnus strip", kat: "stripovi", kljuc: "zagor", od: 1, do: 100, opis: "Brojevi 1–100." },
+  { id: "dylan-dog", naziv: "Dylan Dog – prva serija", kat: "stripovi", kljuc: "dylan dog", od: 1, do: 50, opis: "Brojevi 1–50." },
+  { id: "alan-ford", naziv: "Alan Ford – Super strip", kat: "stripovi", kljuc: "alan ford", od: 1, do: 75, opis: "Brojevi 1–75." },
+  { id: "lego-ucs", naziv: "LEGO Star Wars UCS", kat: "lego", kljuc: "lego", stavke: ["75192 Millennium Falcon", "75252 Imperial Star Destroyer", "75313 AT-AT", "75309 Republic Gunship", "75275 A-wing", "75181 Y-wing", "75144 Snowspeeder", "75159 Death Star", "10221 Super Star Destroyer", "75331 Razor Crest"] },
+  { id: "pokemon-base", naziv: "Pokémon Base Set – holo kartice", kat: "kartice", kljuc: "pokemon", stavke: ["Alakazam", "Blastoise", "Chansey", "Charizard", "Clefairy", "Gyarados", "Hitmonchan", "Machamp", "Magneton", "Mewtwo", "Nidoking", "Ninetales", "Poliwrath", "Raichu", "Venusaur", "Zapdos"] },
 ];

@@ -19,8 +19,8 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 // Tekst i link za svaku vrstu obaveštenja
 function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; dugme: string } {
   const p = o.payload as Record<string, any>;
-  const oglas = `${SITE}/#/oglas/${o.listing_id}`;
-  const razgovor = `${SITE}/#/poruke/${p.razgovor}`;
+  const oglas = `${SITE}/oglas/${o.listing_id}`;
+  const razgovor = `${SITE}/poruke/${p.razgovor}`;
   switch (o.kind) {
     case "nova_poruka": return { naslov: `@${p.od} ti je pisao`, tekst: `${p.razmena ? "Ponuda za razmenu" : "Poruka"} o oglasu „${p.naslov}”: „${p.isecak}”`, link: razgovor, dugme: "Odgovori" };
     case "nadmasen": return { naslov: "Neko je ponudio više", tekst: `Nova ponuda za „${p.naslov}” je ${rsd(p.iznos)}. Ako ga želiš, ponudi više pre isteka.`, link: oglas, dugme: "Ponudi više" };
@@ -29,6 +29,7 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
     case "prodato": return { naslov: "Licitacija je završena", tekst: `„${p.naslov}” je prodat za ${rsd(p.iznos)}. Kupac je @${p.kupac}.`, link: razgovor, dugme: "Piši kupcu" };
     case "bez_ponuda": return { naslov: "Licitacija bez ponuda", tekst: `Licitacija za „${p.naslov}” se završila bez ponuda. Možeš da je pokreneš ponovo jednim klikom.`, link: oglas, dugme: "Pokreni ponovo" };
     case "istice": return { naslov: "Licitacija uskoro ističe", tekst: `„${p.naslov}” ističe za manje od sat vremena.${p.iznos ? ` Trenutna ponuda: ${rsd(p.iznos)}.` : ""}`, link: oglas, dugme: "Pogledaj" };
+    case "pracenje": return { naslov: `Novo od @${p.prodavac}`, tekst: `Prodavac kog pratiš je objavio „${p.naslov}” za ${rsd(p.iznos)}.`, link: oglas, dugme: "Pogledaj oglas" };
     case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
     default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Vitrinu" };
   }
@@ -48,10 +49,10 @@ function poruka(korisnik: string, lista: Obavestenje[]) {
       <a href="${esc(x.link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:bold">${esc(x.dugme)}</a>
     </td></tr>`).join("")}
     <tr><td style="padding:20px 24px;border-top:2px solid #e4ddf7;font-size:13px;color:#5b5675">
-      E-mail obaveštenja isključuješ u <a href="${SITE}/#/prijava" style="color:#7c3aed">podešavanjima naloga</a>.</td></tr>
+      E-mail obaveštenja isključuješ u <a href="${SITE}/prijava" style="color:#7c3aed">podešavanjima naloga</a>.</td></tr>
   </table></td></tr></table></body></html>`;
   const text = `Zdravo @${korisnik},\n\n` + s.map((x) => `${x.naslov}\n${x.tekst}\n${x.link}`).join("\n\n") +
-    `\n\nE-mail obaveštenja isključuješ u podešavanjima naloga: ${SITE}/#/prijava\n`;
+    `\n\nE-mail obaveštenja isključuješ u podešavanjima naloga: ${SITE}/prijava\n`;
   return { tema, html, text };
 }
 

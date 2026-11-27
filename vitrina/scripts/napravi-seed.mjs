@@ -16,7 +16,7 @@ const procitaj = (f) => readFile(path.join(ROOT, f), "utf8");
 const ctx = {};
 vm.runInNewContext(`${await procitaj("data.js")}
 ${await procitaj("cene-data.js")}
-Object.assign(globalThis.__izlaz, { KATEGORIJE, PRODAVCI, OGLASI_DEMO, SAD, PROFILI, TRAZENO_DEMO, DOGADJAJI, PRODAVNICE, PROIZVODI });`, { __izlaz: ctx, Date, Object, Math, JSON });
+Object.assign(globalThis.__izlaz, { PRODATO_DEMO, KATEGORIJE, PRODAVCI, OGLASI_DEMO, SAD, PROFILI, TRAZENO_DEMO, DOGADJAJI, PRODAVNICE, PROIZVODI });`, { __izlaz: ctx, Date, Object, Math, JSON });
 const istorija = JSON.parse(await procitaj("cene-istorija.json").catch(() => "{}"));
 
 const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -63,11 +63,17 @@ for (const o of ctx.OGLASI_DEMO) {
   const p = ctx.PRODAVCI[o.prodavac];
   const lic = o.licitacija;
   const kraj = lic ? `now() + interval '${Math.round((lic.kraj - ctx.SAD) / 1000)} seconds'` : "null";
-  L(`insert into public.listings (id, seller_id, title, category, condition, price, old_price, city, description, trade, bundle, featured, gtin, is_auction, ends_at, created_at)
-overriding system value values (${o.id}, ${uid(o.prodavac)}, ${q(o.naslov)}, ${q(o.kat)}, ${q(o.stanje)}, ${lic ? lic.start : o.cena}, ${q(o.staraCena ?? null)}, ${q(o.grad || p.grad)}, ${q(o.opis || "")}, ${!!o.razmena}, ${!!o.paket}, ${!!o.istaknuto}, ${q(o.gtin ?? null)}, ${!!lic}, ${kraj}, now() - interval '${o.dana ?? 0} days');`);
+  L(`insert into public.listings (id, seller_id, title, category, condition, price, old_price, city, description, trade, bundle, featured, gtin, is_auction, ends_at, created_at, items, shipping)
+overriding system value values (${o.id}, ${uid(o.prodavac)}, ${q(o.naslov)}, ${q(o.kat)}, ${q(o.stanje)}, ${lic ? lic.start : o.cena}, ${q(o.staraCena ?? null)}, ${q(o.grad || p.grad)}, ${q(o.opis || "")}, ${!!o.razmena}, ${!!o.paket}, ${!!o.istaknuto}, ${q(o.gtin ?? null)}, ${!!lic}, ${kraj}, now() - interval '${o.dana ?? 0} days', ${q(JSON.stringify(o.stavke || []))}::jsonb, ${arr(o.dostava || [])});`);
   lic?.ponude.forEach((b, i) => L(`insert into public.bids (listing_id, bidder_id, amount, created_at) values (${o.id}, ${uid(b.ko)}, ${b.iznos}, now() - interval '${(lic.ponude.length - i) * 3} hours');`));
 }
 L(`select setval(pg_get_serial_sequence('public.listings', 'id'), (select max(id) from public.listings));`);
+
+/* ---------- ranije prodato (za istoriju prodaja) ---------- */
+ctx.PRODATO_DEMO.forEach((x, i) => {
+  const ko = Object.keys(ctx.PRODAVCI)[i % Object.keys(ctx.PRODAVCI).length];
+  L(`insert into public.listings (seller_id, title, category, condition, price, city, status, final_price, ended_at, created_at) values (${uid(ko)}, ${q(x.naslov)}, ${q(x.kat)}, ${q(x.stanje)}, ${x.cena}, ${q(ctx.PRODAVCI[ko].grad)}, 'sold', ${x.cena}, now() - interval '${x.dana} days', now() - interval '${x.dana + 5} days');`);
+});
 
 /* ---------- recenzije i police ---------- */
 for (const [ime, pr] of Object.entries(ctx.PROFILI)) {

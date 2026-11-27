@@ -295,7 +295,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .perks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; font-size: 14px; color: var(--muted); }
 .perks span { display: flex; gap: 8px; align-items: center; }
 .perks .ico { color: var(--primary); }
-@media (max-width: 900px) { .detail { grid-template-columns: 1fr; gap: 20px; } .gallery { position: relative; top: 0; } }
+@media (max-width: 900px) { .detail { grid-template-columns: minmax(0, 1fr); gap: 20px; } .gallery { position: relative; top: 0; } }
+.detail > * { min-width: 0; }
+.gallery img { max-width: 100%; }
 
 /* ---------- Form ---------- */
 .form { max-width: 760px; padding: 32px 0 56px; }
@@ -903,7 +905,7 @@ a.verified:hover { text-decoration: underline; }
   .crumbs { font-size: 12.5px; padding: 12px 0 8px; }
   .detail { gap: 14px; }
   .gallery { border-width: 1.5px; border-radius: var(--r); box-shadow: none; }
-  .gallery .art { aspect-ratio: 4 / 3; }
+  .gallery .art, .gal-main { aspect-ratio: 4 / 3; }
   .gallery .art .ico { width: 22%; height: 22%; }
   .panel .row { gap: 8px; }
   .panel .row > .btn { flex: 1 1 auto; padding: 0 12px; }

@@ -2,7 +2,7 @@
 // predlog događaja sa uvozom teksta (npr. sa Facebooka) i strana jednog događaja.
 "use strict";
 
-const VRSTE_DOGADJAJA = ["Sajam", "Buvljak", "Berza", "Turnir", "Festival", "Susret", "Razmena"];
+const VRSTE_DOGADJAJA = ["Sajam", "Buvljak", "Berza", "Turnir", "Festival", "Izložba", "Susret", "Razmena"];
 const idem = () => store.get("idem", []);
 const datumDogadjaja = (d) => new Date(d);
 const ymd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;

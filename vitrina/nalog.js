@@ -42,6 +42,7 @@ RUTE.prijava = (_, params) => {
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
       <label class="field"><span>Lozinka</span><input name="password" type="password" required minlength="6" autocomplete="${registracija ? "new-password" : "current-password"}"></label>
       <p class="form-msg" id="authMsg" role="alert"></p>
+      ${registracija ? `<p class="small muted" style="margin-top:14px">Pravljenjem naloga prihvataš <a class="link" href="/uslovi" target="_blank">Pravila korišćenja</a> i <a class="link" href="/privatnost" target="_blank">Politiku privatnosti</a>.</p>` : ""}
       <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">${registracija ? "Napravi nalog" : "Prijavi se"}</button>
       ${registracija ? "" : `<button class="btn btn-ghost btn-block" type="button" data-magic style="margin-top:10px">${ikona("message")}Pošalji mi link za prijavu</button>`}
     </form></section>` };

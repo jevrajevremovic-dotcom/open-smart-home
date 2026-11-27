@@ -496,7 +496,7 @@ function listaZelja() {
 }
 
 /* ---------- poređenje cena ---------- */
-const imaCene = () => typeof PROIZVODI !== "undefined" && PROIZVODI.length > 0;
+const imaCene = () => CENE_UKLJUCENE && typeof PROIZVODI !== "undefined" && PROIZVODI.length > 0;
 const proizvod = (id) => (imaCene() ? PROIZVODI.find((p) => p.id === String(id) || (p.gtin && p.gtin === String(id))) : null);
 const prodavnica = (id) => PRODAVNICE[id] || { naziv: id, grad: "", dostava: 0 };
 const dostava = (o) => { const s = prodavnica(o.prodavnica); return s.besplatnaOd && o.cena >= s.besplatnaOd ? 0 : s.dostava || 0; };
@@ -663,6 +663,8 @@ function ruta() {
   const params = new URLSearchParams(query);
   const delovi = path.split("/").filter(Boolean);
   let html, posle, naslov = "Geek Srbija – kupoprodaja kolekcionarskih stvari";
+  // Skriveno poređenje cena: stari linkovi vode na početnu
+  if (!CENE_UKLJUCENE && ["cene", "cena", "za-prodavnice"].includes(delovi[0])) return idiNa("/", { zameni: true });
   switch (delovi[0]) {
     case "oglasi": html = oglasi(params); naslov = "Oglasi – Geek Srbija"; break;
     case "oglas": html = oglas(delovi[1]); { const o = nadjiOglas(delovi[1]); if (o) naslov = o.naslov + " – Geek Srbija"; } break;
@@ -893,6 +895,7 @@ serverInit()
   .catch((e) => { console.error(e); SERVER = null; window.VITRINA_SERVER_GRESKA = true; })
   .finally(() => {
     document.body.classList.toggle("server-on", !!SERVER);
+    document.body.classList.toggle("cene-on", CENE_UKLJUCENE);
     if (SERVER) $("#footNapomena").textContent = "Pijaca za kolekcionare. Kupuj, licitiraj i menjaj sa kolekcionarima iz cele Srbije.";
     ruta();
     if (window.VITRINA_SERVER_GRESKA) toast("Server nije dostupan. Prikazujem demo podatke.", "close");

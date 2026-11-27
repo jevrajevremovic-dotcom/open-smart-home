@@ -226,7 +226,7 @@ RUTE.trazim = () => {
       <label class="field"><span>Šta tražiš</span><input name="pojam" required maxlength="60" placeholder="Charizard, Zagor, LEGO Ideas…"></label>
       <label class="field"><span>Kategorija</span><select name="kat"><option value="">Sve</option>${KATEGORIJE.map((x) => `<option value="${x.id}">${x.naziv}</option>`).join("")}</select></label>
       <label class="field"><span>Najviše (RSD)</span><input name="maxCena" type="number" min="0" step="100" inputmode="numeric" placeholder="bez granice"></label>
-      <label class="field check-inline"><input type="checkbox" name="prodavnice" checked> Uključi i prodavnice</label>
+      ${CENE_UKLJUCENE ? `<label class="field check-inline"><input type="checkbox" name="prodavnice" checked> Uključi i prodavnice</label>` : ""}
       <label class="field check-inline"><input type="checkbox" name="javno"> Prikaži u „Šta drugi traže“</label>
       <button class="btn btn-primary" type="submit">${ikona("bell")}Sačuvaj potragu</button>
     </form>

@@ -4,6 +4,8 @@
 "use strict";
 
 let SERVER = null;
+// Poređenje cena iz prodavnica je skriveno dok ne stignu prave prodavnice (true = vrati nazad)
+const CENE_UKLJUCENE = false;
 const ZAVRSENI = {}; // prodati i završeni oglasi (nisu u listama, ali se otvaraju direktno)
 const ja = () => SERVER?.ime || "ti"; // korisničko ime trenutnog korisnika („ti“ u demo režimu)
 
@@ -72,7 +74,7 @@ class Server {
 
   /* ---------- učitavanje ---------- */
   async osveziSve() {
-    await Promise.all([this.ucitajOglase(), this.ucitajProdavce(), this.ucitajCene(), this.ucitajZajednicu(), this.osveziKorisnika()]);
+    await Promise.all([this.ucitajOglase(), this.ucitajProdavce(), CENE_UKLJUCENE ? this.ucitajCene() : null, this.ucitajZajednicu(), this.osveziKorisnika()]);
   }
 
   mapirajOglas(l) {

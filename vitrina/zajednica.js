@@ -65,9 +65,9 @@ RUTE.prodavac = ([ime]) => {
       </div>
     </section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">Na prodaju</span><h2>Oglasi</h2></div></div>
-      ${oglasi.length ? mreža(oglasi) : prazno("tag", "Trenutno nema aktivnih oglasa.", "#/oglasi", "Pregledaj sve oglase")}</section>
+      ${oglasi.length ? mreža(oglasi) : prazno("tag", "Trenutno nema aktivnih oglasa.", "/oglasi", "Pregledaj sve oglase")}</section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Nije na prodaju</span><h2>Polica</h2></div>
-      ${ime === ja() ? `<a href="#/kolekcija">Uredi kolekciju ${ikona("arrow", "sm")}</a>` : ""}</div>
+      ${ime === ja() ? `<a href="/kolekcija">Uredi kolekciju ${ikona("arrow", "sm")}</a>` : ""}</div>
       ${p.polica.length ? `<div class="shelf">${p.polica.map(policaStavka).join("")}</div>` : `<p class="muted">Polica je prazna.</p>`}</section>
     ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel"><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
       <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px">
@@ -117,7 +117,7 @@ RUTE.kolekcija = () => {
   const html = `<section class="section">
     <div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Moja kolekcija</span><h1>Moja polica</h1>
       <p class="muted">Predmeti koje imaš. Vidi koliko vrede, ponudi ih u razmeni ili ih stavi na prodaju jednim klikom.</p></div>
-      <a class="btn" href="#/prodavac/${encodeURIComponent(ja())}">${ikona("user")}Moj javni profil</a></div>
+      <a class="btn" href="/prodavac/${encodeURIComponent(ja())}">${ikona("user")}Moj javni profil</a></div>
     ${k.length ? `<div class="stat-row">
         <div class="stat"><span>Procenjena vrednost</span><b class="num">${rsd(ukupno)}</b><small class="muted">${procenjeno} od ${k.length} predmeta ima procenu</small></div>
         <div class="stat"><span>Uloženo</span><b class="num">${ulozeno ? rsd(ulozeno) : "–"}</b><small class="muted">po nabavnim cenama koje si upisao</small></div>
@@ -137,7 +137,7 @@ RUTE.kolekcija = () => {
         <span class="ci-main"><b>${esc(s.naziv)}</b><span class="small muted">${esc(x.naziv)} · ${esc(s.stanje)}${s.nabavna ? ` · nabavljeno za ${rsd(s.nabavna)}` : ""}</span></span>
         <span class="ci-value">${p ? `<b class="num">≈ ${rsd(p.vrednost)}</b><span class="small muted">${esc(p.osnov)}</span>` : `<span class="small muted">Nema dovoljno podataka za procenu</span>`}</span>
         <span class="ci-actions">
-          <a class="btn btn-sm-o" href="#/dodaj?iz=${s.id}">${ikona("tag", "sm")}Prodaj</a>
+          <a class="btn btn-sm-o" href="/dodaj?iz=${s.id}">${ikona("tag", "sm")}Prodaj</a>
           <button type="button" class="btn btn-sm-o" data-kol-del="${s.id}" aria-label="Ukloni ${esc(s.naziv)} sa police">${ikona("trash", "sm")}</button>
         </span></li>`;
     }).join("")}</ul>`
@@ -175,7 +175,7 @@ function ponudiRazmenu(oglasId) {
       ${moje.map((m) => `<label class="trade-item"><input type="checkbox" name="predmet" value="${esc(m.id)}" data-v="${m.vrednost || 0}">
         <span><b>${esc(m.naziv)}</b><span class="small muted">${esc(m.opis)}</span></span>
         <span class="num small">${m.vrednost ? "≈ " + rsd(m.vrednost) : ""}</span></label>`).join("")}</fieldset>`
-      : `<p class="trade-empty">Na polici još nemaš predmete. <a class="link" href="#/kolekcija" data-close>Dodaj ih u kolekciju</a> da bi ih nudio jednim klikom, ili opiši ponudu ispod.</p>`}
+      : `<p class="trade-empty">Na polici još nemaš predmete. <a class="link" href="/kolekcija" data-close>Dodaj ih u kolekciju</a> da bi ih nudio jednim klikom, ili opiši ponudu ispod.</p>`}
     <label class="field"><span>Doplata (RSD)</span><input type="number" name="doplata" min="0" step="100" value="0" inputmode="numeric"></label>
     <p class="trade-sum small" id="tradeSum" aria-live="polite"></p>
     <label class="field"><span>Poruka</span><textarea name="poruka" rows="3" placeholder="Može li razmena? Sve je u odličnom stanju."></textarea></label>
@@ -203,7 +203,7 @@ document.addEventListener("submit", (e) => {
     const izabrano = [...f.querySelectorAll("input[name=predmet]:checked")].map((c) => c.closest("label").querySelector("b").textContent);
     const tekst = [izabrano.length ? `Nudim: ${izabrano.join(", ")}` : "", dop ? `Doplata: ${rsd(dop)}` : "", f.poruka.value.trim()].filter(Boolean).join("\n");
     SERVER.posaljiPoruku(f.dataset.oglas, tekst, "trade", { predmeti: izabrano, doplata: dop })
-      .then((conv) => { zatvoriModal(); toast("Ponuda za razmenu je poslata", "swap"); location.hash = "#/poruke/" + conv; })
+      .then((conv) => { zatvoriModal(); toast("Ponuda za razmenu je poslata", "swap"); idiNa("/poruke/" + conv); })
       .catch((err) => toast(porukaGreske(err), "close"));
     return;
   }
@@ -223,7 +223,7 @@ function brojNovih() {
 }
 function osveziObavestenja() {
   const n = brojNovih() + (SERVER?.obavNeprocitano || 0), c = document.getElementById("alertCount");
-  c.closest("a").href = SERVER?.korisnik ? "#/obavestenja" : "#/trazim";
+  c.closest("a").href = SERVER?.korisnik ? "/obavestenja" : "/trazim";
   c.textContent = n; c.dataset.n = n;
   c.closest("a").setAttribute("aria-label", n ? `Tražim – ${n} ${n === 1 ? "novo poklapanje" : "nova poklapanja"}` : "Tražim – obaveštenja");
 }
@@ -257,7 +257,7 @@ RUTE.trazim = () => {
     <ul class="wanted">${TRAZENO_DEMO.map((t) => `<li class="wish-item">
       <span class="thumb" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>
       <span style="flex:1;min-width:0"><b>${esc(t.pojam)}</b><span class="small muted">@${esc(t.ko)} · ${esc(t.grad)} · do ${rsd(t.maxCena)} · ${pre(t.dana)}</span></span>
-      <a class="btn btn-sm-o" href="#/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat}">Imam ovo</a></li>`).join("")}</ul>
+      <a class="btn btn-sm-o" href="/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat}">Imam ovo</a></li>`).join("")}</ul>
   </section>`;
   return { html, naslov: "Tražim", posle: oznaciVidjeno };
 };
@@ -388,7 +388,7 @@ RUTE.dogadjaji = (_, params) => {
   const svi = sledeciDogadjaji();
   const lista = svi.filter((d) => (!g || d.grad === g) && (!tip || d.tip === tip));
   const gradovi = [...new Set(svi.map((d) => d.grad))], tipovi = [...new Set(svi.map((d) => d.tip))];
-  const link = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); return "#/dogadjaji" + (p.toString() ? "?" + p : ""); };
+  const link = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); return "/dogadjaji" + (p.toString() ? "?" + p : ""); };
   const poMesecu = {};
   lista.forEach((d) => { const m = datumDogadjaja(d.pocetak).toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" }); (poMesecu[m] ||= []).push(d); });
   const html = `<section class="section">
@@ -397,7 +397,7 @@ RUTE.dogadjaji = (_, params) => {
     <div class="chips" style="margin-top:20px" aria-label="Grad"><a class="chip ${!g ? "on" : ""}" href="${link("grad", "")}">Svi gradovi</a>${gradovi.map((x) => `<a class="chip ${g === x ? "on" : ""}" href="${link("grad", x)}">${esc(x)}</a>`).join("")}</div>
     <div class="chips" style="margin-top:10px" aria-label="Vrsta"><a class="chip ${!tip ? "on" : ""}" href="${link("tip", "")}">Sve vrste</a>${tipovi.map((x) => `<a class="chip ${tip === x ? "on" : ""}" href="${link("tip", x)}">${esc(x)}</a>`).join("")}</div>
     ${lista.length ? Object.entries(poMesecu).map(([m, ds]) => `<h2 class="month">${m}</h2><div class="events">${ds.map(dogadjajKartica).join("")}</div>`).join("")
-      : prazno("calendar", "Nema događaja za ovaj izbor.", "#/dogadjaji", "Prikaži sve")}
+      : prazno("calendar", "Nema događaja za ovaj izbor.", "/dogadjaji", "Prikaži sve")}
   </section>`;
   return { html, naslov: "Događaji" };
 };
@@ -412,9 +412,9 @@ document.addEventListener("click", (e) => {
 function pocetnaZajednica() {
   const ev = sledeciDogadjaji().slice(0, 3);
   return `<section class="section">
-    <div class="section-head"><div><span class="eyebrow">Potražnja</span><h2>Kolekcionari traže</h2></div><a href="#/trazim">Tražim i ja ${ikona("arrow", "sm")}</a></div>
-    <div class="wanted-chips">${TRAZENO_DEMO.slice(0, 6).map((t) => `<a class="chip" href="#/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat}"><span class="dot" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>${esc(t.pojam)}<span class="muted small">do ${rsd(t.maxCena)}</span></a>`).join("")}</div>
+    <div class="section-head"><div><span class="eyebrow">Potražnja</span><h2>Kolekcionari traže</h2></div><a href="/trazim">Tražim i ja ${ikona("arrow", "sm")}</a></div>
+    <div class="wanted-chips">${TRAZENO_DEMO.slice(0, 6).map((t) => `<a class="chip" href="/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat}"><span class="dot" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>${esc(t.pojam)}<span class="muted small">do ${rsd(t.maxCena)}</span></a>`).join("")}</div>
   </section>
-  ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h2>Sledeći događaji</h2></div><a href="#/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
+  ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h2>Sledeći događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
     <div class="events">${ev.map(dogadjajKartica).join("")}</div></section>` : ""}`;
 }

@@ -24,7 +24,7 @@ if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
 mkdir -p "$IZLAZ"
-cp index.html styles.css tema-galerija.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js app.js "$IZLAZ/"
+cp index.html ruter.js styles.css tema-galerija.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js app.js "$IZLAZ/"
 
 cat > "$IZLAZ/config.js" <<EOF
 // Napravljeno skriptom scripts/objavi.sh $(date -u +%Y-%m-%dT%H:%MZ)
@@ -58,6 +58,11 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 Options -Indexes
 DirectoryIndex index.html
+
+# Prave adrese (/oglas/5): sve što nije postojeći fajl ili fascikla vodi na index.html, a ruter bira stranu
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ /index.html [L]
 EOF
 
 echo "Pripremljeno u $IZLAZ:"; ls -A "$IZLAZ"

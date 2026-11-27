@@ -64,13 +64,13 @@ document.addEventListener("click", async (e) => {
 const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
 
 RUTE.admin = (_, params) => {
-  if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "#/", "Početna")}</section>` };
+  if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "/", "Početna")}</section>` };
   const tab = TABOVI.some(([t]) => t === params.get("t")) ? params.get("t") : "pregled";
   setTimeout(() => crtajTab(tab, params));
   return { naslov: "Administracija", html: `<section class="section admin">
     <div class="cene-head"><div><span class="eyebrow">${ikona("shield", "sm")} ${SERVER.admin ? "Administrator" : "Moderator"}</span><h1>Administracija</h1></div></div>
     <nav class="admin-tabs" aria-label="Delovi administracije">${TABOVI.filter(([t]) => t !== "reci" || SERVER.moderator).map(([t, n]) =>
-      `<a class="chip ${t === tab ? "on" : ""}" href="#/admin?t=${t}" ${t === tab ? 'aria-current="page"' : ""}>${n}<span class="tab-count" id="cnt-${t}"></span></a>`).join("")}</nav>
+      `<a class="chip ${t === tab ? "on" : ""}" href="/admin?t=${t}" ${t === tab ? 'aria-current="page"' : ""}>${n}<span class="tab-count" id="cnt-${t}"></span></a>`).join("")}</nav>
     <div id="adminSadrzaj" class="admin-body"><p class="muted">Učitavam…</p></div></section>` };
 };
 
@@ -83,14 +83,14 @@ async function crtajTab(tab, params) {
     el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
   } catch (err) { el.innerHTML = `<p class="form-msg">${esc(porukaGreske(err))}</p>`; }
 }
-const osveziAdmin = () => { const p = new URLSearchParams(location.hash.split("?")[1] || ""); crtajTab(p.get("t") || "pregled", p); };
+const osveziAdmin = () => { const p = new URLSearchParams(trenutna().split("?")[1] || ""); crtajTab(p.get("t") || "pregled", p); };
 
 async function tabPregled(_, s) {
   const k = (n, t, link) => `<a class="stat ${link ? "stat-link" : ""}" ${link ? `href="${link}"` : ""}><span>${t}</span><b class="num">${n}</b></a>`;
   return `<div class="admin-stats">
-    ${k(s.otvorenih_prijava, "Otvorene prijave", "#/admin?t=prijave")}${k(s.aktivni_oglasi, "Aktivni oglasi", "#/admin?t=oglasi")}
-    ${k(s.uklonjeni_oglasi, "Uklonjeni oglasi", "#/admin?t=oglasi&s=removed")}${k(s.korisnika, "Korisnici", "#/admin?t=korisnici")}
-    ${k(s.novih_korisnika_7d, "Novi korisnici (7 dana)")}${k(s.blokiranih, "Blokirani nalozi", "#/admin?t=korisnici")}
+    ${k(s.otvorenih_prijava, "Otvorene prijave", "/admin?t=prijave")}${k(s.aktivni_oglasi, "Aktivni oglasi", "/admin?t=oglasi")}
+    ${k(s.uklonjeni_oglasi, "Uklonjeni oglasi", "/admin?t=oglasi&s=removed")}${k(s.korisnika, "Korisnici", "/admin?t=korisnici")}
+    ${k(s.novih_korisnika_7d, "Novi korisnici (7 dana)")}${k(s.blokiranih, "Blokirani nalozi", "/admin?t=korisnici")}
     ${k(s.oglasa_24h, "Novi oglasi (24h)")}${k(s.ponuda_24h, "Ponude (24h)")}${k(s.poruka_24h, "Poruke (24h)")}</div>
     <p class="muted small" style="margin-top:16px">Tri prijave istog oglasa od različitih ljudi automatski ga sklanjaju dok ga moderator ne pregleda. Sve radnje moderatora upisuju se u dnevnik.</p>`;
 }
@@ -101,17 +101,17 @@ async function tabPrijave(params) {
     .select("*, reporter:profiles!reports_reporter_id_fkey(username), listing:listings(id,title,status,removed_reason,seller:profiles!listings_seller_id_fkey(id,username)), reported:profiles!reports_reported_user_id_fkey(id,username), message:messages(id,body)")
     .eq("status", status).order("created_at", { ascending: status !== "open" }).limit(100);
   if (error) throw error;
-  const filt = `<div class="chips" style="margin-bottom:16px">${[["open", "Otvorene"], ["resolved", "Rešene"], ["dismissed", "Odbačene"]].map(([v, t]) => `<a class="chip ${v === status ? "on" : ""}" href="#/admin?t=prijave&s=${v}">${t}</a>`).join("")}</div>`;
-  if (!data.length) return filt + prazno("check", status === "open" ? "Nema otvorenih prijava." : "Nema prijava.", "#/admin", "Pregled");
+  const filt = `<div class="chips" style="margin-bottom:16px">${[["open", "Otvorene"], ["resolved", "Rešene"], ["dismissed", "Odbačene"]].map(([v, t]) => `<a class="chip ${v === status ? "on" : ""}" href="/admin?t=prijave&s=${v}">${t}</a>`).join("")}</div>`;
+  if (!data.length) return filt + prazno("check", status === "open" ? "Nema otvorenih prijava." : "Nema prijava.", "/admin", "Pregled");
   return filt + `<ul class="admin-list">${data.map((r) => {
     const prodavac = r.listing?.seller || r.reported;
     return `<li class="admin-item">
       <div class="ai-main">
         <div class="ai-top"><span class="badge ${r.reason === "automatski" ? "b-auction" : "b-trade"}">${esc(RAZLOZI[r.reason])}</span>
           <span class="muted small">${vremeKratko(r.created_at)} · ${r.reporter ? "prijavio @" + esc(r.reporter.username) : "sistem"}</span></div>
-        ${r.listing ? `<p><b>Oglas:</b> <a class="link" href="#/oglas/${r.listing.id}">${esc(r.listing.title)}</a> <span class="muted small">(${STATUS_OGLASA[r.listing.status]}${r.listing.removed_reason ? ": " + esc(r.listing.removed_reason) : ""})</span></p>` : ""}
+        ${r.listing ? `<p><b>Oglas:</b> <a class="link" href="/oglas/${r.listing.id}">${esc(r.listing.title)}</a> <span class="muted small">(${STATUS_OGLASA[r.listing.status]}${r.listing.removed_reason ? ": " + esc(r.listing.removed_reason) : ""})</span></p>` : ""}
         ${r.message ? `<blockquote class="quoted">${esc(r.message.body)}</blockquote>` : ""}
-        ${prodavac ? `<p><b>Korisnik:</b> <a class="link" href="#/prodavac/${encodeURIComponent(prodavac.username)}">@${esc(prodavac.username)}</a></p>` : ""}
+        ${prodavac ? `<p><b>Korisnik:</b> <a class="link" href="/prodavac/${encodeURIComponent(prodavac.username)}">@${esc(prodavac.username)}</a></p>` : ""}
         ${r.details ? `<p class="muted">„${esc(r.details)}”</p>` : ""}
         ${r.status !== "open" ? `<p class="small muted">${r.status === "resolved" ? "Rešeno" : "Odbačeno"} ${r.resolved_at ? vremeKratko(r.resolved_at) : ""}${r.resolution_note ? ": " + esc(r.resolution_note) : ""}</p>` : ""}
       </div>
@@ -136,8 +136,8 @@ async function tabOglasi(params) {
       <select name="s" aria-label="Status"><option value="">Svi statusi</option>${Object.entries(STATUS_OGLASA).map(([v, t]) => `<option value="${v}" ${st === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <button class="btn btn-primary" type="submit">Traži</button></form>
     <div class="table-wrap"><table class="spec admin-table"><thead><tr><th>Oglas</th><th>Prodavac</th><th>Status</th><th>Radnje</th></tr></thead><tbody>
-    ${data.map((o) => `<tr><td><a class="link" href="#/oglas/${o.id}">${esc(o.title)}</a><div class="small muted">${rsd(o.price)}${o.is_auction ? " · licitacija" : ""} · ${vremeKratko(o.created_at)}${o.featured ? ` · <span class="verified">istaknut</span>` : ""}</div></td>
-      <td><a class="link" href="#/prodavac/${encodeURIComponent(o.seller.username)}">@${esc(o.seller.username)}</a></td>
+    ${data.map((o) => `<tr><td><a class="link" href="/oglas/${o.id}">${esc(o.title)}</a><div class="small muted">${rsd(o.price)}${o.is_auction ? " · licitacija" : ""} · ${vremeKratko(o.created_at)}${o.featured ? ` · <span class="verified">istaknut</span>` : ""}</div></td>
+      <td><a class="link" href="/prodavac/${encodeURIComponent(o.seller.username)}">@${esc(o.seller.username)}</a></td>
       <td>${STATUS_OGLASA[o.status]}${o.removed_reason ? `<div class="small muted">${esc(o.removed_reason)}</div>` : ""}</td>
       <td class="ai-actions">${o.status === "removed"
         ? `<button class="btn btn-sm-o" data-mod='{"tip":"oglas","id":${o.id},"akcija":"vrati"}'>${ikona("undo", "sm")}Vrati</button>`
@@ -157,7 +157,7 @@ async function tabKorisnici(params) {
       const blok = u.banned_until && Date.parse(u.banned_until) > Date.now();
       const ja_ = u.id === SERVER.korisnik.id, mozeMenjati = !ja_ && (u.role === "user" || SERVER.admin);
       const m = (akcija, ik, t) => `<button class="btn btn-sm-o" data-mod='{"tip":"korisnik","id":"${u.id}","ime":"${esc(u.username)}","akcija":"${akcija}"}'>${ikona(ik, "sm")}${t}</button>`;
-      return `<tr><td><a class="link" href="#/prodavac/${encodeURIComponent(u.username)}">@${esc(u.username)}</a>${uloga[u.role] ? ` <span class="badge">${uloga[u.role]}</span>` : ""}
+      return `<tr><td><a class="link" href="/prodavac/${encodeURIComponent(u.username)}">@${esc(u.username)}</a>${uloga[u.role] ? ` <span class="badge">${uloga[u.role]}</span>` : ""}
           <div class="small muted">${esc(u.email)} · ${esc(u.city || "")} · od ${new Date(u.created_at).toLocaleDateString("sr-Latn-RS")}</div></td>
         <td class="num">${u.oglasa} / ${u.prijava}</td>
         <td>${blok ? `<span class="down">Blokiran do ${vremeKratko(u.banned_until)}</span><div class="small muted">${esc(u.ban_reason || "")}</div>` : u.verified ? `<span class="verified">${ikona("verified", "sm")} Proveren</span>` : "—"}</td>
@@ -194,7 +194,7 @@ async function tabDnevnik() {
   if (!data.length) return `<p class="muted">Dnevnik je prazan.</p>`;
   return `<ol class="log">${data.map((l) => `<li><time class="small muted">${vremeKratko(l.created_at)}</time>
     <span><b>${l.moderator ? "@" + esc(l.moderator.username) : "Sistem"}</b> ${RADNJE[l.action] || esc(l.action)}
-    ${l.target_type === "listing" ? `<a class="link" href="#/oglas/${l.target_id}">#${esc(l.target_id)}</a>` : l.target_type === "user" ? `<a class="link" href="#/prodavac/${encodeURIComponent(imePoId[l.target_id] || "")}">@${esc(imePoId[l.target_id] || l.target_id.slice(0, 8))}</a>` : `#${esc(l.target_id)}`}
+    ${l.target_type === "listing" ? `<a class="link" href="/oglas/${l.target_id}">#${esc(l.target_id)}</a>` : l.target_type === "user" ? `<a class="link" href="/prodavac/${encodeURIComponent(imePoId[l.target_id] || "")}">@${esc(imePoId[l.target_id] || l.target_id.slice(0, 8))}</a>` : `#${esc(l.target_id)}`}
     ${l.reason ? `<span class="muted">· ${esc(l.reason)}</span>` : ""}</span></li>`).join("")}</ol>`;
 }
 
@@ -246,7 +246,7 @@ document.addEventListener("submit", async (e) => {
     e.preventDefault();
     const p = new URLSearchParams({ t: f.dataset.adminFilter });
     for (const [k, v] of new FormData(f)) if (v) p.set(k, v);
-    location.hash = "#/admin?" + p;
+    idiNa("/admin?" + p);
   } else if (f.id === "recForm") {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f));
@@ -259,9 +259,9 @@ document.addEventListener("submit", async (e) => {
 /* ---------- moji oglasi (na strani naloga) ---------- */
 async function mojiOglasiHtml() {
   const oglasi = await SERVER.mojiSviOglasi();
-  if (!oglasi.length) return `<p class="muted">Još nemaš oglasa. <a class="link" href="#/dodaj">Objavi prvi</a>.</p>`;
+  if (!oglasi.length) return `<p class="muted">Još nemaš oglasa. <a class="link" href="/dodaj">Objavi prvi</a>.</p>`;
   return `<ul class="admin-list">${oglasi.map((o) => `<li class="admin-item"><div class="ai-main">
       <div class="ai-top"><span class="badge ${o.status === "removed" ? "b-auction" : ""}">${STATUS_OGLASA[o.status]}</span><span class="muted small">${vremeKratko(o.created_at)}</span></div>
-      <p>${o.status === "removed" ? esc(o.title) : `<a class="link" href="#/oglas/${o.id}">${esc(o.title)}</a>`} · ${rsd(o.price)}</p>
+      <p>${o.status === "removed" ? esc(o.title) : `<a class="link" href="/oglas/${o.id}">${esc(o.title)}</a>`} · ${rsd(o.price)}</p>
       ${o.removed_reason ? `<p class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</p>` : ""}</div></li>`).join("")}</ul>`;
 }

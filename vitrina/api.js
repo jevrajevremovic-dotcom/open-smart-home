@@ -133,7 +133,7 @@ class Server {
       PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true,
         recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
         polica: (pol || []).map((x) => ({ naziv: x.name, kat: x.category, stanje: x.condition })) };
-      if (location.hash.startsWith("#/prodavac/")) prerender();
+      if (trenutna().startsWith("/prodavac/")) prerender();
     });
   }
 
@@ -372,11 +372,11 @@ class Server {
           istice: "Licitacija koju pratiš uskoro ističe", trazim: "Pojavilo se nešto što tražiš", nova_ponuda: "Nova ponuda na tvom oglasu" }[p.new.kind];
         if (t) toast(`${t}: ${p.new.payload?.naslov || ""}`, "bell");
         await this.brojNeprocitanih();
-        if (location.hash.startsWith("#/obavestenja")) prerender();
+        if (trenutna().startsWith("/obavestenja")) prerender();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async () => {
         await this.brojNeprocitanih();
-        if (location.hash.startsWith("#/poruke")) otvoriRazgovor(location.hash.split("/")[2]);
+        if (trenutna().startsWith("/poruke")) otvoriRazgovor(trenutna().split("/")[2]);
       })
       .subscribe();
   }
@@ -405,7 +405,7 @@ function porukaGreske(e) {
 
 function traziPrijavu() {
   toast("Prijavi se da bi nastavio", "user");
-  location.hash = "#/prijava?posle=" + encodeURIComponent(location.hash || "#/");
+  idiNa("/prijava?posle=" + encodeURIComponent(trenutna()));
 }
 const trebaPrijava = () => { if (SERVER && !SERVER.korisnik) { traziPrijavu(); return true; } return false; };
 

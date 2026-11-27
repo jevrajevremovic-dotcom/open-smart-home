@@ -102,7 +102,7 @@ document.addEventListener("click", (e) => {
   if (first) { const [s] = SLIKE_FORMA.splice(+first.dataset.photoFirst, 1); SLIKE_FORMA.unshift(s); crtajSlikeForme(); return; }
   const th = e.target.closest("[data-thumb]");
   if (th) {
-    const o = nadjiOglas(location.hash.split("/")[2]);
+    const o = nadjiOglas(trenutna().split("/")[2]);
     const i = +th.dataset.thumb;
     document.getElementById("galMain").src = o.slike[i];
     document.querySelector(".gal-main").dataset.lightbox = i;
@@ -110,7 +110,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   const lb = e.target.closest("[data-lightbox]");
-  if (lb) { const o = nadjiOglas(location.hash.split("/")[2]); return otvoriLightbox(o.slike, +lb.dataset.lightbox, o.naslov); }
+  if (lb) { const o = nadjiOglas(trenutna().split("/")[2]); return otvoriLightbox(o.slike, +lb.dataset.lightbox, o.naslov); }
   const korak = e.target.closest("[data-lb]");
   if (korak) pomeriLightbox(+korak.dataset.lb);
 });

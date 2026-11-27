@@ -4,6 +4,7 @@
 //
 //   node scripts/napravi-sitemap.mjs <izlazna fascikla> <domen, npr. www.geeksrbija.in.rs>
 import { readFile, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
@@ -22,6 +23,7 @@ const adrese = [
   "/", "/oglasi", "/oglasi?tip=licitacija", "/katalog", "/gradovi", "/serije", "/dogadjaji", "/trazim", "/vodic-stanja", "/uslovi", "/privatnost", "/proveren-prodavac",
   ...ctx.KATEGORIJE.map((k) => `/oglasi?kat=${k.id}`),
   ...ctx.KATALOG.map((k) => `/katalog/${k.id}`),
+  ...(() => { try { const u = JSON.parse(readFileSync(path.join(ROOT, "katalog-uvoz.json"), "utf8")); return [...u.lego, ...u.pokemon].map((x) => `/katalog/${x[0]}`); } catch { return []; } })(),
   ...ctx.GRADOVI.map((g) => `/grad/${slug(g)}`),
 ];
 const xml = (s) => s.replace(/&/g, "&amp;");

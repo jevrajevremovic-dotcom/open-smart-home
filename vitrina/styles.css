@@ -1055,3 +1055,10 @@ a.ev-date { text-decoration: none; }
 .uloga input:checked + span { border-color: var(--primary); background: var(--primary-soft); }
 .uloga input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: 2px; }
 .dolazak-st { margin: -2px 0 0; }
+
+/* telefon: u zaglavlju nalog („Ja“) umesto poruka i događaja; poruke i događaji su u donjem meniju */
+@media (max-width: 760px) {
+  .nav #nalogLink { display: inline-flex !important; }
+  .nav a[data-nav="poruke"], .nav a.nav-ev { display: none !important; }
+  #nalogLink .nav-txt { font-size: 14px; }
+}

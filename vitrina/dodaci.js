@@ -202,8 +202,8 @@ function osveziDonjiMeni() {
   const put = trenutna().split("?")[0];
   const stavke = [["/", "home", "Početna"], ["/oglasi", "search", "Traži"], ["/dodaj", "plus", "Prodaj"],
     SERVER?.korisnik ? ["/poruke", "message", "Poruke"] : ["/zelje", "heart", "Želje"],
-    [SERVER?.korisnik ? "/prijava" : "/kolekcija", "user", "Ja"]];
-  nav.innerHTML = stavke.map(([h, ik, t]) => { const on = h === "/" ? put === "/" : put.startsWith(h);
+    ["/dogadjaji", "calendar", "Događaji"]];
+  nav.innerHTML = stavke.map(([h, ik, t]) => { const on = h === "/" ? put === "/" : put.startsWith(h) || (h === "/dogadjaji" && put.startsWith("/dogadjaj"));
     return `<a href="${h}" class="${h === "/dodaj" ? "bn-add" : ""} ${on ? "on" : ""}" ${on ? 'aria-current="page"' : ""}>${ikona(ik)}<span>${t}</span>${h === "/poruke" && SERVER?.neprocitano ? `<i class="bn-dot" aria-label="nepročitane poruke"></i>` : ""}</a>`; }).join("");
 }
 

@@ -40,6 +40,7 @@ async function serverInit() {
       await SERVER.osveziKorisnika();
       await SERVER.ucitajZajednicu(); // moderator vidi predloge, autor svoje
       ruta();
+      obnoviPushPosleprijave();
     }, 0);
   });
 }

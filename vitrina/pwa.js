@@ -1,0 +1,117 @@
+// Aplikacija na telefonu: service worker, dugme „Instaliraj“ i push obaveštenja (uključivanje po uređaju).
+"use strict";
+
+let swRegistracija = null;
+let instalacija = null; // događaj beforeinstallprompt (Android/Chrome)
+const PWA_ODBIJENO = "vitrina.pwaOdbijeno";
+const instaliranaAplikacija = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").then((r) => { swRegistracija = r; osveziPushPanel(); }).catch((e) => console.warn("Service worker:", e));
+  });
+  // Klik na push obaveštenje dok je aplikacija otvorena: ruter otvara stranu bez ponovnog učitavanja
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.tip === "otvori") { const u = new URL(e.data.url); idiNa(u.pathname + u.search); }
+    if (e.data?.tip === "obnovi-push") ukljuciPush(true).catch(() => {});
+  });
+}
+
+/* ---------- instalacija ---------- */
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  instalacija = e;
+  document.querySelectorAll("[data-instaliraj]").forEach((b) => (b.hidden = false));
+  ponudiInstalaciju();
+});
+window.addEventListener("appinstalled", () => {
+  instalacija = null;
+  document.querySelectorAll("[data-instaliraj]").forEach((b) => (b.hidden = true));
+  document.getElementById("pwaPonuda")?.remove();
+  toast("Aplikacija je instalirana", "check");
+});
+function ponudiInstalaciju() {
+  let odbijeno = 0;
+  try { odbijeno = +localStorage.getItem(PWA_ODBIJENO) || 0; } catch { /* privatni režim */ }
+  if (!instalacija || instaliranaAplikacija() || Date.now() - odbijeno < 14 * 864e5 || document.getElementById("pwaPonuda")) return;
+  if (!matchMedia("(max-width: 760px)").matches) return; // na računaru je dovoljno dugme u podnožju
+  const d = document.createElement("div");
+  d.id = "pwaPonuda"; d.className = "pwa-ponuda"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Instaliraj aplikaciju");
+  d.innerHTML = `<img src="/icon-192.png" alt="" width="40" height="40"><div><b>Geek Srbija na telefonu</b><span class="small muted">Brže otvaranje i obaveštenja o porukama i licitacijama</span></div>
+    <button class="btn btn-primary btn-sm" data-instaliraj>Instaliraj</button><button class="pwa-x" data-pwa-zatvori aria-label="Ne sada">${ikona("close", "sm")}</button>`;
+  document.body.append(d);
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-pwa-zatvori]")) {
+    try { localStorage.setItem(PWA_ODBIJENO, Date.now()); } catch { /* */ }
+    document.getElementById("pwaPonuda")?.remove();
+    return;
+  }
+  if (!e.target.closest("[data-instaliraj]")) return;
+  if (!instalacija) return toast("U meniju pregledača izaberi „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“", "upload");
+  instalacija.prompt();
+  const { outcome } = await instalacija.userChoice;
+  if (outcome !== "accepted") try { localStorage.setItem(PWA_ODBIJENO, Date.now()); } catch { /* */ }
+  instalacija = null;
+  document.getElementById("pwaPonuda")?.remove();
+});
+const dugmeInstaliraj = (klasa = "btn") => `<button type="button" class="${klasa}" data-instaliraj ${instalacija ? "" : "hidden"}>${ikona("upload")}Instaliraj aplikaciju</button>`;
+
+/* ---------- push obaveštenja ---------- */
+const pushPodrzan = () => !!(window.VITRINA_SUPABASE?.vapidPublicKey && "PushManager" in window && "Notification" in window && "serviceWorker" in navigator);
+const base64UBajtove = (s) => { const b = atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+
+async function pushStanje() {
+  if (!pushPodrzan()) return "nepodrzano";
+  if (Notification.permission === "denied") return "blokirano";
+  const reg = swRegistracija || (await navigator.serviceWorker.getRegistration());
+  const sub = reg && (await reg.pushManager.getSubscription());
+  return sub && Notification.permission === "granted" ? "ukljuceno" : "iskljuceno";
+}
+async function ukljuciPush(tiho = false) {
+  if (!SERVER?.korisnik) { if (!tiho) traziPrijavu(); return; }
+  if (!tiho && (await Notification.requestPermission()) !== "granted") throw new Error("Obaveštenja nisu dozvoljena u pregledaču.");
+  if (Notification.permission !== "granted") return;
+  const reg = swRegistracija || (await navigator.serviceWorker.ready);
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UBajtove(window.VITRINA_SUPABASE.vapidPublicKey) });
+  const j = sub.toJSON();
+  await SERVER.rpc("sacuvaj_push_pretplatu", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 300) });
+}
+async function iskljuciPush() {
+  const reg = swRegistracija || (await navigator.serviceWorker.getRegistration());
+  const sub = reg && (await reg.pushManager.getSubscription());
+  if (!sub) return;
+  if (SERVER?.korisnik) await SERVER.sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+  await sub.unsubscribe();
+}
+// Posle prijave na uređaju koji već ima dozvolu: uređaj prelazi na ovog korisnika
+async function obnoviPushPosleprijave() {
+  if (pushPodrzan() && SERVER?.korisnik && Notification.permission === "granted" && (await pushStanje()) === "ukljuceno") await ukljuciPush(true).catch(() => {});
+}
+
+const pushPanelHtml = () => (SERVER?.korisnik && pushPodrzan() ? `<div class="panel push-panel" id="pushPanel"><p class="muted small">Proveravam obaveštenja na ovom uređaju…</p></div>` : "");
+async function osveziPushPanel() {
+  const el = document.getElementById("pushPanel");
+  if (!el) return;
+  const st = await pushStanje();
+  const tekst = {
+    ukljuceno: ["Obaveštenja na ovom uređaju su uključena", "Poruke, ponude, nadmašene licitacije i podsetnici stižu odmah, i kad je aplikacija zatvorena.", `<button class="btn" data-push="iskljuci">Isključi</button>`],
+    iskljuceno: ["Obaveštenja na telefonu", "Saznaj odmah kad ti neko piše, ponudi više ili kad licitacija ističe.", `<button class="btn btn-primary" data-push="ukljuci">${ikona("bell")}Uključi</button>`],
+    blokirano: ["Obaveštenja su blokirana", "Dozvoli ih u podešavanjima pregledača za geeksrbija.in.rs (ikonica katanca pored adrese), pa osveži stranu.", ""],
+    nepodrzano: ["", "", ""],
+  }[st];
+  if (st === "nepodrzano") { el.remove(); return; }
+  el.innerHTML = `<span class="si">${ikona("bell")}</span><div style="flex:1"><b>${tekst[0]}</b><span class="small muted" style="display:block">${tekst[1]}</span></div>${tekst[2]}`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-push]");
+  if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.push === "ukljuci") { await ukljuciPush(); toast("Obaveštenja su uključena na ovom uređaju", "bell"); }
+    else { await iskljuciPush(); toast("Obaveštenja su isključena na ovom uređaju", "bell"); }
+  } catch (err) { toast(porukaGreske(err), "close"); }
+  b.disabled = false;
+  osveziPushPanel();
+});

@@ -24,9 +24,11 @@ RUTE.prijava = (_, params) => {
         <p class="form-msg" id="profilMsg" role="alert"></p>
         <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Sačuvaj</button><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button></div>
       </form>
+      ${pushPanelHtml()}
+      <div style="margin-top:12px">${dugmeInstaliraj("btn btn-ghost")}</div>
       ${SERVER.moderator ? `<a class="panel shop-compare" href="/admin"><span class="si">${ikona("shield")}</span><span style="flex:1"><b>Administracija</b><span class="small muted" style="display:block">Prijave, oglasi, korisnici i dnevnik</span></span>${ikona("arrow")}</a>` : ""}
       <h2 style="margin:32px 0 14px;font-size:26px">Moji oglasi</h2><div id="mojiOglasi"><p class="muted">Učitavam…</p></div>
-      </section>`, posle: () => mojiOglasiHtml().then((h) => { const el = document.getElementById("mojiOglasi"); if (el) el.innerHTML = h; }) };
+      </section>`, posle: () => (osveziPushPanel(), mojiOglasiHtml()).then((h) => { const el = document.getElementById("mojiOglasi"); if (el) el.innerHTML = h; }) };
   }
   const registracija = params.get("r") === "1";
   return { naslov: registracija ? "Napravi nalog" : "Prijava", html: `<section class="form auth-form">
@@ -173,6 +175,7 @@ const OBAV = {
 };
 RUTE.obavestenja = () => {
   if (!SERVER?.korisnik) { setTimeout(traziPrijavu); return { naslov: "Obaveštenja", html: "" }; }
+  setTimeout(osveziPushPanel);
   SERVER.obavestenja().then((lista) => {
     const el = document.getElementById("obavLista");
     if (!el) return;
@@ -185,6 +188,7 @@ RUTE.obavestenja = () => {
   }).catch((err) => toast(porukaGreske(err), "close"));
   return { naslov: "Obaveštenja", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("bell", "sm")} Novosti</span><h1>Obaveštenja</h1>
       <p class="muted">${SERVER.korisnik.emailObavestenja ? "Šaljemo ih i e-mailom." : "E-mail obaveštenja su isključena."} <a class="link" href="/prijava">Podešavanja</a> · <a class="link" href="/trazim">Moje potrage</a></p></div></div>
+    ${pushPanelHtml()}
     <div id="obavLista" style="margin-top:20px"><p class="muted">Učitavam…</p></div></section>` };
 };
 

@@ -2,6 +2,8 @@
 // Sva obaveštenja jednog korisnika koja čekaju spajaju se u jedan e-mail.
 // denomailer koristi Deno.connect (sistemski DNS), pa radi i u Docker mreži lokalnog Supabase-a
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+// Web Push samo preko WebCrypto (radi u Supabase Edge okruženju, bez Node modula)
+import * as webpush from "jsr:@negrel/webpush@0.5.0";
 
 const env = (k: string, def = "") => Deno.env.get(k) ?? def;
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -73,12 +75,53 @@ async function rpc(ime: string, telo: unknown) {
   return t ? JSON.parse(t) : null;
 }
 
+type ZaPush = Omit<Obavestenje, "email"> & { uredjaji: { endpoint: string; keys: { p256dh: string; auth: string } }[] };
+
+let pushServer: webpush.ApplicationServer | null | undefined;
+async function pushServerIliNull() {
+  if (pushServer !== undefined) return pushServer;
+  const [x, y, d] = [env("VAPID_X"), env("VAPID_Y"), env("VAPID_D")];
+  if (!x || !y || !d) return (pushServer = null);
+  const vapidKeys = await webpush.importVapidKeys({
+    publicKey: { kty: "EC", crv: "P-256", x, y, ext: true },
+    privateKey: { kty: "EC", crv: "P-256", x, y, d, ext: true },
+  });
+  return (pushServer = await webpush.ApplicationServer.new({ contactInformation: env("VAPID_SUBJECT", "mailto:podrska@geeksrbija.in.rs"), vapidKeys }));
+}
+
+// Push na telefone: odmah, svako obaveštenje posebno (spajanje radi samo e-mail)
+async function posaljiPush(): Promise<{ poslato: number; greske: number }> {
+  const server = await pushServerIliNull();
+  if (!server) return { poslato: 0, greske: 0 };
+  const lista: ZaPush[] = await rpc("obavestenja_za_push", {});
+  if (!lista.length) return { poslato: 0, greske: 0 };
+  let poslato = 0, greske = 0;
+  const uspeli: string[] = [];
+  for (const o of lista) {
+    const x = stavka(o as Obavestenje);
+    const poruka = JSON.stringify({ title: x.naslov, body: x.tekst, url: x.link.replace(SITE, "") || "/", tag: `${o.kind}:${o.listing_id ?? o.id}` });
+    for (const u of o.uredjaji) {
+      try {
+        await server.subscribe(u).pushTextMessage(poruka, { ttl: 6 * 3600, urgency: webpush.Urgency.High });
+        uspeli.push(u.endpoint); poslato++;
+      } catch (e) {
+        const status = (e as { response?: Response }).response?.status;
+        if (status === 404 || status === 410) { console.log("Uređaj više ne postoji, uklanjam pretplatu"); await rpc("ukloni_push_pretplatu", { p_endpoint: u.endpoint }); }
+        else { greske++; console.error("Push nije uspeo:", status ?? (e as Error).message); }
+      }
+    }
+  }
+  await rpc("oznaci_pushovano", { p_ids: lista.map((o) => o.id), p_endpoints: [...new Set(uspeli)] });
+  return { poslato, greske };
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get("Authorization") !== `Bearer ${env("CRON_SECRET")}` || !env("CRON_SECRET")) {
     return new Response("Zabranjeno", { status: 401 });
   }
+  const push = await posaljiPush().catch((e) => { console.error("Push:", e); return { poslato: 0, greske: 1 }; });
   const sve: Obavestenje[] = await rpc("obavestenja_za_slanje", {});
-  if (!sve.length) return Response.json({ poslato: 0 });
+  if (!sve.length || !env("SMTP_HOST")) return Response.json({ poslato: 0, push });
 
   const sifrovano = env("SMTP_SECURE", "true") === "true";
   const posta = new SMTPClient({
@@ -106,7 +149,7 @@ Deno.serve(async (req) => {
       greske.push(`${lista[0].username}: ${(e as Error).message}`);
     }
   }
-  await posta.close().catch(() => {});
+  try { await posta.close(); } catch { /* veza je već zatvorena */ }
   if (greske.length) console.error("Slanje nije uspelo:", greske);
-  return Response.json({ poslato, greske: greske.length });
+  return Response.json({ poslato, greske: greske.length, push });
 });

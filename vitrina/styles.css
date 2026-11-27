@@ -1037,3 +1037,12 @@ a.ev-date { text-decoration: none; }
 .event .ev-body .small .ico { display: inline-block; vertical-align: -2px; margin-right: 2px; }
 .logo { white-space: nowrap; flex: none; }
 @media (max-width: 1360px) and (min-width: 761px) { .nav a[data-nav="licitacija"] { display: none; } }
+
+/* ---------- aplikacija: ponuda za instalaciju i push ---------- */
+.pwa-ponuda { position: fixed; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 45; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1.5px solid var(--ink); border-radius: var(--r); padding: 10px 10px 10px 12px; box-shadow: var(--hard-sm); }
+.pwa-ponuda img { border-radius: 10px; flex: none; }
+.pwa-ponuda > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.pwa-ponuda b { font-size: 14px; }
+.pwa-x { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; }
+.push-panel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.push-panel .si { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }

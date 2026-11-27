@@ -24,17 +24,19 @@ if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
 mkdir -p "$IZLAZ"
-cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js dogadjaji.js app.js "$IZLAZ/"
+cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js dogadjaji.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
 
 cat > "$IZLAZ/config.js" <<EOF
 // Napravljeno skriptom scripts/objavi.sh $(date -u +%Y-%m-%dT%H:%MZ)
-window.VITRINA_SUPABASE = { url: "${VITRINA_SUPABASE_URL}", anonKey: "${VITRINA_SUPABASE_ANON_KEY}" };
+window.VITRINA_SUPABASE = { url: "${VITRINA_SUPABASE_URL}", anonKey: "${VITRINA_SUPABASE_ANON_KEY}", vapidPublicKey: "${VAPID_PUBLIC:-}" };
 EOF
 
 # Verzija u ?v= se menja pri svakoj objavi, da pregledači ne drže stare fajlove
 VERZIJA="$(date +%Y%m%d%H%M)"
 sed -i -E "s/\?v=[0-9]+/?v=${VERZIJA}/g" "$IZLAZ/index.html"
+# Service worker dobija istu verziju, pa telefoni posle objave preuzmu nove fajlove
+sed -i -E "s/^const VERZIJA = \"[^\"]*\";/const VERZIJA = \"${VERZIJA}\";/" "$IZLAZ/sw.js"
 
 # Apache (.htaccess): obavezan HTTPS, keširanje i bezbednosna zaglavlja
 cat > "$IZLAZ/.htaccess" <<'EOF'
@@ -52,11 +54,12 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   <FilesMatch "\.(js|css)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  <FilesMatch "^(index\.html|config\.js)$">
+  <FilesMatch "^(index\.html|config\.js|sw\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
 
+AddType application/manifest+json .webmanifest
 Options -Indexes
 DirectoryIndex index.html
 

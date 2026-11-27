@@ -1,0 +1,105 @@
+// Šalje e-mail obaveštenja. Poziva je pg_cron (public.pokreni_slanje) jednom u minutu, sa tajnim ključem.
+// Sva obaveštenja jednog korisnika koja čekaju spajaju se u jedan e-mail.
+// denomailer koristi Deno.connect (sistemski DNS), pa radi i u Docker mreži lokalnog Supabase-a
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+
+const env = (k: string, def = "") => Deno.env.get(k) ?? def;
+const SUPABASE_URL = env("SUPABASE_URL");
+const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
+const SITE = env("SITE_URL", "http://localhost:8110").replace(/\/$/, "");
+
+type Obavestenje = {
+  id: number; user_id: string; email: string; username: string; kind: string;
+  listing_id: number | null; payload: Record<string, unknown>; created_at: string;
+};
+
+const rsd = (n: unknown) => (typeof n === "number" ? n.toLocaleString("de-DE") + " RSD" : "");
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+// Tekst i link za svaku vrstu obaveštenja
+function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; dugme: string } {
+  const p = o.payload as Record<string, any>;
+  const oglas = `${SITE}/#/oglas/${o.listing_id}`;
+  const razgovor = `${SITE}/#/poruke/${p.razgovor}`;
+  switch (o.kind) {
+    case "nova_poruka": return { naslov: `@${p.od} ti je pisao`, tekst: `${p.razmena ? "Ponuda za razmenu" : "Poruka"} o oglasu „${p.naslov}”: „${p.isecak}”`, link: razgovor, dugme: "Odgovori" };
+    case "nadmasen": return { naslov: "Neko je ponudio više", tekst: `Nova ponuda za „${p.naslov}” je ${rsd(p.iznos)}. Ako ga želiš, ponudi više pre isteka.`, link: oglas, dugme: "Ponudi više" };
+    case "nova_ponuda": return { naslov: "Nova ponuda na tvom oglasu", tekst: `Za „${p.naslov}” je ponuđeno ${rsd(p.iznos)}.`, link: oglas, dugme: "Pogledaj licitaciju" };
+    case "pobeda": return { naslov: "Pobedio si na licitaciji", tekst: `„${p.naslov}” je tvoj za ${rsd(p.iznos)}. Dogovori plaćanje i preuzimanje sa prodavcem.`, link: razgovor, dugme: "Piši prodavcu" };
+    case "prodato": return { naslov: "Licitacija je završena", tekst: `„${p.naslov}” je prodat za ${rsd(p.iznos)}. Kupac je @${p.kupac}.`, link: razgovor, dugme: "Piši kupcu" };
+    case "bez_ponuda": return { naslov: "Licitacija bez ponuda", tekst: `Licitacija za „${p.naslov}” se završila bez ponuda. Možeš da je pokreneš ponovo jednim klikom.`, link: oglas, dugme: "Pokreni ponovo" };
+    case "istice": return { naslov: "Licitacija uskoro ističe", tekst: `„${p.naslov}” ističe za manje od sat vremena.${p.iznos ? ` Trenutna ponuda: ${rsd(p.iznos)}.` : ""}`, link: oglas, dugme: "Pogledaj" };
+    case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
+    default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Vitrinu" };
+  }
+}
+
+function poruka(korisnik: string, lista: Obavestenje[]) {
+  const s = lista.map(stavka);
+  const tema = s.length === 1 ? `${s[0].naslov} – Vitrina` : `${s.length} nova obaveštenja na Vitrini`;
+  const html = `<!doctype html><html lang="sr"><body style="margin:0;background:#f4f1fa;font-family:Arial,Helvetica,sans-serif;color:#1e1338">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:2px solid #1e1338;border-radius:14px">
+    <tr><td style="padding:20px 24px;border-bottom:2px solid #e4ddf7;font-size:22px;font-weight:bold">Vitrina</td></tr>
+    <tr><td style="padding:20px 24px 4px">Zdravo @${esc(korisnik)},</td></tr>
+    ${s.map((x) => `<tr><td style="padding:14px 24px">
+      <div style="font-size:17px;font-weight:bold;margin-bottom:4px">${esc(x.naslov)}</div>
+      <div style="font-size:15px;line-height:1.5;color:#3b3550;margin-bottom:10px">${esc(x.tekst)}</div>
+      <a href="${esc(x.link)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:bold">${esc(x.dugme)}</a>
+    </td></tr>`).join("")}
+    <tr><td style="padding:20px 24px;border-top:2px solid #e4ddf7;font-size:13px;color:#5b5675">
+      E-mail obaveštenja isključuješ u <a href="${SITE}/#/prijava" style="color:#7c3aed">podešavanjima naloga</a>.</td></tr>
+  </table></td></tr></table></body></html>`;
+  const text = `Zdravo @${korisnik},\n\n` + s.map((x) => `${x.naslov}\n${x.tekst}\n${x.link}`).join("\n\n") +
+    `\n\nE-mail obaveštenja isključuješ u podešavanjima naloga: ${SITE}/#/prijava\n`;
+  return { tema, html, text };
+}
+
+async function rpc(ime: string, telo: unknown) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${ime}`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(telo),
+  });
+  if (!res.ok) throw new Error(`${ime}: ${res.status} ${await res.text()}`);
+  const t = await res.text();
+  return t ? JSON.parse(t) : null;
+}
+
+Deno.serve(async (req) => {
+  if (req.headers.get("Authorization") !== `Bearer ${env("CRON_SECRET")}` || !env("CRON_SECRET")) {
+    return new Response("Zabranjeno", { status: 401 });
+  }
+  const sve: Obavestenje[] = await rpc("obavestenja_za_slanje", {});
+  if (!sve.length) return Response.json({ poslato: 0 });
+
+  const sifrovano = env("SMTP_SECURE", "true") === "true";
+  const posta = new SMTPClient({
+    connection: {
+      hostname: env("SMTP_HOST"), port: Number(env("SMTP_PORT", "465")), tls: sifrovano,
+      auth: env("SMTP_USER") ? { username: env("SMTP_USER"), password: env("SMTP_PASS") } : undefined,
+    },
+    // Samo lokalni Mailpit radi bez šifrovanja
+    debug: sifrovano ? undefined : { allowUnsecure: true, noStartTLS: true },
+  });
+
+  const poKorisniku = new Map<string, Obavestenje[]>();
+  for (const o of sve) poKorisniku.set(o.user_id, [...(poKorisniku.get(o.user_id) ?? []), o]);
+
+  let poslato = 0;
+  const greske: string[] = [];
+  for (const lista of poKorisniku.values()) {
+    const { tema, html, text } = poruka(lista[0].username, lista);
+    try {
+      await posta.send({ from: env("SMTP_FROM"), to: lista[0].email, subject: tema, content: text, html });
+      await rpc("oznaci_poslato", { p_ids: lista.map((o) => o.id) });
+      poslato++;
+    } catch (e) {
+      // Ne označavamo kao poslato: pokušaće se ponovo za minut
+      greske.push(`${lista[0].username}: ${(e as Error).message}`);
+    }
+  }
+  await posta.close().catch(() => {});
+  if (greske.length) console.error("Slanje nije uspelo:", greske);
+  return Response.json({ poslato, greske: greske.length });
+});

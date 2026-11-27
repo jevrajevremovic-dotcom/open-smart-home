@@ -16,6 +16,7 @@ RUTE.prijava = (_, params) => {
           <span class="help">3–24 znaka: mala slova, brojevi i donja crta.</span></label>
         <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option ${k.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
         <label class="field"><span>O meni</span><textarea name="bio" rows="3" maxlength="500" placeholder="Šta skupljaš, šta menjaš…">${esc(k.bio || "")}</textarea></label>
+        <label class="field check-inline" style="margin-top:16px"><input type="checkbox" name="email_notifications" ${k.emailObavestenja ? "checked" : ""}> Šalji mi obaveštenja e-mailom (poruke, ponude, kraj licitacija, „Tražim“)</label>
         <p class="form-msg" id="profilMsg" role="alert"></p>
         <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Sačuvaj</button><a class="btn" href="#/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button></div>
       </form>
@@ -49,7 +50,7 @@ document.addEventListener("submit", async (e) => {
     try {
       if (f.dataset.r === "1") {
         if (PRODAVCI[d.username]) throw new Error("To korisničko ime je zauzeto.");
-        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null } } });
+        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null }, emailRedirectTo: location.origin + location.pathname } });
         if (error) throw error;
         if (!data.session) { msg.className = "form-msg ok"; msg.textContent = "Poslali smo ti e-mail. Klikni na link da potvrdiš nalog."; dugme.disabled = false; return; }
       } else {
@@ -63,7 +64,7 @@ document.addEventListener("submit", async (e) => {
   } else if (f.id === "profilForm") {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("profilMsg");
-    try { await SERVER.sacuvajProfil({ username: d.username, city: d.city || null, bio: d.bio || null }); toast("Profil je sačuvan", "check"); ruta(); }
+    try { await SERVER.sacuvajProfil({ username: d.username, city: d.city || null, bio: d.bio || null, email_notifications: !!d.email_notifications }); toast("Profil je sačuvan", "check"); ruta(); }
     catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); }
   } else if (f.id === "odgovorForm") {
     e.preventDefault();
@@ -133,10 +134,10 @@ function nitHtml(c) {
   const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="#/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
       <div><b>@${esc(c.sagovornik)}</b><a class="small link" href="#/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a></div></header>
-    <ol class="msgs" id="poruke-lista">${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""}">
+    <ol class="msgs" id="poruke-lista">${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
       <p>${esc(m.body).replace(/\n/g, "<br>")}</p><time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
-      ${m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
+      ${m.sender_id && m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
     <form class="reply" id="odgovorForm" data-conv="${c.id}"><label class="sr" for="odgovorTekst">Odgovor</label>
       <textarea id="odgovorTekst" name="tekst" rows="2" maxlength="2000" placeholder="Napiši poruku…" required></textarea>
       <button class="btn btn-primary" type="submit" aria-label="Pošalji">${ikona("arrow")}</button></form>`;
@@ -147,4 +148,40 @@ async function otvoriRazgovor(convId) {
 }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "odgovorTekst") { e.preventDefault(); e.target.form.requestSubmit(); }
+});
+
+/* ---------- obaveštenja ---------- */
+const OBAV = {
+  nova_poruka: ["message", (p) => `@${p.od} ti je pisao o „${p.naslov}”`, (p, n) => `#/poruke/${p.razgovor}`],
+  nadmasen: ["gavel", (p) => `Neko je ponudio ${rsd(p.iznos)} za „${p.naslov}”`, (p, n) => `#/oglas/${n.listing_id}`],
+  nova_ponuda: ["gavel", (p) => `Nova ponuda ${rsd(p.iznos)} na „${p.naslov}”`, (p, n) => `#/oglas/${n.listing_id}`],
+  pobeda: ["check", (p) => `Pobedio si: „${p.naslov}” za ${rsd(p.iznos)}`, (p) => `#/poruke/${p.razgovor}`],
+  prodato: ["check", (p) => `„${p.naslov}” je prodat za ${rsd(p.iznos)}, kupac @${p.kupac}`, (p) => `#/poruke/${p.razgovor}`],
+  bez_ponuda: ["clock", (p) => `Licitacija „${p.naslov}” je završena bez ponuda`, (p, n) => `#/oglas/${n.listing_id}`],
+  istice: ["clock", (p) => `„${p.naslov}” ističe za manje od sat vremena`, (p, n) => `#/oglas/${n.listing_id}`],
+  trazim: ["bell", (p) => `Za tvoju potragu „${p.pojam}”: „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `#/oglas/${n.listing_id}`],
+};
+RUTE.obavestenja = () => {
+  if (!SERVER?.korisnik) { setTimeout(traziPrijavu); return { naslov: "Obaveštenja", html: "" }; }
+  SERVER.obavestenja().then((lista) => {
+    const el = document.getElementById("obavLista");
+    if (!el) return;
+    el.innerHTML = lista.length ? `<ul class="notif-list">${lista.map((n) => {
+      const [ik, tekst, link] = OBAV[n.kind] || ["bell", () => n.kind, () => "#/"];
+      return `<li><a class="notif ${n.read_at ? "" : "unread"}" href="${link(n.payload, n)}"><span class="si">${ikona(ik)}</span>
+        <span><span>${esc(tekst(n.payload))}</span><time class="small muted">${pre(Math.floor((Date.now() - Date.parse(n.created_at)) / 864e5))}, ${new Date(n.created_at).toLocaleTimeString("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" })}</time></span></a></li>`;
+    }).join("")}</ul>` : prazno("bell", "Još nema obaveštenja. Ovde stižu ponude, poruke i kraj licitacija.", "#/oglasi", "Pregledaj oglase");
+    if (lista.some((n) => !n.read_at)) SERVER.procitajObavestenja();
+  }).catch((err) => toast(porukaGreske(err), "close"));
+  return { naslov: "Obaveštenja", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("bell", "sm")} Novosti</span><h1>Obaveštenja</h1>
+      <p class="muted">${SERVER.korisnik.emailObavestenja ? "Šaljemo ih i e-mailom." : "E-mail obaveštenja su isključena."} <a class="link" href="#/prijava">Podešavanja</a> · <a class="link" href="#/trazim">Moje potrage</a></p></div></div>
+    <div id="obavLista" style="margin-top:20px"><p class="muted">Učitavam…</p></div></section>` };
+};
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ponovo]");
+  if (!b) return;
+  const [id, dana] = b.dataset.ponovo.split(":");
+  try { await SERVER.ponovoLicitacija(id, +dana); toast(`Licitacija ponovo traje ${dana} dana`, "gavel"); ruta(); }
+  catch (err) { toast(porukaGreske(err), "close"); }
 });

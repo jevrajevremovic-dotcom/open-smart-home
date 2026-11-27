@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Objavljuje sajt na hosting preko FTPS-a (npr. Superhosting, fascikla public_html).
+# Šalje samo fajlove sajta. Baza, skripte, feedovi i README ostaju lokalno.
+#
+#   VITRINA_SUPABASE_URL=https://xxxx.supabase.co \
+#   VITRINA_SUPABASE_ANON_KEY=eyJ... \
+#   FTP_HOST=ftp.tvoj-domen.rs FTP_USER=... FTP_PASS=... FTP_DIR=public_html \
+#   bash scripts/objavi.sh            # dodaj --proba da samo napravi fasciklu bez slanja
+#
+# config.js se pravi iz VITRINA_SUPABASE_*. U njega ide samo javni anon ključ, nikad service_role.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PODESAVANJA="${VITRINA_ENV:-$HOME/.config/vitrina/produkcija.env}"
+# shellcheck disable=SC1090
+# Fajl se čita samo ako vrednosti nisu već zadate u komandnoj liniji
+[ -z "${VITRINA_SUPABASE_URL:-}" ] && [ -f "$PODESAVANJA" ] && { set -a; . "$PODESAVANJA"; set +a; }
+
+: "${VITRINA_SUPABASE_URL:?Postavi VITRINA_SUPABASE_URL}"
+: "${VITRINA_SUPABASE_ANON_KEY:?Postavi VITRINA_SUPABASE_ANON_KEY}"
+# Zaštita: u javni config.js sme samo anon ključ. Proverava se uloga upisana u JWT ključ.
+uloga_kljuca() { local p; p="$(echo "$1" | cut -d. -f2 | tr '_-' '/+')"; while [ $(( ${#p} % 4 )) -ne 0 ]; do p="$p="; done; echo "$p" | base64 -d 2>/dev/null; }
+case "$VITRINA_SUPABASE_ANON_KEY" in sb_secret_*) echo "To je tajni ključ, ne anon ključ. Prekidam." >&2; exit 1;; esac
+if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role"'; then echo "To je service_role ključ, ne anon ključ. Prekidam." >&2; exit 1; fi
+
+IZLAZ="$(mktemp -d)/vitrina-sajt"
+mkdir -p "$IZLAZ"
+cp index.html styles.css tema-galerija.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js app.js "$IZLAZ/"
+
+cat > "$IZLAZ/config.js" <<EOF
+// Napravljeno skriptom scripts/objavi.sh $(date -u +%Y-%m-%dT%H:%MZ)
+window.VITRINA_SUPABASE = { url: "${VITRINA_SUPABASE_URL}", anonKey: "${VITRINA_SUPABASE_ANON_KEY}" };
+EOF
+
+# Verzija u ?v= se menja pri svakoj objavi, da pregledači ne drže stare fajlove
+VERZIJA="$(date +%Y%m%d%H%M)"
+sed -i -E "s/\?v=[0-9]+/?v=${VERZIJA}/g" "$IZLAZ/index.html"
+
+# Apache (.htaccess): obavezan HTTPS, keširanje i bezbednosna zaglavlja
+cat > "$IZLAZ/.htaccess" <<'EOF'
+RewriteEngine On
+# Iza Cloudflare-a server ne vidi HTTPS direktno; preusmerava se samo kad Cloudflare javi da je zahtev bio http
+RewriteCond %{HTTP:X-Forwarded-Proto} =http
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "^(index\.html|config\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+Options -Indexes
+DirectoryIndex index.html
+EOF
+
+echo "Pripremljeno u $IZLAZ:"; ls -A "$IZLAZ"
+[ "${1:-}" = "--proba" ] && exit 0
+
+: "${FTP_HOST:?Postavi FTP_HOST}"; : "${FTP_USER:?Postavi FTP_USER}"; : "${FTP_PASS:?Postavi FTP_PASS}"
+if [ -n "${DODATNO:-}" ]; then cp -r "$DODATNO"/. "$IZLAZ"/; fi
+CILJ="ftp://${FTP_HOST}/${FTP_DIR:+$FTP_DIR/}"
+N="$(mktemp)"; chmod 600 "$N"; trap 'rm -f "$N"' EXIT
+printf 'machine %s login %s password %s\n' "$FTP_HOST" "$FTP_USER" "$FTP_PASS" > "$N"
+( cd "$IZLAZ" && find . -type f | sed 's#^\./##' ) | while read -r rel; do
+  curl -sS --ssl-reqd --ftp-create-dirs --netrc-file "$N" -T "$IZLAZ/$rel" "${CILJ}${rel}" || { echo "GREŠKA: $rel" >&2; exit 1; }
+done
+echo "Poslato: $(cd "$IZLAZ" && find . -type f | wc -l) fajlova."
+echo "Gotovo. Otvori https://${DOMEN:-$FTP_HOST} i proveri."

@@ -107,5 +107,12 @@ RECI.forEach(([t, a, n]) => L(`insert into public.moderation_terms (term, action
   .forEach(([ko, r, d]) => L(`insert into public.reports (reporter_id, listing_id, reason, details) values (${uid(ko)}, 19, ${q(r)}, ${q(d)});`));
 L(`insert into public.reports (reporter_id, reported_user_id, reason, details) values (${uid("jeca")}, ${uid("vinilmanija")}, 'uvredljivo', 'Neprijatan odgovor u porukama posle pitanja o stanju ploče.');`);
 
+// Ponude iz demo podataka su napravile obaveštenja; ona nisu stvarna, pa se brišu
+L(`delete from public.notifications;`);
+
+/* ---------- lokalno slanje obaveštenja (vrednosti važe samo za lokalni razvoj) ---------- */
+L(`select vault.create_secret('http://supabase_kong_vitrina:8000/functions/v1', 'vitrina_funkcije_url');`);
+L(`select vault.create_secret('lokalna-cron-tajna-samo-za-razvoj', 'vitrina_cron_tajna');`);
+
 await writeFile(path.join(ROOT, "supabase", "seed.sql"), sql.join("\n") + "\n");
 console.log(`seed.sql: ${imena.size + 2} korisnika, ${ctx.OGLASI_DEMO.length} oglasa, ${ctx.PROIZVODI.length} proizvoda`);

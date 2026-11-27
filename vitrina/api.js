@@ -4,6 +4,7 @@
 "use strict";
 
 let SERVER = null;
+const ZAVRSENI = {}; // prodati i završeni oglasi (nisu u listama, ali se otvaraju direktno)
 const ja = () => SERVER?.ime || "ti"; // korisničko ime trenutnog korisnika („ti“ u demo režimu)
 
 // Ključevi iz store.get/set koji u serverskom režimu žive u bazi
@@ -61,6 +62,7 @@ class Server {
     const { data: p } = await this.sb.from("profiles").select("username, city, bio, verified").eq("id", u.id).single();
     const { data: st } = await this.sb.rpc("moj_status");
     this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified,
+      emailObavestenja: st?.[0]?.email_notifications !== false,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };
   }
 
@@ -75,6 +77,7 @@ class Server {
       prodavac: l.seller?.username, grad: l.city, razmena: l.trade, paket: l.bundle, istaknuto: l.featured, gtin: l.gtin ?? undefined,
       opis: l.description, dana: Math.max(0, Math.floor((Date.now() - Date.parse(l.created_at)) / DAN_MS)),
       slike: (l.photos || []).map((p) => this.url(p)), status: l.status,
+      pobednik: l.winner?.username, konacnaCena: l.final_price ?? undefined,
     };
     if (l.is_auction) {
       o.licitacija = {
@@ -84,7 +87,7 @@ class Server {
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username))";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
     const { data, error } = await this.sb.from("listings").select(Server.SELECT_OGLAS).eq("status", "active").order("created_at", { ascending: false }).limit(500);
@@ -95,8 +98,12 @@ class Server {
   async osveziOglas(id) {
     const { data } = await this.sb.from("listings").select(Server.SELECT_OGLAS).eq("id", id).maybeSingle();
     const i = OGLASI_DEMO.findIndex((o) => String(o.id) === String(id));
-    if (data && data.status === "active") { const o = this.mapirajOglas(data); i >= 0 ? (OGLASI_DEMO[i] = o) : OGLASI_DEMO.unshift(o); }
-    else if (i >= 0) OGLASI_DEMO.splice(i, 1);
+    if (data && data.status === "active") { const o = this.mapirajOglas(data); i >= 0 ? (OGLASI_DEMO[i] = o) : OGLASI_DEMO.unshift(o); delete ZAVRSENI[id]; }
+    else {
+      if (i >= 0) OGLASI_DEMO.splice(i, 1);
+      if (data && (data.status === "sold" || data.status === "ended")) ZAVRSENI[id] = this.mapirajOglas(data);
+      else ZAVRSENI[id] = null; // ne postoji ili je uklonjen
+    }
   }
 
   async ucitajProdavce() {
@@ -282,14 +289,37 @@ class Server {
     }).sort((a, b) => (b.poslednja?.created_at || b.created_at).localeCompare(a.poslednja?.created_at || a.created_at));
   }
   async oznaciProcitano(convId) {
-    await this.sb.from("messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", convId).neq("sender_id", this.korisnik.id).is("read_at", null);
+    const sad = new Date().toISOString();
+    await this.sb.from("messages").update({ read_at: sad }).eq("conversation_id", convId).or(`sender_id.is.null,sender_id.neq.${this.korisnik.id}`).is("read_at", null);
+    // Pročitana poruka ne treba da stigne i e-mailom
+    await this.sb.from("notifications").update({ read_at: sad }).in("kind", ["nova_poruka", "pobeda", "prodato"]).eq("payload->>razgovor", String(convId)).is("read_at", null);
     await this.brojNeprocitanih();
   }
   async brojNeprocitanih() {
-    if (!this.korisnik) { this.neprocitano = 0; return; }
-    const { count } = await this.sb.from("messages").select("id", { count: "exact", head: true }).neq("sender_id", this.korisnik.id).is("read_at", null);
+    if (!this.korisnik) { this.neprocitano = 0; this.obavNeprocitano = 0; return; }
+    const [{ count }, { count: obav }] = await Promise.all([
+      this.sb.from("messages").select("id", { count: "exact", head: true }).or(`sender_id.is.null,sender_id.neq.${this.korisnik.id}`).is("read_at", null),
+      this.sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    ]);
     this.neprocitano = count || 0;
+    this.obavNeprocitano = obav || 0;
     osveziBrojPoruka();
+    osveziObavestenja();
+  }
+  async obavestenja() {
+    const { data, error } = await this.sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(50);
+    if (error) throw error;
+    return data;
+  }
+  async procitajObavestenja() {
+    await this.sb.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
+    this.obavNeprocitano = 0;
+    osveziObavestenja();
+  }
+  async ponovoLicitacija(id, dana) {
+    const { error } = await this.sb.rpc("ponovo_licitacija", { p_listing: +id, p_dana: dana });
+    if (error) throw error;
+    await this.osveziOglas(id);
   }
 
   async recenzija(prodavacIme, ocena, tekst) {
@@ -336,6 +366,13 @@ class Server {
       .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, async (p) => {
         await this.osveziOglas(p.new?.id ?? p.old?.id);
         prerender();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, async (p) => {
+        const t = { nadmasen: "Neko je ponudio više od tebe", pobeda: "Pobedio si na licitaciji", prodato: "Tvoja licitacija je završena", bez_ponuda: "Licitacija je završena bez ponuda",
+          istice: "Licitacija koju pratiš uskoro ističe", trazim: "Pojavilo se nešto što tražiš", nova_ponuda: "Nova ponuda na tvom oglasu" }[p.new.kind];
+        if (t) toast(`${t}: ${p.new.payload?.naslov || ""}`, "bell");
+        await this.brojNeprocitanih();
+        if (location.hash.startsWith("#/obavestenja")) prerender();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async () => {
         await this.brojNeprocitanih();

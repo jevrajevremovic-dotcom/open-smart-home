@@ -336,3 +336,6 @@ insert into public.moderation_terms (term, action, note) values ('uplata unapred
 insert into public.reports (reporter_id, listing_id, reason, details) values (md5('vitrina:' || 'pika99')::uuid, 19, 'lazni_predmet', 'Ivice izgledaju kao kod kopije, na slici se vidi drugačiji font.');
 insert into public.reports (reporter_id, listing_id, reason, details) values (md5('vitrina:' || 'gamerbg')::uuid, 19, 'lazni_predmet', 'Ista slika kao na jednom stranom sajtu.');
 insert into public.reports (reporter_id, reported_user_id, reason, details) values (md5('vitrina:' || 'jeca')::uuid, md5('vitrina:' || 'vinilmanija')::uuid, 'uvredljivo', 'Neprijatan odgovor u porukama posle pitanja o stanju ploče.');
+delete from public.notifications;
+select vault.create_secret('http://supabase_kong_vitrina:8000/functions/v1', 'vitrina_funkcije_url');
+select vault.create_secret('lokalna-cron-tajna-samo-za-razvoj', 'vitrina_cron_tajna');

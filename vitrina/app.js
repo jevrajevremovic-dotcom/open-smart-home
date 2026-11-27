@@ -24,7 +24,7 @@ const sviOglasi = () => {
     return { ...o, licitacija: { ...o.licitacija, ponude: [...o.licitacija.ponude, ...dodatne] } };
   });
 };
-const nadjiOglas = (id) => sviOglasi().find((o) => String(o.id) === String(id));
+const nadjiOglas = (id) => sviOglasi().find((o) => String(o.id) === String(id)) || (typeof ZAVRSENI !== "undefined" && ZAVRSENI[id]) || undefined;
 const zelje = () => store.get("zelje", []);
 
 /* ---------- pomoćne ---------- */
@@ -283,6 +283,7 @@ const korak = (cena) => (cena < 5000 ? 100 : cena < 20000 ? 500 : 1000);
 
 function oglas(id) {
   const o = nadjiOglas(id);
+  if (!o && SERVER && !(id in ZAVRSENI)) { SERVER.osveziOglas(id).then(() => location.hash.startsWith("#/oglas/" + id) && prerender()); return `<p class="muted" style="padding:48px 0">Učitavam oglas…</p>`; }
   if (!o) return `<div class="section">${prazno("package", "Oglas ne postoji ili je uklonjen.", "#/oglasi", "Nazad na oglase")}</div>`;
   const p = prodavac(o), k = kat(o.kat), on = zelje().includes(o.id);
   let cenaBlok;
@@ -290,10 +291,10 @@ function oglas(id) {
     const L = o.licitacija, cur = trenutnaCena(o), min = L.ponude.length ? cur + korak(cur) : L.start;
     const zavrseno = L.kraj <= Date.now();
     cenaBlok = `<div class="panel bidpanel">
-      <span class="eyebrow">${L.ponude.length ? "Trenutna ponuda" : "Početna cena"}</span>
+      <span class="eyebrow">${o.status === "sold" ? "Konačna cena" : L.ponude.length ? "Trenutna ponuda" : "Početna cena"}</span>
       <div class="big-price bid">${rsd(cur)}</div>
       <div class="bid-stats">${tajmer(L.kraj)}<span class="muted">${ponudaTekst(L.ponude.length)}</span></div>
-      ${zavrseno ? `<p class="muted">Licitacija je završena.</p>` : `<form id="bidForm" class="row">
+      ${zavrseno || o.status === "sold" || o.status === "ended" ? ishodLicitacije(o) : `<form id="bidForm" class="row">
         <input id="bidAmount" type="number" name="iznos" min="${min}" step="100" value="${min}" required aria-label="Iznos ponude u dinarima" aria-describedby="bidHelp">
         <button class="btn btn-bid" type="submit">${ikona("gavel")}Licitiraj</button></form>
         <p class="small muted" id="bidHelp" style="margin-top:8px">Najmanja ponuda: ${rsd(min)} · korak ${rsd(korak(cur))}</p>`}
@@ -385,6 +386,21 @@ function dodaj(params = new URLSearchParams()) {
       <button class="btn btn-primary btn-block" style="margin-top:24px" type="submit">${ikona("plus")}Objavi oglas</button>
     </div>
   </form>`;
+}
+
+function ishodLicitacije(o) {
+  if (o.status === "sold") {
+    const ja_ = o.pobednik === ja(), prodavac_ = o.prodavac === ja();
+    return `<div class="outcome ok">${ikona("check")}<div><b>${ja_ ? "Pobedio si" : "Prodato"} · ${rsd(o.konacnaCena)}</b>
+      <span class="small">${ja_ ? "Dogovori plaćanje i preuzimanje sa prodavcem." : `Pobednik: @${esc(o.pobednik)}`}</span>
+      ${ja_ || prodavac_ ? `<a class="btn btn-primary" href="#/poruke" style="margin-top:10px">${ikona("message")}${ja_ ? "Piši prodavcu" : "Piši kupcu"}</a>` : ""}</div></div>`;
+  }
+  if (o.status === "ended") {
+    return `<div class="outcome">${ikona("clock")}<div><b>Završeno bez ponuda</b>
+      ${o.prodavac === ja() ? `<span class="small">Pokreni licitaciju ponovo, možda sa nižom početnom cenom u novom oglasu.</span>
+        <div class="row" style="margin-top:10px"><button class="btn btn-primary" data-ponovo="${o.id}:7">${ikona("undo")}Ponovo na 7 dana</button><button class="btn" data-ponovo="${o.id}:3">3 dana</button></div>` : ""}</div></div>`;
+  }
+  return `<div class="outcome">${ikona("clock")}<div><b>Licitacija je završena</b><span class="small">Proglašavamo pobednika…</span></div></div>`;
 }
 
 function vlasnikDugmad(o) {
@@ -795,6 +811,7 @@ serverInit()
   .catch((e) => { console.error(e); SERVER = null; window.VITRINA_SERVER_GRESKA = true; })
   .finally(() => {
     document.body.classList.toggle("server-on", !!SERVER);
+    if (SERVER) $("#footNapomena").textContent = "Pijaca za kolekcionare. Kupuj, licitiraj i menjaj sa kolekcionarima iz cele Srbije.";
     ruta();
     if (window.VITRINA_SERVER_GRESKA) toast("Server nije dostupan. Prikazujem demo podatke.", "close");
   });

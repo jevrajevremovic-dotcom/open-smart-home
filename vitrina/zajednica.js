@@ -222,7 +222,8 @@ function brojNovih() {
   return potrage().reduce((z, t) => z + pogociPotrage(t).kljucevi.filter((k) => !t.vidjeno.includes(k)).length, 0);
 }
 function osveziObavestenja() {
-  const n = brojNovih(), c = document.getElementById("alertCount");
+  const n = brojNovih() + (SERVER?.obavNeprocitano || 0), c = document.getElementById("alertCount");
+  c.closest("a").href = SERVER?.korisnik ? "#/obavestenja" : "#/trazim";
   c.textContent = n; c.dataset.n = n;
   c.closest("a").setAttribute("aria-label", n ? `Tražim – ${n} ${n === 1 ? "novo poklapanje" : "nova poklapanja"}` : "Tražim – obaveštenja");
 }

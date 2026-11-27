@@ -80,14 +80,50 @@ Seed se pravi iz demo podataka komandom `node scripts/napravi-seed.mjs`.
 - **Protiv spama:** najviše 20 oglasa dnevno, 30 poruka u 10 minuta i 15 prijava dnevno po korisniku.
 - **Ograničenja moderatora:** sve radnje idu kroz `mod_*` funkcije u bazi i upisuju se u dnevnik. Moderator ne može da menja druge moderatore ni administratore, niti svoj nalog.
 
+### Kraj licitacija i obaveštenja
+
+- **Svakog minuta** pg_cron poziva `zavrsi_licitacije()`:
+  - ako je bilo ponuda: oglas postaje „prodato“, pobednik i prodavac dobijaju zajednički razgovor sa sistemskom porukom i obaveštenje;
+  - ako ponuda nije bilo: oglas postaje „završeno bez ponuda“, a prodavac može da ga ponovo pokrene na 3 ili 7 dana.
+- **Obaveštenja** (`#/obavestenja`, zvonce u zaglavlju): nova poruka, nadmašena ponuda, nova ponuda na tvom oglasu, pobeda ili prodaja, licitacija bez ponuda, licitacija koja ističe za sat vremena (onima koji su licitirali ili je sačuvali) i novi oglas koji odgovara tvojoj potrazi.
+- **E-mail:** Edge funkcija `posalji-obavestenja` svakog minuta spaja obaveštenja korisnika u jedan e-mail.
+  - Ne šalje ono što je korisnik već video na sajtu.
+  - Ne šalje korisnicima koji su isključili e-mail obaveštenja u „Moj nalog“.
+- **Lokalno:**
+  - kopiraj `supabase/functions/.env.example` u `supabase/functions/.env`;
+  - e-mailovi stižu u Mailpit: http://127.0.0.1:55424.
+
 ### Pravi (hostovani) projekat
 
 1. Napravi projekat na supabase.com i pokreni migraciju: `npx supabase@3.1.0 link` pa `npx supabase@3.1.0 db push`.
 2. U `config.js` upiši URL projekta i anon ključ.
-3. Podesi SMTP (Auth → Email), da rade potvrda naloga i link za prijavu.
-4. Uvoz cena pokreći redovno, na primer cron na serveru ili GitHub Actions svakih 6 sati:
+3. Podesi SMTP (Auth → Email), da rade potvrda naloga i link za prijavu. Isti SMTP koristi i funkcija za obaveštenja.
+4. Objavi funkciju i tajne:
+   - `npx supabase@3.1.0 functions deploy posalji-obavestenja`
+   - `npx supabase@3.1.0 secrets set --env-file supabase/functions/.env.produkcija`
+     (SMTP_HOST, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER, SMTP_PASS, SMTP_FROM, SITE_URL, CRON_SECRET)
+5. U SQL editoru upiši gde je funkcija i tajni ključ, da bi cron mogao da je pozove:
+   `select vault.create_secret('https://<projekat>.supabase.co/functions/v1', 'vitrina_funkcije_url');`
+   `select vault.create_secret('<isti CRON_SECRET>', 'vitrina_cron_tajna');`
+6. Uvoz cena pokreći redovno, na primer cron na serveru ili GitHub Actions svakih 6 sati:
    `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/uvoz-feedova.mjs --supabase`
    Ključ `service_role` čuvaj samo na serveru. Nikad ne sme da završi u `config.js`.
+
+### Objavljivanje sajta (npr. Superhosting)
+
+Sajt je statičan, pa radi na običnom deljenom hostingu (Apache):
+
+```bash
+VITRINA_SUPABASE_URL=https://<projekat>.supabase.co VITRINA_SUPABASE_ANON_KEY=<anon ključ> \
+FTP_HOST=ftp.<domen> FTP_USER=… FTP_PASS=… FTP_DIR=public_html bash scripts/objavi.sh
+```
+
+Skripta šalje samo fajlove sajta i pravi `config.js` sa javnim ključem. Uz njih pravi i `.htaccess`, koji:
+- uvek preusmerava na HTTPS;
+- podešava keširanje;
+- dodaje bezbednosna zaglavlja.
+
+Sa `--proba` skripta samo pripremi fasciklu, bez slanja.
 
 ### Sajt
 

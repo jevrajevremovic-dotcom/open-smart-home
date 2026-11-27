@@ -226,7 +226,7 @@ main:focus { outline: none; }
 .banner .btn { background: var(--surface); color: var(--ink); }
 
 /* ---------- Listing page ---------- */
-.list-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; padding: 28px 0 48px; align-items: start; }
+.list-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 48px; padding: 28px 0 48px; align-items: start; }
 .filters { background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r); padding: 14px 16px; position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; }
 .filters fieldset { border: 0; padding: 0; margin: 0 0 18px; }
 .filters legend, .filters .lg { font: 700 12px var(--font-d); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding: 0; display: block; }

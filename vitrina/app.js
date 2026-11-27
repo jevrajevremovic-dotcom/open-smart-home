@@ -177,7 +177,6 @@ function početna() {
   ${traka("Sveže", "Novo na Vitrini", "/oglasi", najnoviji)}
 
 
-  ${izlog(istaknuti[0], licitacije[0])}
   ${traka("Kuca sat", "Ističu uskoro", "/oglasi?tip=licitacija&sort=kraj", licitacije.slice(0, 10))}
 
 

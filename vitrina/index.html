@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=52">
+  <link rel="stylesheet" href="styles.css?v=54">
 </head>
 <body>
   <a class="skip" href="#app">Preskoči na sadržaj</a>
@@ -40,11 +40,6 @@
         <button type="submit" class="btn btn-primary btn-sm">Traži</button>
       </form>
       <nav class="nav" aria-label="Glavna navigacija">
-        <a href="/oglasi" data-nav="oglasi">Oglasi</a>
-        <a href="/oglasi?tip=licitacija" data-nav="licitacija">Licitacije</a>
-        <a href="/katalog" data-nav="katalog">Katalog</a>
-        <a href="/dogadjaji" data-nav="dogadjaji" class="nav-ev" aria-label="Događaji"><span class="ev-ico" data-ico="calendar"></span><span class="ev-lbl">Događaji</span></a>
-        <a href="/cene" data-nav="cene">Uporedi cene</a>
         <a href="/trazim" class="icon-link" data-nav="trazim" aria-label="Tražim – obaveštenja"><span data-ico="bell"></span><span class="count" id="alertCount">0</span></a>
         <a href="/zelje" class="icon-link" data-nav="zelje" aria-label="Lista želja"><span data-ico="heart"></span><span class="count" id="wishCount">0</span></a>
         <a href="/admin" class="icon-link mod-only" data-nav="admin" aria-label="Administracija"><span data-ico="shield"></span><span class="count" id="modCount">0</span></a>
@@ -54,6 +49,16 @@
         <a href="/dodaj" class="btn btn-primary" id="addBtn"></a>
       </nav>
     </div>
+    <nav class="subnav" aria-label="Odeljci sajta"><div class="wrap subnav-row">
+      <a href="/oglasi" data-nav="oglasi">Oglasi</a>
+      <a href="/oglasi?tip=licitacija" data-nav="licitacija">Licitacije</a>
+      <a href="/katalog" data-nav="katalog">Katalog</a>
+      <a href="/dogadjaji" data-nav="dogadjaji">Događaji</a>
+      <a href="/cene" data-nav="cene">Uporedi cene</a>
+      <a href="/serije" data-nav="serije">Serije</a>
+      <a href="/gradovi" data-nav="gradovi">Gradovi</a>
+      <a href="/za-prodavnice" data-nav="za-prodavnice">Za prodavnice</a>
+    </div></nav>
   </header>
 
   <div id="banBar" class="ban-bar" role="status" hidden></div>
@@ -87,21 +92,21 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=52"></script>
-  <script src="ruter.js?v=52"></script>
-  <script src="icons.js?v=52"></script>
-  <script src="data.js?v=52"></script>
-  <script src="cene-data.js?v=52"></script>
-  <script src="slike.js?v=52"></script>
-  <script src="api.js?v=52"></script>
-  <script src="zajednica.js?v=52"></script>
-  <script src="nalog.js?v=52"></script>
-  <script src="admin.js?v=52"></script>
-  <script src="dodaci.js?v=52"></script>
-  <script src="katalog-data.js?v=52"></script>
-  <script src="dogadjaji.js?v=52"></script>
-  <script src="trziste.js?v=52"></script>
-  <script src="pwa.js?v=52"></script>
-  <script src="app.js?v=52"></script>
+  <script src="config.js?v=54"></script>
+  <script src="ruter.js?v=54"></script>
+  <script src="icons.js?v=54"></script>
+  <script src="data.js?v=54"></script>
+  <script src="cene-data.js?v=54"></script>
+  <script src="slike.js?v=54"></script>
+  <script src="api.js?v=54"></script>
+  <script src="zajednica.js?v=54"></script>
+  <script src="nalog.js?v=54"></script>
+  <script src="admin.js?v=54"></script>
+  <script src="dodaci.js?v=54"></script>
+  <script src="katalog-data.js?v=54"></script>
+  <script src="dogadjaji.js?v=54"></script>
+  <script src="trziste.js?v=54"></script>
+  <script src="pwa.js?v=54"></script>
+  <script src="app.js?v=54"></script>
 </body>
 </html>

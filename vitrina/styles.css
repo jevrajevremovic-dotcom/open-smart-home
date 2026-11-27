@@ -1065,3 +1065,61 @@ a.ev-date { text-decoration: none; }
 .nova-verzija { bottom: calc(76px + env(safe-area-inset-bottom)); }
 @media (min-width: 761px) { .pwa-ponuda.nova-verzija { left: auto; right: 20px; bottom: 20px; max-width: 380px; } }
 input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--danger) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent); }
+
+/* ---------- drugi red zaglavlja: odeljci sajta (računar i tablet) ---------- */
+.subnav { border-top: 1px solid var(--line); }
+.subnav-row { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding-top: 4px; padding-bottom: 4px; }
+.subnav-row::-webkit-scrollbar { display: none; }
+.subnav a { flex: none; padding: 7px 12px; border-radius: 8px; font-weight: 600; font-size: 14.5px; color: var(--muted); white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
+.subnav a:hover { color: var(--ink); background: var(--surface-2); }
+.subnav a.active { color: var(--primary); background: var(--primary-soft); }
+.search { max-width: 640px; }
+@media (max-width: 760px) { .subnav { display: none; } }
+
+/* ---------- srednje širine: Fold2 otvoren, mali tableti, uski laptop prozori ---------- */
+@media (min-width: 761px) and (max-width: 1100px) {
+  body { font-size: 15.5px; }
+  .btn { min-height: 42px; padding: 0 16px; font-size: 15px; }
+  .chip { min-height: 38px; font-size: 14px; padding: 0 12px 0 8px; }
+  .chip .dot { width: 22px; height: 22px; }
+  .top-row { min-height: 60px; }
+  .logo { font-size: 21px; }
+  .hero { padding: 24px 0 8px; gap: 20px; }
+  .hero h1 { font-size: 42px; }
+  .hero .lead { font-size: 16px; margin: 12px 0 18px; }
+  .hero-cta { margin-bottom: 18px; }
+  .trust { margin-top: 18px; }
+  .trust b { font-size: 24px; }
+  .section { padding: 26px 0; }
+  .rail-sec { padding: 18px 0; }
+  .section-head { margin-bottom: 14px; }
+  .section-head h2 { font-size: 25px; }
+  .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .cat { min-height: 92px; padding: 12px; }
+  .cat .ico { width: 28px; height: 28px; }
+  .cat b { font-size: 15px; }
+  .cat small { font-size: 12.5px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .rail { grid-auto-columns: minmax(180px, 200px); gap: 14px; }
+  .card .info { padding: 10px 12px 12px; gap: 4px; }
+  .card h3 { font-size: 15px; }
+  .card .meta { font-size: 13px; }
+  .price { font-size: 17px; }
+  .badge { font-size: 10px; padding: 3px 6px; }
+  .heart { width: 38px; height: 38px; }
+  .list-top h1, .cene-head h1, .form h1 { font-size: 30px; }
+  .detail { gap: 22px; }
+  .detail h1 { font-size: 30px; }
+  .big-price { font-size: 32px; }
+  .panel { padding: 16px; margin-top: 12px; }
+  .step { padding: 16px; }
+  .banner { padding: 24px; margin: 16px 0 36px; }
+  .banner h2 { font-size: 26px; }
+  .event-head h1 { font-size: 30px; }
+  .profile-head { padding: 24px 0 8px; gap: 18px; }
+  .profile-head h1 { font-size: 34px; }
+  .avatar.xl { width: 72px; height: 72px; font-size: 30px; }
+  .feed { padding: 16px; }
+}
+/* do 900px hero je u jednoj koloni: licitacije su već u traci „Ističu uskoro“, a kategorije odmah ispod */
+@media (min-width: 761px) and (max-width: 900px) { .hero .feed, .hero .chips { display: none; } }

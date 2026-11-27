@@ -691,7 +691,7 @@ function osveziZaglavlje(aktivna) {
   osveziBrojPoruka();
   osveziDonjiMeni();
   const nl = $("#nalogLink");
-  if (SERVER?.korisnik) { nl.href = "/prijava"; nl.setAttribute("aria-label", `Moj nalog (@${SERVER.ime})`); nl.innerHTML = `<span class="mini-avatar">${esc(SERVER.ime[0].toUpperCase())}</span>`; }
+  if (SERVER?.korisnik) { nl.href = "/prijava"; nl.setAttribute("aria-label", `Moj nalog (@${SERVER.ime})`); nl.innerHTML = `<span class="mini-avatar">${esc((SERVER.ime || "?")[0].toUpperCase())}</span>`; }
   else if (SERVER) { nl.href = "/prijava?posle=" + encodeURIComponent(trenutna()); nl.setAttribute("aria-label", "Prijava"); nl.innerHTML = `<span class="nav-txt">Prijava</span>`; }
   else { nl.href = "/kolekcija"; nl.setAttribute("aria-label", "Moja kolekcija"); nl.innerHTML = ikona("user"); }
   document.body.classList.toggle("mod-on", !!SERVER?.moderator);

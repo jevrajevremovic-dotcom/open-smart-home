@@ -32,6 +32,7 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
     case "bez_ponuda": return { naslov: "Licitacija bez ponuda", tekst: `Licitacija za „${p.naslov}” se završila bez ponuda. Možeš da je pokreneš ponovo jednim klikom.`, link: oglas, dugme: "Pokreni ponovo" };
     case "istice": return { naslov: "Licitacija uskoro ističe", tekst: `„${p.naslov}” ističe za manje od sat vremena.${p.iznos ? ` Trenutna ponuda: ${rsd(p.iznos)}.` : ""}`, link: oglas, dugme: "Pogledaj" };
     case "pracenje": return { naslov: `Novo od @${p.prodavac}`, tekst: `Prodavac kog pratiš je objavio „${p.naslov}” za ${rsd(p.iznos)}.`, link: oglas, dugme: "Pogledaj oglas" };
+    case "proba": return { naslov: "Obaveštenja rade", tekst: "Ovo je probno obaveštenje sa Geek Srbije. Ovako ćeš saznati za nove poruke, ponude i licitacije.", link: `${SITE}/obavestenja`, dugme: "Otvori obaveštenja" };
     case "dogadjaj": return { naslov: `@${p.prodavac} dolazi da prodaje`, tekst: `Prodavac kog pratiš biće na događaju „${p.naslov}” (${p.grad}).${p.napomena ? ` Donosi: ${p.napomena}.` : ""}`, link: `${SITE}/dogadjaj/${p.dogadjaj}`, dugme: "Pogledaj događaj" };
     case "podsetnik": return { naslov: "Sutra je događaj na koji ideš", tekst: `„${p.naslov}” počinje sutra u ${p.vreme}: ${p.mesto}, ${p.grad}.`, link: `${SITE}/dogadjaj/${p.dogadjaj}`, dugme: "Detalji" };
     case "pojeftinilo": return { naslov: "Pojeftinio je oglas koji pratiš", tekst: `„${p.naslov}” sada košta ${rsd(p.iznos)} (bilo je ${rsd(p.staro)}).`, link: oglas, dugme: "Pogledaj oglas" };

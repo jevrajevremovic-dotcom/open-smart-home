@@ -96,7 +96,7 @@ async function osveziPushPanel() {
   if (!el) return;
   const st = await pushStanje();
   const tekst = {
-    ukljuceno: ["Obaveštenja na ovom uređaju su uključena", "Poruke, ponude, nadmašene licitacije i podsetnici stižu odmah, i kad je aplikacija zatvorena.", `<button class="btn" data-push="iskljuci">Isključi</button>`],
+    ukljuceno: ["Obaveštenja na ovom uređaju su uključena", "Poruke, ponude, nadmašene licitacije i podsetnici stižu odmah, i kad je aplikacija zatvorena.", `<button class="btn" data-push="proba">Pošalji probno</button><button class="btn btn-ghost" data-push="iskljuci">Isključi</button>`],
     iskljuceno: ["Obaveštenja na telefonu", "Saznaj odmah kad ti neko piše, ponudi više ili kad licitacija ističe.", `<button class="btn btn-primary" data-push="ukljuci">${ikona("bell")}Uključi</button>`],
     blokirano: ["Obaveštenja su blokirana", "Dozvoli ih u podešavanjima pregledača za geeksrbija.in.rs (ikonica katanca pored adrese), pa osveži stranu.", ""],
     nepodrzano: ["", "", ""],
@@ -109,6 +109,7 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   b.disabled = true;
   try {
+    if (b.dataset.push === "proba") { await SERVER.rpc("probno_obavestenje"); toast("Poslato. Obaveštenje stiže za nekoliko sekundi do minut.", "bell"); b.disabled = false; return; }
     if (b.dataset.push === "ukljuci") { await ukljuciPush(); toast("Obaveštenja su uključena na ovom uređaju", "bell"); }
     else { await iskljuciPush(); toast("Obaveštenja su isključena na ovom uređaju", "bell"); }
   } catch (err) { toast(porukaGreske(err), "close"); }

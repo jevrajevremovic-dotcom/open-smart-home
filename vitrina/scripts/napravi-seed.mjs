@@ -55,7 +55,7 @@ L(`update public.profiles set role = 'moderator' where id = ${uid("ana_kocke")};
 
 for (const [ime, p] of Object.entries(ctx.PRODAVCI)) {
   const pr = ctx.PROFILI[ime] || {};
-  L(`update public.profiles set verified = ${q(p.proveren)}, bio = ${q(pr.opis ?? null)}, imported_sales = ${q(p.prodato || 0)}${pr.clanOd ? `, created_at = ${q(pr.clanOd + "-01")}::timestamptz` : ""} where id = ${uid(ime)};`);
+  L(`update public.profiles set verified = ${q(p.proveren)}, bio = ${q(pr.opis ?? null)}, imported_sales = ${q(p.prodato || 0)}, bundle_min = ${q(p.paketPopust?.od ?? null)}, bundle_pct = ${q(p.paketPopust?.pct ?? null)}${pr.clanOd ? `, created_at = ${q(pr.clanOd + "-01")}::timestamptz` : ""} where id = ${uid(ime)};`);
 }
 
 /* ---------- oglasi i ponude ---------- */
@@ -63,8 +63,8 @@ for (const o of ctx.OGLASI_DEMO) {
   const p = ctx.PRODAVCI[o.prodavac];
   const lic = o.licitacija;
   const kraj = lic ? `now() + interval '${Math.round((lic.kraj - ctx.SAD) / 1000)} seconds'` : "null";
-  L(`insert into public.listings (id, seller_id, title, category, condition, price, old_price, city, description, trade, bundle, featured, gtin, is_auction, ends_at, created_at, items, shipping)
-overriding system value values (${o.id}, ${uid(o.prodavac)}, ${q(o.naslov)}, ${q(o.kat)}, ${q(o.stanje)}, ${lic ? lic.start : o.cena}, ${q(o.staraCena ?? null)}, ${q(o.grad || p.grad)}, ${q(o.opis || "")}, ${!!o.razmena}, ${!!o.paket}, ${!!o.istaknuto}, ${q(o.gtin ?? null)}, ${!!lic}, ${kraj}, now() - interval '${o.dana ?? 0} days', ${q(JSON.stringify(o.stavke || []))}::jsonb, ${arr(o.dostava || [])});`);
+  L(`insert into public.listings (id, seller_id, title, category, condition, price, old_price, city, description, trade, bundle, featured, gtin, is_auction, ends_at, created_at, items, shipping, grade)
+overriding system value values (${o.id}, ${uid(o.prodavac)}, ${q(o.naslov)}, ${q(o.kat)}, ${q(o.stanje)}, ${lic ? lic.start : o.cena}, ${q(o.staraCena ?? null)}, ${q(o.grad || p.grad)}, ${q(o.opis || "")}, ${!!o.razmena}, ${!!o.paket}, ${!!o.istaknuto}, ${q(o.gtin ?? null)}, ${!!lic}, ${kraj}, now() - interval '${o.dana ?? 0} days', ${q(JSON.stringify(o.stavke || []))}::jsonb, ${arr(o.dostava || [])}, ${q(o.ocenaStanja ?? null)});`);
   lic?.ponude.forEach((b, i) => L(`insert into public.bids (listing_id, bidder_id, amount, created_at) values (${o.id}, ${uid(b.ko)}, ${b.iznos}, now() - interval '${(lic.ponude.length - i) * 3} hours');`));
 }
 L(`select setval(pg_get_serial_sequence('public.listings', 'id'), (select max(id) from public.listings));`);

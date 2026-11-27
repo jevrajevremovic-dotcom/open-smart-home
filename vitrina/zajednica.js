@@ -38,15 +38,18 @@ RUTE.prodavac = ([ime]) => {
       <div>
         <span class="eyebrow">Profil kolekcionara</span>
         <h1>@${esc(ime)}</h1>
-        <p class="muted">${[p.proveren ? `<span class="verified">${ikona("verified", "sm")} Proveren prodavac</span>` : "", p.grad && `${ikona("pin", "sm")} ${esc(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
+        <p class="muted">${[proverenBedz(p, "Proveren prodavac"), p.grad && `${ikona("pin", "sm")} ${gradLink(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
+        ${p.paketPopust ? `<p class="deal" style="margin-top:8px">${ikona("tag", "sm")}<b>${p.paketPopust.od}+ stvari = −${p.paketPopust.pct}%</b> <span class="muted small">Dodaj oglase u paket i pošalji jednu ponudu.</span></p>` : ""}
         ${p.opis ? `<p style="margin-top:8px;max-width:620px">${esc(p.opis)}</p>` : ""}
-        ${PRODAVCI[ime] ? `<div style="margin-top:10px">${dugmePrati(ime)}</div>` : ""}
-        ${SERVER && ime !== ja() && PRODAVCI[ime] ? `<div style="margin-top:6px">${dugmePrijavi({ reported_user_id: PRODAVCI[ime].id }, "Prijavi korisnika")}</div>` : ""}
+        ${PRODAVCI[ime] && !blokiran(ime) ? `<div style="margin-top:10px">${dugmePrati(ime)}</div>` : ""}
+        ${ime !== ja() && PRODAVCI[ime] ? `<div class="report-row" style="margin-top:6px">${dugmeBlokiraj(ime, "report-btn")}${dugmePrijavi({ reported_user_id: PRODAVCI[ime].id }, "Prijavi korisnika")}</div>` : ""}
       </div>
       <div class="profile-stats">
         <div><b class="num">${ocena ? ocena.toFixed(1) : "–"}</b><span>${p.recenzije.length ? `${p.recenzije.length} recenzij${p.recenzije.length === 1 ? "a" : "e"}` : "ocena"}</span></div>
         <div><b class="num">${p.prodato || 0}</b><span>prodatih</span></div>
+        <div><b class="num">${p.kupljeno || 0}</b><span>kupljenih</span></div>
         <div><b class="num">${oglasi.length}</b><span>aktivnih oglasa</span></div>
+        <div><b class="num">${(p.pratilaca ?? 0) + (!SERVER && pratim().includes(ime) ? 1 : 0)}</b><span>pratilaca</span></div>
       </div>
     </section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">Na prodaju</span><h2>Oglasi</h2></div></div>

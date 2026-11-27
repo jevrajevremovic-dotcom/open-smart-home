@@ -30,6 +30,10 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
     case "bez_ponuda": return { naslov: "Licitacija bez ponuda", tekst: `Licitacija za „${p.naslov}” se završila bez ponuda. Možeš da je pokreneš ponovo jednim klikom.`, link: oglas, dugme: "Pokreni ponovo" };
     case "istice": return { naslov: "Licitacija uskoro ističe", tekst: `„${p.naslov}” ističe za manje od sat vremena.${p.iznos ? ` Trenutna ponuda: ${rsd(p.iznos)}.` : ""}`, link: oglas, dugme: "Pogledaj" };
     case "pracenje": return { naslov: `Novo od @${p.prodavac}`, tekst: `Prodavac kog pratiš je objavio „${p.naslov}” za ${rsd(p.iznos)}.`, link: oglas, dugme: "Pogledaj oglas" };
+    case "pojeftinilo": return { naslov: "Pojeftinio je oglas koji pratiš", tekst: `„${p.naslov}” sada košta ${rsd(p.iznos)} (bilo je ${rsd(p.staro)}).`, link: oglas, dugme: "Pogledaj oglas" };
+    case "ponuda": return p.odluka === "prihvati"
+      ? { naslov: "Ponuda je prihvaćena", tekst: `@${p.od} je prihvatio tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Dogovorite plaćanje i slanje.`, link: razgovor, dugme: "Piši prodavcu" }
+      : { naslov: "Ponuda je odbijena", tekst: `@${p.od} nije prihvatio ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Možeš da pošalješ novu.`, link: oglas, dugme: "Pogledaj oglas" };
     case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
     default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Vitrinu" };
   }

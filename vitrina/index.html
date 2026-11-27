@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=30">
+  <link rel="stylesheet" href="styles.css?v=34">
 </head>
 <body>
   <a class="skip" href="#app">Preskoči na sadržaj</a>
@@ -41,6 +41,7 @@
       <nav class="nav" aria-label="Glavna navigacija">
         <a href="/oglasi" data-nav="oglasi">Oglasi</a>
         <a href="/oglasi?tip=licitacija" data-nav="licitacija">Licitacije</a>
+        <a href="/katalog" data-nav="katalog">Katalog</a>
         <a href="/cene" data-nav="cene">Uporedi cene</a>
         <a href="/trazim" class="icon-link" data-nav="trazim" aria-label="Tražim – obaveštenja"><span data-ico="bell"></span><span class="count" id="alertCount">0</span></a>
         <a href="/zelje" class="icon-link" data-nav="zelje" aria-label="Lista želja"><span data-ico="heart"></span><span class="count" id="wishCount">0</span></a>
@@ -68,6 +69,10 @@
         <a href="/kolekcija">Moja kolekcija</a>
         <a href="/dogadjaji">Događaji</a>
         <a href="/serije">Serije</a>
+        <a href="/katalog">Katalog</a>
+        <a href="/gradovi">Gradovi</a>
+        <a href="/vodic-stanja">Vodič za stanje</a>
+        <a href="/proveren-prodavac">Proveren prodavac</a>
         <a href="/za-prodavnice">Za prodavnice</a>
         <a href="/dodaj">Prodaj nešto</a>
       </nav>
@@ -79,17 +84,19 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=30"></script>
-  <script src="ruter.js?v=30"></script>
-  <script src="icons.js?v=30"></script>
-  <script src="data.js?v=30"></script>
-  <script src="cene-data.js?v=30"></script>
-  <script src="slike.js?v=30"></script>
-  <script src="api.js?v=30"></script>
-  <script src="zajednica.js?v=30"></script>
-  <script src="nalog.js?v=30"></script>
-  <script src="admin.js?v=30"></script>
-  <script src="dodaci.js?v=30"></script>
-  <script src="app.js?v=33"></script>
+  <script src="config.js?v=34"></script>
+  <script src="ruter.js?v=34"></script>
+  <script src="icons.js?v=34"></script>
+  <script src="data.js?v=34"></script>
+  <script src="cene-data.js?v=34"></script>
+  <script src="slike.js?v=34"></script>
+  <script src="api.js?v=34"></script>
+  <script src="zajednica.js?v=34"></script>
+  <script src="nalog.js?v=34"></script>
+  <script src="admin.js?v=34"></script>
+  <script src="dodaci.js?v=34"></script>
+  <script src="katalog-data.js?v=34"></script>
+  <script src="trziste.js?v=34"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>

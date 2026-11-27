@@ -8,7 +8,7 @@ const ZAVRSENI = {}; // prodati i završeni oglasi (nisu u listama, ali se otvar
 const ja = () => SERVER?.ime || "ti"; // korisničko ime trenutnog korisnika („ti“ u demo režimu)
 
 // Ključevi iz store.get/set koji u serverskom režimu žive u bazi
-const SERVER_KLJUCEVI = new Set(["zelje", "kolekcija", "potrage", "idem", "pratim", "serije"]);
+const SERVER_KLJUCEVI = new Set(["zelje", "kolekcija", "potrage", "idem", "pratim", "serije", "blokirani", "katalog"]);
 
 const DAN_MS = 864e5;
 const isprazni = (o) => { if (Array.isArray(o)) o.length = 0; else Object.keys(o).forEach((k) => delete o[k]); };
@@ -51,6 +51,8 @@ class Server {
     this.profili = {};    // ime → { recenzije, polica } kada se učita
     this.neprocitano = 0;
     this.rerenderNaBlur = false;
+    this.cuvanja = {};        // oglas → koliko ljudi ga je sačuvalo
+    this.katalogBrojevi = {}; // predmet iz kataloga → { imam, zelim }
   }
   get ime() { return this.korisnik?.ime; }
   url(put) { return this.sb.storage.from("oglasi").getPublicUrl(put).data.publicUrl; }
@@ -59,9 +61,9 @@ class Server {
     const { data } = await this.sb.auth.getSession();
     const u = data.session?.user;
     if (!u) { this.korisnik = null; return; }
-    const { data: p } = await this.sb.from("profiles").select("username, city, bio, verified").eq("id", u.id).single();
+    const { data: p } = await this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct").eq("id", u.id).single();
     const { data: st } = await this.sb.rpc("moj_status");
-    this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified,
+    this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
       emailObavestenja: st?.[0]?.email_notifications !== false,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };
   }
@@ -79,6 +81,7 @@ class Server {
       slike: (l.photos || []).map((p) => this.url(p)), status: l.status,
       pobednik: l.winner?.username, konacnaCena: l.final_price ?? undefined,
       stavke: l.items || [], dostava: l.shipping || [],
+      katalog: l.catalog_id ?? undefined, ocenaStanja: l.grade ?? undefined, ponude: l.accepts_offers !== false,
     };
     if (l.is_auction) {
       o.licitacija = {
@@ -88,11 +91,17 @@ class Server {
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
-    const { data, error } = await this.sb.from("listings").select(Server.SELECT_OGLAS).eq("status", "active").order("created_at", { ascending: false }).limit(500);
+    const [{ data, error }, { data: cuv }, { data: kb }] = await Promise.all([
+      this.sb.from("listings").select(Server.SELECT_OGLAS).eq("status", "active").order("created_at", { ascending: false }).limit(500),
+      this.sb.rpc("broj_cuvanja"),
+      this.sb.rpc("katalog_brojevi"),
+    ]);
     if (error) throw error;
+    this.cuvanja = Object.fromEntries((cuv || []).map((x) => [x.listing_id, x.n]));
+    this.katalogBrojevi = Object.fromEntries((kb || []).map((x) => [x.catalog_id, { imam: x.imam, zelim: x.zelim }]));
     isprazni(OGLASI_DEMO);
     OGLASI_DEMO.push(...data.map((l) => this.mapirajOglas(l)));
     // Prodato ranije: osnova za istoriju prodaja
@@ -114,13 +123,17 @@ class Server {
 
   async ucitajProdavce() {
     const [{ data: profili }, { data: stat }] = await Promise.all([
-      this.sb.from("profiles").select("id,username,city,verified,bio,created_at"),
-      this.sb.from("seller_stats").select("id,rating,review_count,sold_count"),
+      this.sb.from("profiles").select("id,username,city,verified,bio,created_at,bundle_min,bundle_pct"),
+      this.sb.from("seller_stats").select("id,rating,review_count,sold_count,bought_count"),
     ]);
     const s = Object.fromEntries((stat || []).map((x) => [x.id, x]));
     isprazni(PRODAVCI);
     for (const p of profili || []) {
-      PRODAVCI[p.username] = { id: p.id, ime: p.username, grad: p.city, proveren: p.verified, ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0 };
+      const pr = { id: p.id, ime: p.username, grad: p.city, ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
+        paketPopust: p.bundle_min && p.bundle_pct ? { od: p.bundle_min, pct: p.bundle_pct } : null };
+      // Proveren: ručno (administracija) ili automatski, posle dovoljno dobro ocenjenih prodaja
+      pr.proveren = p.verified || automatskiProveren(pr);
+      PRODAVCI[p.username] = pr;
       PROFILI[p.username] = { ...(PROFILI[p.username] || {}), clanOd: p.created_at.slice(0, 7), opis: p.bio, ucitan: !!this.profili[p.username] };
       if (!this.profili[p.username]) { PROFILI[p.username].recenzije = []; PROFILI[p.username].polica = []; }
     }
@@ -134,9 +147,10 @@ class Server {
     Promise.all([
       this.sb.from("reviews").select("rating,body,created_at,reviewer:profiles!reviews_reviewer_id_fkey(username)").eq("seller_id", id).order("created_at", { ascending: false }),
       this.sb.rpc("javna_polica", { p_user: id }),
-    ]).then(([{ data: r }, { data: pol }]) => {
+      this.sb.rpc("broj_pratilaca", { p_seller: id }),
+    ]).then(([{ data: r }, { data: pol }, { data: prat }]) => {
       this.profili[ime] = true;
-      PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true,
+      PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true, pratilaca: prat || 0,
         recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
         polica: (pol || []).map((x) => ({ naziv: x.name, kat: x.category, stanje: x.condition })) };
       if (trenutna().startsWith("/prodavac/")) prerender();
@@ -179,22 +193,26 @@ class Server {
   }
 
   async osveziKorisnika() {
-    if (!this.korisnik) { this.stanje = { zelje: [], kolekcija: [], potrage: [], idem: [], pratim: [], serije: {} }; this.neprocitano = 0; return; }
-    const [{ data: fav }, { data: kol }, { data: pot }, { data: idem }, { data: prat }, { data: ser }] = await Promise.all([
+    if (!this.korisnik) { this.stanje = { zelje: [], kolekcija: [], potrage: [], idem: [], pratim: [], serije: {}, blokirani: [], katalog: {} }; this.neprocitano = 0; return; }
+    const [{ data: fav }, { data: kol }, { data: pot }, { data: idem }, { data: prat }, { data: ser }, { data: blk }, { data: kat_ }] = await Promise.all([
       this.sb.from("favorites").select("listing_id"),
       this.sb.from("collection_items").select("*").order("created_at"),
       this.sb.from("saved_searches").select("*").order("created_at", { ascending: false }),
       this.sb.from("event_attendees").select("event_id"),
-      this.sb.from("follows").select("seller_id"),
+      this.sb.from("follows").select("seller:profiles!follows_seller_id_fkey(username)"),
       this.sb.from("series_progress").select("series_id,have"),
+      this.sb.from("blocks").select("blocked:profiles!blocks_blocked_id_fkey(username)"),
+      this.sb.from("catalog_marks").select("catalog_id,kind"),
     ]);
     this.stanje = {
       zelje: (fav || []).map((f) => f.listing_id),
       kolekcija: (kol || []).map((k) => ({ id: k.id, naziv: k.name, kat: k.category, stanje: k.condition, nabavna: k.purchase_price, javno: k.public })),
       potrage: (pot || []).map((t) => ({ id: t.id, pojam: t.term, kat: t.category || "", maxCena: t.max_price, prodavnice: t.include_shops, javno: t.public, vidjeno: t.seen || [] })),
       idem: (idem || []).map((x) => x.event_id),
-      pratim: (prat || []).map((x) => Object.values(PRODAVCI).find((p) => p.id === x.seller_id)?.ime).filter(Boolean),
+      pratim: (prat || []).map((x) => x.seller?.username).filter(Boolean),
       serije: Object.fromEntries((ser || []).map((x) => [x.series_id, x.have])),
+      blokirani: (blk || []).map((x) => x.blocked?.username).filter(Boolean),
+      katalog: { imam: (kat_ || []).filter((x) => x.kind === "imam").map((x) => x.catalog_id), zelim: (kat_ || []).filter((x) => x.kind === "zelim").map((x) => x.catalog_id) },
     };
     // „ide“ iz baze već uključuje mene; aplikacija dodaje +1 kad je „Idem“ uključeno
     DOGADJAJI.forEach((d) => { if (this.stanje.idem.includes(d.id)) d.ide -= 1; });
@@ -217,6 +235,14 @@ class Server {
     const sb = this.sb, uid = this.korisnik.id;
     const id = (x) => (typeof x === "object" ? x.id : x);
     const ok = (r) => { if (r.error) throw r.error; };
+    if (key === "katalog") {
+      for (const vrsta of ["imam", "zelim"]) {
+        const pre = new Set(staro[vrsta] || []), posle = new Set(novo[vrsta] || []);
+        for (const x of posle) if (!pre.has(x)) ok(await sb.from("catalog_marks").insert({ user_id: uid, catalog_id: x, kind: vrsta }));
+        for (const x of pre) if (!posle.has(x)) ok(await sb.from("catalog_marks").delete().eq("catalog_id", x).eq("kind", vrsta));
+      }
+      return;
+    }
     if (key === "serije") {
       for (const [sid, have] of Object.entries(novo)) {
         if (JSON.stringify(staro[sid] || []) !== JSON.stringify(have)) ok(await sb.from("series_progress").upsert({ user_id: uid, series_id: sid, have, updated_at: new Date().toISOString() }));
@@ -225,7 +251,10 @@ class Server {
     }
     const stariId = new Set(staro.map(id)), noviId = new Set(novo.map(id));
     const dodato = novo.filter((x) => !stariId.has(id(x))), uklonjeno = staro.filter((x) => !noviId.has(id(x)));
-    if (key === "pratim") {
+    if (key === "blokirani") {
+      for (const x of dodato) ok(await sb.from("blocks").insert({ blocker_id: uid, blocked_id: PRODAVCI[x].id }));
+      for (const x of uklonjeno) ok(await sb.from("blocks").delete().eq("blocked_id", PRODAVCI[x].id));
+    } else if (key === "pratim") {
       for (const x of dodato) ok(await sb.from("follows").insert({ follower_id: uid, seller_id: PRODAVCI[x].id }));
       for (const x of uklonjeno) ok(await sb.from("follows").delete().eq("seller_id", PRODAVCI[x].id));
     } else if (key === "zelje") {
@@ -260,6 +289,7 @@ class Server {
       seller_id: this.korisnik.id, title: o.naslov, category: o.kat, condition: o.stanje, price: o.licitacija ? o.licitacija.start : o.cena,
       city: o.grad, description: o.opis, trade: o.razmena, bundle: o.paket, is_auction: !!o.licitacija,
       items: o.stavke || [], shipping: o.dostava || [],
+      catalog_id: o.katalog || null, grade: o.ocenaStanja || null, accepts_offers: o.ponude !== false,
       ends_at: o.licitacija ? new Date(o.licitacija.kraj).toISOString() : null,
     };
     const { data, error } = await this.sb.from("listings").insert(red).select("id").single();
@@ -299,7 +329,7 @@ class Server {
   }
   async razgovori() {
     const { data, error } = await this.sb.from("conversations")
-      .select("id,listing_id,buyer_id,seller_id,created_at,listing:listings(id,title,category,photos),buyer:profiles!conversations_buyer_id_fkey(username),seller:profiles!conversations_seller_id_fkey(username),messages(id,body,kind,sender_id,read_at,created_at)")
+      .select("id,listing_id,buyer_id,seller_id,created_at,listing:listings(id,title,category,photos),buyer:profiles!conversations_buyer_id_fkey(username),seller:profiles!conversations_seller_id_fkey(username),messages(id,body,kind,payload,sender_id,read_at,created_at)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data.map((c) => {
@@ -389,7 +419,8 @@ class Server {
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, async (p) => {
         const t = { nadmasen: "Neko je ponudio više od tebe", pobeda: "Pobedio si na licitaciji", prodato: "Tvoja licitacija je završena", bez_ponuda: "Licitacija je završena bez ponuda",
-          istice: "Licitacija koju pratiš uskoro ističe", trazim: "Pojavilo se nešto što tražiš", nova_ponuda: "Nova ponuda na tvom oglasu", pracenje: "Novi oglas prodavca kog pratiš" }[p.new.kind];
+          istice: "Licitacija koju pratiš uskoro ističe", trazim: "Pojavilo se nešto što tražiš", nova_ponuda: "Nova ponuda na tvom oglasu", pracenje: "Novi oglas prodavca kog pratiš",
+          pojeftinilo: "Pojeftinio je oglas koji pratiš", ponuda: { prihvati: "Ponuda je prihvaćena", odbij: "Ponuda je odbijena" }[p.new.payload?.odluka] || "Odgovor na ponudu" }[p.new.kind];
         if (t) toast(`${t}: ${p.new.payload?.naslov || ""}`, "bell");
         await this.brojNeprocitanih();
         if (trenutna().startsWith("/obavestenja")) prerender();

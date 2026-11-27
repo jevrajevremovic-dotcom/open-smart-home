@@ -35,9 +35,9 @@ RUTE.prijava = (_, params) => {
     <span class="eyebrow">${ikona("user", "sm")} ${registracija ? "Novi nalog" : "Dobrodošao nazad"}</span>
     <h1>${registracija ? "Napravi nalog" : "Prijavi se"}</h1>
     <p class="muted">${registracija ? "Nalog ti treba za licitiranje, poruke, listu želja i objavljivanje oglasa." : "Nemaš nalog?"} <a class="link" href="/prijava?${registracija ? "" : "r=1&"}posle=${encodeURIComponent(posle)}">${registracija ? "Već imam nalog" : "Napravi ga za minut"}</a></p>
-    <form class="form-card" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}">
-      ${registracija ? `<label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" autocomplete="username" placeholder="zagor_fan">
-        <span class="help">3–24 znaka: mala slova, brojevi i donja crta.</span></label>
+    <form class="form-card" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}" novalidate>
+      ${registracija ? `<label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="zagor_fan">
+        <span class="help">3–24 znaka: mala slova, brojevi i donja crta. Velika slova i razmake pretvaramo sami.</span></label>
         <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>` : ""}
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
       <label class="field"><span>Lozinka</span><input name="password" type="password" required minlength="6" autocomplete="${registracija ? "new-password" : "current-password"}"></label>
@@ -52,6 +52,12 @@ document.addEventListener("submit", async (e) => {
   if (f.id === "authForm") {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("authMsg");
+    // Sopstvena provera umesto oblačića pregledača (njih na računaru zna da prekrije ponuda za lozinke)
+    const greska = (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); };
+    f.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
+    if (f.dataset.r === "1" && !/^[a-z0-9_]{3,24}$/.test(d.username || "")) return greska("username", "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta.");
+    if (!f.email.checkValidity()) return greska("email", "Upiši ispravnu e-mail adresu.");
+    if ((d.password || "").length < 6) return greska("password", "Lozinka mora imati bar 6 znakova.");
     const dugme = f.querySelector("[type=submit]"); dugme.disabled = true; msg.textContent = "";
     try {
       if (f.dataset.r === "1") {
@@ -198,4 +204,12 @@ document.addEventListener("click", async (e) => {
   const [id, dana] = b.dataset.ponovo.split(":");
   try { await SERVER.ponovoLicitacija(id, +dana); toast(`Licitacija ponovo traje ${dana} dana`, "gavel"); ruta(); }
   catch (err) { toast(porukaGreske(err), "close"); }
+});
+
+// Korisničko ime: velika slova u mala, razmak i crtica u donju crtu, ostalo se izbacuje (i kvačice: š → s)
+document.addEventListener("input", (e) => {
+  if (e.target.name !== "username" || !e.target.closest("#authForm, #profilForm")) return;
+  const el = e.target, pre = el.value;
+  const posle = bezKvacica(pre).replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "").slice(0, 24);
+  if (posle !== pre) { const kraj = Math.max(0, el.selectionStart - (pre.length - posle.length)); el.value = posle; el.setSelectionRange(kraj, kraj); }
 });

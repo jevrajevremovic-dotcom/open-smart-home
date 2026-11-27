@@ -1046,3 +1046,12 @@ a.ev-date { text-decoration: none; }
 .pwa-x { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; }
 .push-panel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .push-panel .si { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.uloge { display: grid; gap: 8px; margin-top: 12px; }
+.uloga { position: relative; display: block; cursor: pointer; }
+.uloga input { position: absolute; opacity: 0; }
+.uloga > span { display: grid; grid-template-columns: 24px 1fr; gap: 2px 10px; padding: 12px; border: 2px solid var(--line); border-radius: 12px; }
+.uloga > span .ico { grid-row: span 2; margin-top: 2px; color: var(--primary); }
+.uloga small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.uloga input:checked + span { border-color: var(--primary); background: var(--primary-soft); }
+.uloga input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: 2px; }
+.dolazak-st { margin: -2px 0 0; }

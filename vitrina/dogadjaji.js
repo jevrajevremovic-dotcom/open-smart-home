@@ -82,7 +82,7 @@ function dogadjajKartica(t) {
       <p class="small muted">${ikona("pin", "sm")} ${esc(t.mesto)}${t.mesto ? ", " : ""}${esc(t.grad)} · ${p.toLocaleDateString("sr-Latn-RS", { weekday: "long" })} ${vremeDogadjaja(t.pocetak)}–${vremeDogadjaja(t.kraj)}</p>
       ${t.opis ? `<p class="ev-opis">${esc(t.opis)}</p>` : ""}
       <div class="row ev-actions">
-        <button type="button" class="btn ${on ? "btn-primary" : ""}" data-idem="${t.kljuc}" aria-pressed="${on}">${ikona(on ? "check" : "plus")}${on ? "Idem" : "Idem i ja"}</button>
+        ${dugmeDolazim(t)}
         <a class="btn btn-ghost ev-detalji" href="/dogadjaj/${t.kljuc}">Detalji</a>
         <span class="muted small">${ideTekst(brojIde(t))}${pr.length ? ` · ${pr.length} ${pr.length === 1 ? "prodavac" : "prodavaca"}` : ""}</span>
       </div>
@@ -144,11 +144,11 @@ RUTE.dogadjaj = ([kljuc]) => {
       <div class="event-side panel">
         <b class="num big-n">${brojIde(t)}</b><span class="muted small">${ideTekst(brojIde(t)).replace(/^\d+ /, "")}</span>
         ${istice ? `<p class="muted small">Događaj je završen.</p>` : `
-        <button type="button" class="btn btn-block ${on ? "btn-primary" : ""}" data-idem="${t.kljuc}" aria-pressed="${on}">${ikona(on ? "check" : "plus")}${on ? "Idem" : "Idem i ja"}</button>
-        <button type="button" class="btn btn-block ${moj ? "btn-primary" : ""}" data-prodajem-na="${t.kljuc}" aria-pressed="${!!moj}">${ikona(moj ? "check" : "tag")}${moj ? "Prodaješ ovde" : "Biću tamo kao prodavac"}</button>
+        ${dugmeDolazim(t, "btn-block")}
+        <p class="small muted dolazak-st">${dolazakTekst(t)}</p>
         <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost" data-ics="${t.kljuc}" style="flex:1">${ikona("calendar")}Kalendar</button>
           <button type="button" class="btn btn-ghost" data-podeli="${t.kljuc}" style="flex:1">${ikona("arrow")}Podeli</button></div>
-        <p class="small muted">Dan ranije stiže podsetnik.</p>`}
+`}
       </div>
     </section>
     <div class="ev-map"><iframe title="Mapa: ${esc(t.mesto)}, ${esc(t.grad)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
@@ -169,14 +169,7 @@ RUTE.dogadjaj = ([kljuc]) => {
 
 document.addEventListener("click", async (e) => {
   const i = e.target.closest("[data-idem]");
-  if (i) {
-    if (trebaPrijava()) return;
-    const s = idem(), k = s.indexOf(i.dataset.idem);
-    k >= 0 ? s.splice(k, 1) : s.push(i.dataset.idem);
-    store.set("idem", s);
-    if (k < 0) toast("Super! Dan ranije stiže podsetnik.", "calendar");
-    const y = scrollY; ruta(); scrollTo(0, y); return;
-  }
+  if (i) { if (trebaPrijava()) return; return pitajDolazak(nadjiTermin(i.dataset.idem)); }
   const c = e.target.closest("[data-ics]");
   if (c) { icsFajl(nadjiTermin(c.dataset.ics)); toast("Fajl za kalendar je preuzet", "calendar"); return; }
   const sh = e.target.closest("[data-podeli]");
@@ -186,22 +179,38 @@ document.addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(url); toast("Link je kopiran", "check"); } catch { prompt("Kopiraj link:", url); }
     return;
   }
-  const pn = e.target.closest("[data-prodajem-na]");
-  if (pn) {
-    if (trebaPrijava()) return;
-    const t = nadjiTermin(pn.dataset.prodajemNa), moj = mojaProdaja(t);
-    if (moj) {
-      if (!confirm("Odjaviti se kao prodavac na ovom događaju?")) return;
-      await prodajemNa(t, null); toast("Odjavljen si kao prodavac", "check");
-      const y = scrollY; ruta(); scrollTo(0, y); return;
-    }
-    prikaziModal(`<form class="modal-box" id="prodajemForm" data-kljuc="${t.kljuc}" role="dialog" aria-modal="true" aria-labelledby="prodNaslov">
-      <h3 id="prodNaslov">Biću tamo kao prodavac</h3><p class="muted small">${esc(t.naziv)} · ${datumDogadjaja(t.pocetak).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long" })}</p>
-      <label class="field"><span>Šta donosiš, gde si <span class="muted small">(nije obavezno)</span></span><input name="napomena" maxlength="140" placeholder="Sto 12: LEGO, Funko i stari stripovi"></label>
-      <p class="small muted">Tvoji pratioci dobijaju obaveštenje, a ti si na listi prodavaca ovog događaja.</p>
-      <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("check")}Prijavi me</button></div></form>`);
-  }
 });
+/* ---------- dolazak: posetilac ili prodavac ---------- */
+const dolazakUloga = (t) => (mojaProdaja(t) ? "prodavac" : idem().includes(t.kljuc) ? "posetilac" : null);
+function dugmeDolazim(t, klasa = "") {
+  const u = dolazakUloga(t);
+  return `<button type="button" class="btn ${klasa} ${u ? "btn-primary" : ""}" data-idem="${t.kljuc}" aria-haspopup="dialog">${ikona(u ? "check" : "plus")}${u === "prodavac" ? "Prodaješ ovde" : u ? "Ideš" : "Dolazim"}</button>`;
+}
+const dolazakTekst = (t) => ({ prodavac: "Dolaziš kao prodavac. Klikni da promeniš.", posetilac: "Dolaziš kao posetilac. Klikni da promeniš." }[dolazakUloga(t)] || "Izaberi da li dolaziš kao posetilac ili prodavac. Dan ranije stiže podsetnik.");
+function pitajDolazak(t) {
+  const u = dolazakUloga(t), moj = mojaProdaja(t);
+  prikaziModal(`<form class="modal-box" id="dolazakForm" data-kljuc="${t.kljuc}" role="dialog" aria-modal="true" aria-labelledby="dolNaslov">
+    <h3 id="dolNaslov">Kako dolaziš?</h3><p class="muted small">${esc(t.naziv)} · ${datumDogadjaja(t.pocetak).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "long" })}</p>
+    <div class="uloge">
+      <label class="uloga"><input type="radio" name="uloga" value="posetilac" ${u !== "prodavac" ? "checked" : ""}><span>${ikona("user")}<b>Kao posetilac</b><small>Razgledam i kupujem. Dobijam podsetnik dan ranije.</small></span></label>
+      <label class="uloga"><input type="radio" name="uloga" value="prodavac" ${u === "prodavac" ? "checked" : ""}><span>${ikona("tag")}<b>Kao prodavac</b><small>Imam sto ili prodajem. Pojavljujem se na spisku prodavaca, a pratioci dobijaju obaveštenje.</small></span></label>
+    </div>
+    <label class="field napomena-polje" ${u === "prodavac" ? "" : "hidden"}><span>Šta donosiš, gde si <span class="muted small">(nije obavezno)</span></span><input name="napomena" maxlength="140" value="${esc(moj?.napomena || "")}" placeholder="Sto 12: LEGO, Funko i stari stripovi"></label>
+    <div class="row" style="margin-top:14px">${u ? `<button class="btn btn-ghost" type="submit" value="ne" formnovalidate>Ne idem</button>` : `<button type="button" class="btn btn-ghost" data-close>Otkaži</button>`}
+      <button class="btn btn-primary" type="submit" value="da">${ikona("check")}Sačuvaj</button></div></form>`);
+}
+document.addEventListener("change", (e) => {
+  if (e.target.name !== "uloga" || !e.target.closest("#dolazakForm")) return;
+  e.target.form.querySelector(".napomena-polje").hidden = e.target.value !== "prodavac";
+});
+// Posetilac i prodavac se isključuju: prodavac se ne broji među posetiocima
+async function sacuvajDolazak(t, uloga, napomena) {
+  const s = idem(), k = s.indexOf(t.kljuc);
+  if (uloga === "posetilac") { if (k < 0) { s.push(t.kljuc); store.set("idem", s); } if (mojaProdaja(t)) await prodajemNa(t, null); }
+  else if (uloga === "prodavac") { if (k >= 0) { s.splice(k, 1); store.set("idem", s); } await prodajemNa(t, napomena); }
+  else { if (k >= 0) { s.splice(k, 1); store.set("idem", s); } if (mojaProdaja(t)) await prodajemNa(t, null); }
+}
+
 async function prodajemNa(t, napomena) {
   if (!SERVER) {
     const i = PRODAJU_NA.findIndex((x) => x.dogadjaj === t.id && (x.dan || null) === (t.dan || null) && x.ime === ja());
@@ -310,9 +319,12 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target;
-  if (f.id === "prodajemForm") {
+  if (f.id === "dolazakForm") {
     e.preventDefault();
-    try { await prodajemNa(nadjiTermin(f.dataset.kljuc), f.napomena.value.trim()); zatvoriModal(); toast("Prijavljen si kao prodavac. Pratioci dobijaju obaveštenje.", "tag"); const y = scrollY; ruta(); scrollTo(0, y); }
+    const t = nadjiTermin(f.dataset.kljuc), uloga = e.submitter?.value === "ne" ? "ne" : new FormData(f).get("uloga");
+    try { await sacuvajDolazak(t, uloga, (f.napomena?.value || "").trim()); zatvoriModal();
+      toast({ posetilac: "Ideš kao posetilac. Dan ranije stiže podsetnik.", prodavac: "Prijavljen si kao prodavac. Pratioci dobijaju obaveštenje.", ne: "Više nisi na spisku za ovaj događaj" }[uloga], "calendar");
+      const y = scrollY; ruta(); scrollTo(0, y); }
     catch (err) { toast(porukaGreske(err), "close"); }
     return;
   }

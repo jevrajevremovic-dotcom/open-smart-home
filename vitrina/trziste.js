@@ -87,10 +87,10 @@ RUTE["proveren-prodavac"] = () => {
       <p class="muted">Prodato: ${ja_.prodato || 0} od ${PRAG_PROVERE.prodato} · prosečna ocena: ${ja_.ocena ? (+ja_.ocena).toFixed(1) : "još nema"} (treba ${PRAG_PROVERE.ocena}+)</p>
       <div class="bar"><span style="width:${Math.min(100, ((ja_.prodato || 0) / PRAG_PROVERE.prodato) * 100)}%"></span></div></div>` : ja_?.proveren ? `<div class="panel">${ikona("verified")} <b>Ti si proveren prodavac.</b></div>` : "";
   return { naslov: "Proveren prodavac", html: `<section class="section narrow-text"><span class="eyebrow">${ikona("verified", "sm")} Poverenje</span><h1>Proveren prodavac</h1>
-    <p class="lead">Zelena oznaka znači da prodavac ima istoriju uspešnih prodaja na Vitrini ili da smo mu proverili identitet.</p>
+    <p class="lead">Zelena oznaka znači da prodavac ima istoriju uspešnih prodaja na Geek Srbiji ili da smo mu proverili identitet.</p>
     <div class="steps" style="margin-top:24px">
       <div class="step"><div class="si">${ikona("check")}</div><b>Automatski</b><p class="muted">Bar ${PRAG_PROVERE.prodato} prodatih stvari i prosečna ocena kupaca ${PRAG_PROVERE.ocena} ili više. Oznaka se gubi ako ocena padne.</p></div>
-      <div class="step"><div class="si">${ikona("shield")}</div><b>Proverom identiteta</b><p class="muted">Prodavnice i veliki kolekcionari mogu da zatraže proveru: potvrđujemo telefon i ime. Piši na podrška@vitrina.rs.</p></div>
+      <div class="step"><div class="si">${ikona("shield")}</div><b>Proverom identiteta</b><p class="muted">Prodavnice i veliki kolekcionari mogu da zatraže proveru: potvrđujemo telefon i ime. Piši na podrska@geeksrbija.in.rs.</p></div>
       <div class="step"><div class="si">${ikona("flag")}</div><b>Prijave se gledaju</b><p class="muted">Ako proveren prodavac prevari kupca, oznaka se uklanja, a nalog blokira.</p></div>
     </div>${napredak}
     <p class="muted small" style="margin-top:20px">Oznaka nije garancija. Pre plaćanja proveri recenzije, traži dodatne slike, a za skuplje stvari biraj lično preuzimanje ili otkupninu.</p>

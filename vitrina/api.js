@@ -21,7 +21,7 @@ async function serverInit() {
     const { error } = await sb.from("events").select("id", { head: true, count: "exact" });
     if (error) throw error;
   } catch (e) {
-    console.warn("Vitrina: server nije dostupan, radim u demo režimu.", e);
+    console.warn("Geek Srbija: server nije dostupan, radim u demo režimu.", e);
     window.VITRINA_SERVER_GRESKA = true;
     return;
   }

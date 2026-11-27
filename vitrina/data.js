@@ -98,7 +98,7 @@ const DOGADJAJI = [
   { id: "d7", naziv: "Numizmatička berza", tip: "Sajam", grad: "Pančevo", mesto: "Dom kulture", pocetak: "2027-01-24T09:00", kraj: "2027-01-24T13:00", opis: "Kupoprodaja i razmena novca, maraka i medalja.", ide: 25 },
 ];
 
-// Ranije prodato na Vitrini (demo): osnova za „istoriju prodaja“
+// Ranije prodato na Geek Srbiji (demo): osnova za „istoriju prodaja“
 const PRODATO_DEMO = [
   { naslov: "Azul: Summer Pavilion", kat: "drustvene", stanje: "Mint", cena: 3800, dana: 12 },
   { naslov: "Azul Summer Pavilion (ENG)", kat: "drustvene", stanje: "Korišćeno", cena: 3300, dana: 40 },

@@ -1,4 +1,4 @@
-// Vitrina – jednostavna SPA bez build koraka (hash ruter). Podaci: Supabase (api.js) ili localStorage u demo režimu.
+// Geek Srbija – jednostavna SPA bez build koraka (hash ruter). Podaci: Supabase (api.js) ili localStorage u demo režimu.
 "use strict";
 
 /* ---------- skladište ---------- */
@@ -177,7 +177,7 @@ function početna() {
       <a class="chip" href="/katalog">${ikona("shelf", "sm")}Katalog</a><a class="chip" href="/gradovi">${ikona("pin", "sm")}Po gradovima</a></div>
   </section>
 
-  ${traka("Sveže", "Novo na Vitrini", "/oglasi", najnoviji)}
+  ${traka("Sveže", "Novo na Geek Srbiji", "/oglasi", najnoviji)}
 
 
   ${traka("Kuca sat", "Ističu uskoro", "/oglasi?tip=licitacija&sort=kraj", licitacije.slice(0, 10))}
@@ -597,7 +597,7 @@ function cenaStrana(id) {
         <span class="eyebrow">Najniža cena</span>
         <div class="big-price">${rsd(najbolja.cena)}</div>
         <p class="muted" style="margin-top:4px">u prodavnici <b>${esc(prodavnica(najbolja.prodavnica).naziv)}</b>${u ? ` · do <b>${u}%</b> jeftinije nego u najskupljoj` : ""}</p>
-        ${polovni.length ? `<p style="margin-top:12px"><a class="link" href="/cena/${encodeURIComponent(p.id)}" data-scroll="polovno">${ikona("tag", "sm")} Polovno na Vitrini od ${rsd(Math.min(...polovni.map(trenutnaCena)))}</a></p>` : ""}
+        ${polovni.length ? `<p style="margin-top:12px"><a class="link" href="/cena/${encodeURIComponent(p.id)}" data-scroll="polovno">${ikona("tag", "sm")} Polovno na Geek Srbiji od ${rsd(Math.min(...polovni.map(trenutnaCena)))}</a></p>` : ""}
       </div>
     </div>
   </div>
@@ -607,7 +607,7 @@ function cenaStrana(id) {
     <p class="muted small" style="margin-top:12px">Cene i dostupnost stižu iz feedova prodavnica (ažurirano ${datum(CENE_AZURIRANO)}). Konačnu cenu proveri u prodavnici pre kupovine.</p>
   </section>
   ${istorijaHtml(p)}
-  ${polovni.length ? `<section class="section" id="polovno"><div class="section-head"><div><span class="eyebrow">Od kolekcionara</span><h2>Polovno na Vitrini</h2></div></div>${mreža(polovni)}</section>`
+  ${polovni.length ? `<section class="section" id="polovno"><div class="section-head"><div><span class="eyebrow">Od kolekcionara</span><h2>Polovno na Geek Srbiji</h2></div></div>${mreža(polovni)}</section>`
     : `<section class="section"><div class="banner" style="margin:0"><div><h2>Imaš ovaj komad?</h2><p>Prodaj ga kolekcionarima, ispod cene iz prodavnice.</p></div><a class="btn" href="/dodaj">${ikona("plus")}Dodaj oglas</a></div></section>`}`;
 }
 
@@ -628,7 +628,7 @@ function zaProdavnice() {
     <div>
       <span class="eyebrow">Za prodavnice</span>
       <h1>Tvoji proizvodi pred <mark>kolekcionarima</mark>.</h1>
-      <p class="lead">Vitrina na jednom mestu prikazuje cene iz svih prodavnica kolekcionarskih stvari. Kupac pronađe najbolju ponudu i klikom ode na tvoj sajt, a kupovina se završava kod tebe.</p>
+      <p class="lead">Geek Srbija na jednom mestu prikazuje cene iz svih prodavnica kolekcionarskih stvari. Kupac pronađe najbolju ponudu i klikom ode na tvoj sajt, a kupovina se završava kod tebe.</p>
       <div class="hero-cta"><button class="btn btn-primary" data-prijava>${ikona("plus")}Prijavi prodavnicu</button><a class="btn" href="/cene">Pogledaj poređenje</a></div>
     </div>
   </section>
@@ -662,17 +662,17 @@ function ruta() {
   const [path, query = ""] = trenutna().split("?");
   const params = new URLSearchParams(query);
   const delovi = path.split("/").filter(Boolean);
-  let html, posle, naslov = "Vitrina – kupoprodaja kolekcionarskih stvari";
+  let html, posle, naslov = "Geek Srbija – kupoprodaja kolekcionarskih stvari";
   switch (delovi[0]) {
-    case "oglasi": html = oglasi(params); naslov = "Oglasi – Vitrina"; break;
-    case "oglas": html = oglas(delovi[1]); { const o = nadjiOglas(delovi[1]); if (o) naslov = o.naslov + " – Vitrina"; } break;
-    case "cene": html = cene(params); naslov = "Uporedi cene – Vitrina"; break;
-    case "cena": html = cenaStrana(delovi[1]); { const p = proizvod(decodeURIComponent(delovi[1] || "")); if (p) naslov = p.naziv + " – cene – Vitrina"; } break;
-    case "za-prodavnice": html = zaProdavnice(); naslov = "Za prodavnice – Vitrina"; break;
-    case "dodaj": html = dodaj(params); naslov = "Dodaj oglas – Vitrina"; break;
-    case "zelje": html = listaZelja(); naslov = "Lista želja – Vitrina"; break;
+    case "oglasi": html = oglasi(params); naslov = "Oglasi – Geek Srbija"; break;
+    case "oglas": html = oglas(delovi[1]); { const o = nadjiOglas(delovi[1]); if (o) naslov = o.naslov + " – Geek Srbija"; } break;
+    case "cene": html = cene(params); naslov = "Uporedi cene – Geek Srbija"; break;
+    case "cena": html = cenaStrana(delovi[1]); { const p = proizvod(decodeURIComponent(delovi[1] || "")); if (p) naslov = p.naziv + " – cene – Geek Srbija"; } break;
+    case "za-prodavnice": html = zaProdavnice(); naslov = "Za prodavnice – Geek Srbija"; break;
+    case "dodaj": html = dodaj(params); naslov = "Dodaj oglas – Geek Srbija"; break;
+    case "zelje": html = listaZelja(); naslov = "Lista želja – Geek Srbija"; break;
     default:
-      if (RUTE[delovi[0]]) { const r = RUTE[delovi[0]](delovi.slice(1), params); html = r.html; naslov = r.naslov + " – Vitrina"; posle = r.posle; }
+      if (RUTE[delovi[0]]) { const r = RUTE[delovi[0]](delovi.slice(1), params); html = r.html; naslov = r.naslov + " – Geek Srbija"; posle = r.posle; }
       else html = početna();
   }
   $("#app").innerHTML = html;
@@ -697,7 +697,7 @@ function osveziZaglavlje(aktivna) {
   document.body.classList.toggle("mod-on", !!SERVER?.moderator);
   const bb = $("#banBar");
   bb.hidden = !SERVER?.blokiran;
-  if (SERVER?.blokiran) bb.innerHTML = `<div class="wrap">${ikona("ban", "sm")} Nalog je blokiran do ${new Date(SERVER.korisnik.blokiranDo).toLocaleString("sr-Latn-RS", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Razlog: ${esc(SERVER.korisnik.razlogBlokade || "")}. Za žalbu piši na podrška@vitrina.rs.</div>`;
+  if (SERVER?.blokiran) bb.innerHTML = `<div class="wrap">${ikona("ban", "sm")} Nalog je blokiran do ${new Date(SERVER.korisnik.blokiranDo).toLocaleString("sr-Latn-RS", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Razlog: ${esc(SERVER.korisnik.razlogBlokade || "")}. Za žalbu piši na podrska@geeksrbija.in.rs.</div>`;
   if (SERVER?.moderator) SERVER.rpc("mod_statistika").then((s) => { const c = $("#modCount"); c.textContent = s[0].otvorenih_prijava; c.dataset.n = s[0].otvorenih_prijava; }).catch(() => {});
   document.querySelectorAll("[data-nav]").forEach((a) => {
     const on = a.dataset.nav === aktivna;

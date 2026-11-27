@@ -37,17 +37,17 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
       ? { naslov: "Ponuda je prihvaćena", tekst: `@${p.od} je prihvatio tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Dogovorite plaćanje i slanje.`, link: razgovor, dugme: "Piši prodavcu" }
       : { naslov: "Ponuda je odbijena", tekst: `@${p.od} nije prihvatio ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Možeš da pošalješ novu.`, link: oglas, dugme: "Pogledaj oglas" };
     case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
-    default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Vitrinu" };
+    default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Geek Srbiju" };
   }
 }
 
 function poruka(korisnik: string, lista: Obavestenje[]) {
   const s = lista.map(stavka);
-  const tema = s.length === 1 ? `${s[0].naslov} – Vitrina` : `${s.length} nova obaveštenja na Vitrini`;
+  const tema = s.length === 1 ? `${s[0].naslov} – Geek Srbija` : `${s.length} nova obaveštenja na Geek Srbiji`;
   const html = `<!doctype html><html lang="sr"><body style="margin:0;background:#f4f1fa;font-family:Arial,Helvetica,sans-serif;color:#1e1338">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:2px solid #1e1338;border-radius:14px">
-    <tr><td style="padding:20px 24px;border-bottom:2px solid #e4ddf7;font-size:22px;font-weight:bold">Vitrina</td></tr>
+    <tr><td style="padding:20px 24px;border-bottom:2px solid #e4ddf7;font-size:22px;font-weight:bold">Geek Srbija</td></tr>
     <tr><td style="padding:20px 24px 4px">Zdravo @${esc(korisnik)},</td></tr>
     ${s.map((x) => `<tr><td style="padding:14px 24px">
       <div style="font-size:17px;font-weight:bold;margin-bottom:4px">${esc(x.naslov)}</div>

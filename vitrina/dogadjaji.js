@@ -62,7 +62,7 @@ const ideTekst = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kolekcionar id
 
 function icsFajl(d) {
   const f = (s) => s.replace(/[-:]/g, "") + "00";
-  const tekst = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vitrina//SR", "BEGIN:VEVENT", `UID:${d.kljuc || d.id}@vitrina`,
+  const tekst = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Geek Srbija//SR", "BEGIN:VEVENT", `UID:${d.kljuc || d.id}@geeksrbija.in.rs`,
     `DTSTART:${f(d.pocetak)}`, `DTEND:${f(d.kraj)}`, `SUMMARY:${d.naziv}`, `LOCATION:${d.mesto}, ${d.grad}`,
     `DESCRIPTION:${(d.opis || "").replace(/\n/g, "\\n")}`, `URL:${location.origin}/dogadjaj/${d.kljuc || d.id}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a");

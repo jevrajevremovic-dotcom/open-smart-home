@@ -84,7 +84,7 @@ RUTE.serije = ([id]) => {
   const stanje = serijeStanje();
   if (!id) {
     return { naslov: "Kolekcionarske serije", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Skupljaj komplet</span><h1>Serije</h1>
-      <p class="muted">Označi šta imaš, a mi ti pokažemo šta fali i gde da to nađeš na Vitrini.</p></div></div>
+      <p class="muted">Označi šta imaš, a mi ti pokažemo šta fali i gde da to nađeš na Geek Srbiji.</p></div></div>
       <div class="series-grid">${SERIJE.map((s) => { const sve = stavkeSerije(s), imam = (stanje[s.id] || []).length, k = kat(s.kat);
         return `<a class="series-card" href="/serije/${s.id}"><span class="thumb" style="background:${k.boja}">${ikona(k.ikona)}</span>
           <span><b>${esc(s.naziv)}</b><span class="small muted">${imam} od ${sve.length}</span>
@@ -101,7 +101,7 @@ RUTE.serije = ([id]) => {
       <div class="series-items ${s.stavke ? "named" : ""}">${sve.map((st) => `<button type="button" class="si-item ${imam.has(st) ? "on" : ""} ${!imam.has(st) && oglasiZaStavku(s, st).length ? "avail" : ""}" data-serija="${s.id}" data-stavka="${esc(st)}" aria-pressed="${imam.has(st)}">${esc(st)}</button>`).join("")}</div>
       <p class="small muted" style="margin-top:8px"><span class="legend on"></span> imam <span class="legend avail"></span> fali, a ima u oglasima</p>
     </section>
-    ${ponuda.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Fali ti</span><h2>U ponudi na Vitrini</h2></div></div>
+    ${ponuda.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Fali ti</span><h2>U ponudi na Geek Srbiji</h2></div></div>
       ${mreža([...new Map(ponuda.flatMap(([, l]) => l).map((o) => [o.id, o])).values()])}</section>`
       : `<section class="section"><div class="banner" style="margin:0"><div><h2>Ništa od onoga što ti fali trenutno nije u ponudi</h2><p>Sačuvaj potragu i javićemo ti čim se pojavi.</p></div><a class="btn" href="/trazim">${ikona("bell")}Tražim</a></div></section>`}` };
 };
@@ -121,7 +121,7 @@ function istorijaProdaja(o) {
   const slicni = PRODATO_DEMO.filter((p) => p.kat === o.kat && slicnost(p.naslov, o.naslov) >= 0.6);
   if (!slicni.length) return "";
   const cene = slicni.map((p) => p.cena), pros = Math.round(cene.reduce((a, b) => a + b, 0) / cene.length / 100) * 100;
-  return `<div class="panel sales"><span class="eyebrow">${ikona("chart", "sm")} Ranije prodato na Vitrini</span>
+  return `<div class="panel sales"><span class="eyebrow">${ikona("chart", "sm")} Ranije prodato na Geek Srbiji</span>
     <p><b>${slicni.length}×</b>, prosečno <b>${rsd(pros)}</b> <span class="muted small">(od ${rsd(Math.min(...cene))} do ${rsd(Math.max(...cene))})</span></p>
     <ul class="sales-list">${slicni.slice(0, 4).map((p) => `<li><span>${esc(p.naslov)} <span class="muted small">· ${esc(p.stanje)} · ${pre(p.dana)}</span></span><b class="num">${rsd(p.cena)}</b></li>`).join("")}</ul></div>`;
 }

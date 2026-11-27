@@ -131,7 +131,7 @@ RUTE.kolekcija = () => {
         </span></li>`;
     }).join("")}</ul>`
       : `<div class="empty"><div class="ei">${ikona("shelf", "lg")}</div><p>Polica je prazna. Dodaj predmete iz svoje kolekcije ili učitaj primere.</p><button class="btn" type="button" data-kol-primeri>Učitaj primere</button></div>`}
-    <p class="muted small" style="margin-top:16px">Procena je okvirna: medijana sličnih oglasa na Vitrini, a ako ih nema, cena novog proizvoda u prodavnicama umanjena prema stanju.</p>
+    <p class="muted small" style="margin-top:16px">Procena je okvirna: medijana sličnih oglasa na Geek Srbiji, a ako ih nema, cena novog proizvoda u prodavnicama umanjena prema stanju.</p>
   </section>`;
   return { html, naslov: "Moja kolekcija" };
 };

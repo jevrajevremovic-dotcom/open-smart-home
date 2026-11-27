@@ -18,7 +18,7 @@ const upozorenja = [];
 /* ---------- čitanje feeda ---------- */
 async function ucitaj(izvor) {
   if (/^https?:\/\//.test(izvor)) {
-    const res = await fetch(izvor, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "VitrinaFeedBot/1.0" } });
+    const res = await fetch(izvor, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "GeekSrbijaFeedBot/1.0" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.text();
   }

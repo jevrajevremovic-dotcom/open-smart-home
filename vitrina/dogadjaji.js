@@ -151,6 +151,9 @@ RUTE.dogadjaj = ([kljuc]) => {
         <p class="small muted">Dan ranije stiže podsetnik.</p>`}
       </div>
     </section>
+    <div class="ev-map"><iframe title="Mapa: ${esc(t.mesto)}, ${esc(t.grad)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          src="https://www.google.com/maps?q=${encodeURIComponent(`${t.mesto}, ${t.grad}, Srbija`)}&z=15&output=embed"></iframe>
+          <a class="link small" href="${mapa}" target="_blank" rel="noopener">${ikona("pin", "sm")}Otvori u Google mapama</a></div>
     <section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("tag", "sm")} Prodavci</span><h2>Ko dolazi da prodaje</h2></div></div>
       ${pr.length ? `<ul class="seller-list">${pr.map((x) => { const pp = PRODAVCI[x.ime] || { ime: x.ime }; const n = sviOglasi().filter((o) => o.prodavac === x.ime).length;
         return `<li><a class="seller-card" href="/prodavac/${encodeURIComponent(x.ime)}"><span class="avatar" aria-hidden="true">${esc(x.ime[0].toUpperCase())}</span>

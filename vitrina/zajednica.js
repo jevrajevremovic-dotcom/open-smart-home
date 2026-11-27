@@ -17,22 +17,6 @@ function slicnost(a, b) {
 }
 const medijana = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
-/* ---------- tema ---------- */
-function postaviTemu(t) {
-  if (t === "galerija") document.documentElement.dataset.skin = "galerija";
-  else delete document.documentElement.dataset.skin;
-  store.set("tema", t);
-  const b = document.getElementById("temaBtn");
-  b.setAttribute("aria-pressed", t === "galerija");
-  b.title = t === "galerija" ? "Vrati osnovni izgled" : "Izgled Galerija";
-}
-document.addEventListener("click", (e) => {
-  if (!e.target.closest("#temaBtn, [data-tema]")) return;
-  const nova = document.documentElement.dataset.skin === "galerija" ? "osnovna" : "galerija";
-  postaviTemu(nova);
-  toast(nova === "galerija" ? "Izgled: Galerija" : "Izgled: osnovni", "palette");
-});
-
 /* ---------- profil prodavca ---------- */
 function profilPodaci(ime) {
   const p = PRODAVCI[ime] || { ime, grad: "", proveren: false, ocena: null, prodato: 0 };

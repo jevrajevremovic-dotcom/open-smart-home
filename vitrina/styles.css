@@ -381,9 +381,6 @@ code { font: 500 14px ui-monospace, "SF Mono", Menlo, monospace; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .code { background: var(--surface-2); color: var(--ink); } }
 
 /* ---------- Zaglavlje: tema ---------- */
-.theme-btn { border: 0; background: transparent; color: inherit; padding: 10px; border-radius: 10px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font: inherit; }
-.theme-btn:hover { background: var(--surface-2); }
-.theme-btn[aria-pressed="true"] { color: var(--primary); }
 @media (max-width: 520px) { .hide-sm { display: none !important; } }
 
 /* ---------- Fotografije ---------- */
@@ -436,7 +433,6 @@ code { font: 500 14px ui-monospace, "SF Mono", Menlo, monospace; }
 .stars .on .ico { color: var(--amber); }
 .seller-card { transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast); }
 .seller-card:hover { transform: translate(-2px, -2px); box-shadow: var(--hard); }
-[data-skin="galerija"] .seller-card:hover { transform: none; border-color: var(--gold-line); }
 
 /* ---------- Kolekcija, Tražim ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
@@ -460,7 +456,6 @@ code { font: 500 14px ui-monospace, "SF Mono", Menlo, monospace; }
 @media (max-width: 760px) { .shelf-item.big { grid-template-columns: 52px minmax(0, 1fr); } .ci-value { text-align: left; grid-column: 2; } .ci-actions { grid-column: 1 / -1; } .ci-actions .btn-sm-o:first-child { flex: 1; } }
 .btn-sm-o { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px var(--font-b); cursor: pointer; white-space: nowrap; }
 .btn-sm-o:hover { border-color: var(--ink); }
-[data-skin="galerija"] .btn-sm-o { border-width: 1px; border-radius: 2px; }
 .search-block { border-top: 2px solid var(--line); padding: 24px 0 8px; margin-top: 24px; }
 .search-block header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 16px; }
 .search-block h2 { font-size: 26px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -509,8 +504,6 @@ code { font: 500 14px ui-monospace, "SF Mono", Menlo, monospace; }
 .ev-actions { align-items: center; margin-top: 10px; }
 .ev-actions > * { flex: 0 0 auto; }
 @media (max-width: 560px) { .event { grid-template-columns: 1fr; } .ev-date { flex-direction: row; gap: 8px; height: auto; padding: 8px; justify-content: flex-start; } .ev-actions .btn { flex: 1 1 100%; } }
-[data-skin="galerija"] .ev-date { background: transparent; border: 1px solid var(--gold-line); border-radius: 2px; }
-[data-skin="galerija"] .ev-date b { font-family: var(--font-d); font-weight: 500; font-size: 36px; }
 @media (max-width: 1100px) and (min-width: 521px) { .nav a[data-nav="licitacija"] { display: none; } }
 @media (max-width: 1100px) { #addBtn .lbl { display: none; } #addBtn { width: 44px; padding: 0; } }
 .shelf-item > span.ci-actions { flex-direction: row; align-items: center; }
@@ -559,8 +552,6 @@ body.server-on .server-only { display: inline-flex !important; }
   .inbox:not(.has-thread) .thread { display: none; }
   .back-btn { display: inline-flex; }
 }
-[data-skin="galerija"] .inbox { border-width: 1px; border-color: var(--line); }
-[data-skin="galerija"] .msg.mine { background: var(--primary-soft); color: var(--ink); border: 1px solid var(--gold-line); }
 @media (max-width: 1000px) and (min-width: 521px) { .nav a[data-nav="cene"] { display: none; } }
 @media (max-width: 520px) { .nav a[data-nav="cene"] { display: none; } }
 .foot-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; min-height: 44px; cursor: pointer; }
@@ -597,7 +588,6 @@ body.mod-on .mod-only { display: inline-flex !important; }
 .log { list-style: none; padding: 0; margin: 0; }
 .log li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 560px) { .log li { grid-template-columns: 1fr; gap: 2px; } }
-[data-skin="galerija"] .admin-item { border-width: 1px; }
 
 /* ---------- Ishod licitacije i obaveštenja ---------- */
 .outcome { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 12px; background: var(--surface); border: 2px solid var(--line); margin-top: 6px; }
@@ -611,7 +601,6 @@ body.mod-on .mod-only { display: inline-flex !important; }
 .notif.unread { border-color: var(--primary); background: var(--primary-soft); }
 .notif .si { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--primary); }
 .notif > span:last-child { display: flex; flex-direction: column; }
-[data-skin="galerija"] .notif, [data-skin="galerija"] .outcome { border-width: 1px; }
 
 /* ---------- Sabijeni filteri i klizač cene ---------- */
 .filters .f-row { display: flex; flex-direction: column; gap: 5px; margin: 0; border: 0; padding: 0; min-height: 0; }
@@ -637,4 +626,3 @@ body.mod-on .mod-only { display: inline-flex !important; }
 .range2 input:active::-webkit-slider-thumb { cursor: grabbing; }
 .range2 input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--primary); outline-offset: 2px; }
 .range-legend { display: flex; justify-content: space-between; margin-top: -2px; }
-[data-skin="galerija"] .f-chip { border-width: 1px; border-radius: 2px; }

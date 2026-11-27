@@ -831,7 +831,6 @@ setInterval(() => document.querySelectorAll("[data-end]").forEach((el) => {
 // Statične ikone u zaglavlju
 $("#searchIco").innerHTML = ikona("search");
 document.querySelectorAll("[data-ico]").forEach((el) => (el.innerHTML = ikona(el.dataset.ico)));
-postaviTemu(store.get("tema", "osnovna"));
 $("#addBtn").innerHTML = ikona("plus") + `<span class="lbl">Dodaj oglas</span>`;
 $("#addBtn").setAttribute("aria-label", "Dodaj oglas");
 

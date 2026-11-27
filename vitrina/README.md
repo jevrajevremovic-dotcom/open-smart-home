@@ -18,8 +18,7 @@ Sve je obično HTML/CSS/JS, bez build koraka. Podaci korisnika se čuvaju u `loc
   - lista „Šta drugi traže“.
 - **Uporedi cene** (`#/cene`): cene iz feedova prodavnica i istorija najniže cene za 90 dana.
 - **Događaji** (`#/dogadjaji`): sajmovi, turniri i susreti, sa fajlom za kalendar (.ics).
-- **Dve teme:** osnovna (šarena, blokovska) i „Galerija“ (tamna, muzejska). Menjaju se dugmetom sa paletom u zaglavlju.
-  Pravila su u `design-system/`.
+- **Izgled:** šaren, blokovski stil; pravila su u `design-system/MASTER.md`.
 
 ## Dva režima
 

@@ -154,7 +154,6 @@ function početna() {
         <a class="btn btn-primary" href="/oglasi">${ikona("search")}Pregledaj oglase</a>
         <a class="btn" href="/dodaj">${ikona("plus")}Prodaj nešto</a>
       </div>
-      <div class="chips">${KATEGORIJE.map((k) => `<a class="chip" href="/oglasi?kat=${k.id}"><span class="dot" style="background:${k.boja}">${ikona(k.ikona)}</span>${k.naziv}</a>`).join("")}</div>
       <div class="trust">
         <div><b class="num">${svi.length}</b><span>aktivnih oglasa</span></div>
         <div><b class="num">${licitacije.length}</b><span>licitacija u toku</span></div>

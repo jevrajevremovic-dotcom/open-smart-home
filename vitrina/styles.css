@@ -1146,3 +1146,4 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 .razmena-lista .seller-card { border: 0; padding: 0; background: none; }
 .ok-t { color: var(--bid); }
 .si-item.avail::before { content: none; }
+.pomoc-koraci { padding-left: 20px; margin: 10px 0; display: grid; gap: 6px; }

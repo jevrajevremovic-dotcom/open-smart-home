@@ -112,7 +112,7 @@ document.addEventListener("click", async (e) => {
     if (b.dataset.push === "proba") { await SERVER.rpc("probno_obavestenje"); toast("Poslato. Obaveštenje stiže za nekoliko sekundi do minut.", "bell"); b.disabled = false; return; }
     if (b.dataset.push === "ukljuci") { await ukljuciPush(); toast("Obaveštenja su uključena na ovom uređaju", "bell"); }
     else { await iskljuciPush(); toast("Obaveštenja su isključena na ovom uređaju", "bell"); }
-  } catch (err) { toast(porukaGreske(err), "close"); }
+  } catch (err) { pushGreska(err); }
   b.disabled = false;
   osveziPushPanel();
 });
@@ -143,3 +143,19 @@ async function proveriNovuVerziju(odmah = false) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") proveriNovuVerziju(); });
 setInterval(() => document.visibilityState === "visible" && proveriNovuVerziju(true), 30 * 60e3);
+
+// „Registration failed - push service error“: pregledač nema dostupan push servis. Najčešće Brave, koji ga podrazumevano isključuje.
+async function pushGreska(err) {
+  const m = String(err?.message || err);
+  if (!/push service|registration failed|AbortError|not supported/i.test(m) && err?.name !== "AbortError") return toast(porukaGreske(err), "close");
+  const brave = !!(navigator.brave && (await navigator.brave.isBrave?.().catch(() => false)));
+  prikaziModal(`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pushPomocNaslov">
+    <h3 id="pushPomocNaslov">Pregledač je blokirao obaveštenja</h3>
+    ${brave ? `<p>Brave podrazumevano isključuje servis za push obaveštenja. Uključi ga jednom i radiće za sve sajtove:</p>
+      <ol class="pomoc-koraci"><li>Otvori <b>Podešavanja</b> u Brave-u (tri tačke → Settings)</li><li><b>Privacy and security</b></li>
+      <li>Uključi <b>Use Google services for push messaging</b></li><li>Zatvori i ponovo otvori Brave, pa ovde klikni „Uključi“</li></ol>
+      <p class="small muted">Na računaru: adresa <code>brave://settings/privacy</code>, ista opcija.</p>`
+    : `<p>Ovaj pregledač trenutno ne može da primi push obaveštenja (npr. režim privatnosti, isključeni Google servisi ili zastareli pregledač). Probaj u Chrome-u ili instaliraj Geek Srbiju kao aplikaciju, pa ponovo klikni „Uključi“.</p>`}
+    <p class="small muted">Do tada obaveštenja stižu na sajtu (zvono) i e-mailom.</p>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-primary" data-close>U redu</button></div></div>`);
+}

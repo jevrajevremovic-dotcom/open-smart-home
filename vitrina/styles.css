@@ -1147,3 +1147,5 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 .ok-t { color: var(--bid); }
 .si-item.avail::before { content: none; }
 .pomoc-koraci { padding-left: 20px; margin: 10px 0; display: grid; gap: 6px; }
+.predmet-slika { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.predmet-slika img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1.5px solid var(--line); }

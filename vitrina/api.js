@@ -89,7 +89,7 @@ class Server {
     ]);
     isprazni(KATALOG);
     KATALOG.push(...(ki || []).map((k) => ({ id: k.id, naziv: k.name, kat: k.category, brend: k.brand || undefined, godina: k.year || undefined, broj: k.number || undefined,
-      opis: k.description, status: k.status, autor: k.created_by, napomena: k.review_note })));
+      opis: k.description, slika: k.photo ? this.url(k.photo) : undefined, status: k.status, autor: k.created_by, napomena: k.review_note })));
     isprazni(SERIJE);
     SERIJE.push(...(se || []).map((s) => ({ id: s.id, naziv: s.name, kat: s.category, opis: s.description, kljuc: s.keyword, od: s.num_from ?? undefined, do: s.num_to ?? undefined,
       stavke: s.items || undefined, status: s.status, autor: s.created_by, napomena: s.review_note })));
@@ -394,6 +394,24 @@ class Server {
     const { error } = await this.sb.from("listings").update({ status }).eq("id", id);
     if (error) throw error;
     await this.osveziOglas(id);
+  }
+
+  // Direktna poruka kolekcionaru, bez oglasa (npr. dogovor o razmeni duplikata)
+  async pisiKorisniku(ime, tekst) {
+    const id = PRODAVCI[ime]?.id;
+    if (!id) throw new Error("Korisnik ne postoji");
+    const conv = await this.rpc("razgovor_sa_korisnikom", { p_user: id });
+    const r = await this.sb.from("messages").insert({ conversation_id: conv, sender_id: this.korisnik.id, body: tekst });
+    if (r.error) throw r.error;
+    return conv;
+  }
+  // Slika predmeta u katalogu: smanjena u pregledaču, u fasciklu korisnika
+  async otpremiSlikuKataloga(dataUrl) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const put = `${this.korisnik.id}/katalog/${Date.now()}.jpg`;
+    const up = await this.sb.storage.from("oglasi").upload(put, blob, { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    return put;
   }
 
   async posaljiPoruku(oglasId, tekst, vrsta = "text", payload = null) {

@@ -347,7 +347,8 @@ function ponudaPoKatalogu() {
 }
 const prodatoZaKatalog = (id) => PRODATO_DEMO.filter((p) => katalogZa(p)?.id === id);
 function katalogArt(k, klasa = "thumb") {
-  const kk = kat(k.kat), slika = oglasiZaKatalog(k.id).find((o) => o.slike?.length)?.slike[0];
+  // Slika predmeta (dodata uz predlog), inače prva fotografija iz oglasa za taj predmet
+  const kk = kat(k.kat), slika = k.slika || oglasiZaKatalog(k.id).find((o) => o.slike?.length)?.slike[0];
   return `<span class="${klasa}" style="background:${kk.boja}">${slika ? `<img src="${slika}" alt="" loading="lazy">` : ikona(kk.ikona)}</span>`;
 }
 function katalogKartica(k, ponuda) {
@@ -444,6 +445,11 @@ function formaPredmeta(params) {
         <label class="field"><span>Broj ili oznaka <span class="muted small">(nije obavezno)</span></span><input name="broj" maxlength="40" value="${esc(v.broj)}" placeholder="75192, LOB-001, br. 37"><span class="help">Ako je u naslovu oglasa, oglas se sam poveže sa predmetom.</span></label>
       </div>
       <label class="field"><span>Opis <span class="muted small">(nije obavezno)</span></span><textarea name="opis" rows="3" maxlength="1000" placeholder="Izdanje, jezik, šta je u kompletu…">${esc(v.opis)}</textarea></label>
+      <div class="field"><span>Slika <span class="muted small">(nije obavezno)</span></span>
+        <div class="predmet-slika"><img id="predmetPregled" alt="" ${u?.slika ? `src="${esc(u.slika)}"` : "hidden"}>
+          <label class="btn btn-sm-o">${ikona("camera", "sm")}${u?.slika ? "Zameni sliku" : "Izaberi sliku"}<input type="file" name="slikaFajl" accept="image/*" hidden></label>
+          <button type="button" class="btn-sm-o" data-ukloni-sliku ${u?.slika ? "" : "hidden"}>Ukloni</button></div>
+        <span class="help">Jasna fotografija samog predmeta ili korica, bez vodenih žigova. Vidi se na strani predmeta i u katalogu.</span></div>
       <p class="form-msg" id="predmetMsg" role="alert"></p>
       <button class="btn btn-primary btn-block" style="margin-top:18px" type="submit">${ikona(u ? "check" : "plus")}${u ? "Sačuvaj" : "Pošalji predlog"}</button>
     </div></form>` };
@@ -458,9 +464,14 @@ document.addEventListener("submit", async (e) => {
   const p = { naziv: d.naziv.trim(), kat: d.kat, brend: d.brend.trim(), godina: d.godina, broj: d.broj.trim(), opis: d.opis.trim() };
   const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
   try {
+    // Nova slika se prvo otprema (smanjena), pa se putanja šalje uz predlog
+    const novaSlika = f.dataset.slika ? await SERVER.otpremiSlikuKataloga(f.dataset.slika) : null;
+    if (novaSlika) p.slika = novaSlika;
     let id = f.dataset.uredi;
-    if (id) await SERVER.rpc("mod_katalog", { p_tip: "predmet", p_id: id, p_akcija: "izmeni", p_polja: p });
-    else id = await SERVER.rpc("predlozi_predmet", { p });
+    if (id) {
+      await SERVER.rpc("mod_katalog", { p_tip: "predmet", p_id: id, p_akcija: "izmeni", p_polja: p });
+      if (novaSlika || f.dataset.bezSlike) await SERVER.rpc("mod_katalog_slika", { p_id: id, p_slika: novaSlika || "" });
+    } else id = await SERVER.rpc("predlozi_predmet", { p });
     await SERVER.ucitajKatalog();
     toast(f.dataset.uredi || SERVER.moderator ? "Predmet je u katalogu" : "Hvala! Predmet čeka odobrenje moderatora.", "shelf");
     idiNa(f.dataset.uredi || SERVER.moderator ? "/katalog/" + id : "/katalog");
@@ -539,3 +550,23 @@ RUTE.grad = ([s]) => {
 
 // Demo: i demo prodavci dobijaju oznaku automatski (na serveru to radi api.js posle učitavanja)
 Object.values(PRODAVCI).forEach((p) => { p.proveren ||= automatskiProveren(p); });
+
+// Slika u formi za predmet: pregled odmah, smanjena na 900 px (otprema se tek pri slanju)
+document.addEventListener("change", async (e) => {
+  if (e.target.name !== "slikaFajl" || !e.target.closest("#predmetForm")) return;
+  const f = e.target.form, fajl = e.target.files[0];
+  if (!fajl) return;
+  try {
+    const url = await smanjiSliku(fajl, 900, 0.82);
+    f.dataset.slika = url; delete f.dataset.bezSlike;
+    const img = document.getElementById("predmetPregled"); img.src = url; img.hidden = false;
+    f.querySelector("[data-ukloni-sliku]").hidden = false;
+  } catch { toast("Ta slika ne može da se učita. Probaj JPG ili PNG.", "camera"); }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ukloni-sliku]");
+  if (!b) return;
+  const f = b.closest("form"), img = document.getElementById("predmetPregled");
+  delete f.dataset.slika; f.dataset.bezSlike = "1"; img.hidden = true; img.removeAttribute("src"); b.hidden = true;
+  f.slikaFajl.value = "";
+});

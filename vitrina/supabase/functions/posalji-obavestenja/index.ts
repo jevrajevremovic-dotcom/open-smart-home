@@ -24,7 +24,7 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
   const oglas = `${SITE}/oglas/${o.listing_id}`;
   const razgovor = `${SITE}/poruke/${p.razgovor}`;
   switch (o.kind) {
-    case "nova_poruka": return { naslov: `@${p.od} ti je pisao`, tekst: `${p.razmena ? "Ponuda za razmenu" : "Poruka"} o oglasu „${p.naslov}”: „${p.isecak}”`, link: razgovor, dugme: "Odgovori" };
+    case "nova_poruka": return { naslov: `@${p.od} ti je pisao`, tekst: p.direktno ? `„${p.isecak}”` : `${p.razmena ? "Ponuda za razmenu" : "Poruka"} o oglasu „${p.naslov}”: „${p.isecak}”`, link: razgovor, dugme: "Odgovori" };
     case "nadmasen": return { naslov: "Neko je ponudio više", tekst: `Nova ponuda za „${p.naslov}” je ${rsd(p.iznos)}. Ako ga želiš, ponudi više pre isteka.`, link: oglas, dugme: "Ponudi više" };
     case "nova_ponuda": return { naslov: "Nova ponuda na tvom oglasu", tekst: `Za „${p.naslov}” je ponuđeno ${rsd(p.iznos)}.`, link: oglas, dugme: "Pogledaj licitaciju" };
     case "pobeda": return { naslov: "Pobedio si na licitaciji", tekst: `„${p.naslov}” je tvoj za ${rsd(p.iznos)}. Dogovori plaćanje i preuzimanje sa prodavcem.`, link: razgovor, dugme: "Piši prodavcu" };

@@ -135,7 +135,7 @@ function crtajPoruke(convId) {
   box.classList.toggle("has-thread", !!izabran);
   box.innerHTML = `<ul class="conv-list" aria-label="Razgovori">${razgovoriKes.map((c) => `<li><a class="conv ${izabran?.id === c.id ? "on" : ""}" href="/poruke/${c.id}">
       <span class="avatar" aria-hidden="true">${esc((c.sagovornik || "?")[0].toUpperCase())}</span>
-      <span class="conv-main"><b>@${esc(c.sagovornik)}</b><span class="small muted">${esc(c.listing?.title || "")}</span>
+      <span class="conv-main"><b>@${esc(c.sagovornik)}</b><span class="small muted">${esc(c.listing?.title || "Direktna poruka")}</span>
       <span class="small conv-last">${c.poslednja ? esc((c.poslednja.sender_id === SERVER.korisnik.id ? "Ti: " : "") + c.poslednja.body) : ""}</span></span>
       ${c.neprocitano ? `<span class="count" data-n="${c.neprocitano}">${c.neprocitano}</span>` : ""}</a></li>`).join("")}</ul>
     <div class="thread" id="thread">${izabran ? nitHtml(izabran) : `<p class="muted thread-empty">Izaberi razgovor.</p>`}</div>`;
@@ -148,7 +148,7 @@ function crtajPoruke(convId) {
 function nitHtml(c) {
   const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
-      <div style="flex:1"><b>@${esc(c.sagovornik)}</b><a class="small link" href="/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a></div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
+      <div style="flex:1"><b>@${esc(c.sagovornik)}</b>${c.listing_id ? `<a class="small link" href="/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
     <ol class="msgs" id="poruke-lista">${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
       ${m.kind === "offer" ? ponudaUPoruci(m) : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
@@ -167,7 +167,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ---------- obaveštenja ---------- */
 const OBAV = {
-  nova_poruka: ["message", (p) => `@${p.od} ti je pisao o „${p.naslov}”`, (p, n) => `/poruke/${p.razgovor}`],
+  nova_poruka: ["message", (p) => p.direktno ? `@${p.od} ti je poslao poruku: „${p.isecak}”` : `@${p.od} ti je pisao o „${p.naslov}”`, (p, n) => `/poruke/${p.razgovor}`],
   nadmasen: ["gavel", (p) => `Neko je ponudio ${rsd(p.iznos)} za „${p.naslov}”`, (p, n) => `/oglas/${n.listing_id}`],
   nova_ponuda: ["gavel", (p) => `Nova ponuda ${rsd(p.iznos)} na „${p.naslov}”`, (p, n) => `/oglas/${n.listing_id}`],
   pobeda: ["check", (p) => `Pobedio si: „${p.naslov}” za ${rsd(p.iznos)}`, (p) => `/poruke/${p.razgovor}`],
@@ -253,4 +253,32 @@ document.addEventListener("submit", async (e) => {
   if (error) { msg.textContent = /same|different/i.test(error.message) ? "Nova lozinka mora biti drugačija od stare." : porukaGreske(error); dugme.disabled = false; return; }
   toast("Lozinka je promenjena", "check");
   idiNa("/prijava");
+});
+
+/* ---------- direktna poruka kolekcionaru (bez oglasa) ---------- */
+function dugmePisi(ime, klasa = "btn") {
+  if (!SERVER || !ime || ime === ja() || !PRODAVCI[ime] || blokiran(ime)) return "";
+  return `<button type="button" class="${klasa}" data-pisi="${esc(ime)}">${ikona("message", "sm")}Pošalji poruku</button>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pisi]");
+  if (!b || trebaPrijava()) return;
+  e.preventDefault();
+  const ime = b.dataset.pisi, predlog = b.dataset.tekst || "";
+  prikaziModal(`<form class="modal-box" id="pisiForm" data-ime="${esc(ime)}" role="dialog" aria-modal="true" aria-labelledby="pisiNaslov">
+    <h3 id="pisiNaslov">Poruka za @${esc(ime)}</h3><p class="muted small">Stiže mu odmah na sajt, na telefon ako je uključio obaveštenja, i e-mailom.</p>
+    <textarea name="tekst" required maxlength="2000" aria-label="Tekst poruke">${esc(predlog)}</textarea>
+    <p class="form-msg" id="pisiMsg" role="alert"></p>
+    <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("arrow")}Pošalji</button></div></form>`);
+  const ta = document.querySelector("#pisiForm textarea"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+});
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "pisiForm") return;
+  e.preventDefault();
+  const tekst = f.tekst.value.trim(), msg = document.getElementById("pisiMsg");
+  if (!tekst) { msg.textContent = "Napiši poruku."; return; }
+  const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
+  try { const conv = await SERVER.pisiKorisniku(f.dataset.ime, tekst); zatvoriModal(); toast("Poruka je poslata", "message"); idiNa("/poruke/" + conv); }
+  catch (err) { msg.textContent = porukaGreske(err); dugme.disabled = false; }
 });

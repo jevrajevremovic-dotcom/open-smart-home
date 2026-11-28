@@ -107,7 +107,9 @@ async function crtajRazmenu(s) {
         <div><b>@${esc(k.username)}</b><div class="small muted">ima ${k.ukupno} od ${sve.length}${(k.duplikati || []).length ? ` · ${(k.duplikati || []).length} duplikata` : ""}</div></div></a>
       ${k.zaMene.length ? `<p class="small"><b class="ok-t">Ima višak koji tebi fali:</b> ${kratko(k.zaMene)}</p>` : ""}
       ${k.zaNjega.length ? `<p class="small"><b>Tvoj višak koji njemu fali:</b> ${kratko(k.zaNjega)}</p>` : ""}
-      ${k.zaMene.length && k.zaNjega.length ? `<p class="small muted">Možete da se menjate: javi se preko profila ili njegovog oglasa.</p>` : ""}
+      ${k.zaMene.length && k.zaNjega.length ? `<p class="small ok-t"><b>Možete da se menjate.</b></p>` : ""}
+      ${k.zaMene.length || k.zaNjega.length ? `<div>${dugmePisi(k.username, "btn btn-sm")
+        .replace("data-pisi=", `data-tekst="${esc(`Zdravo! Vidim na Geek Srbiji da skupljaš ${s.naziv}.${k.zaMene.length ? ` Treba mi: ${k.zaMene.slice(0, 15).join(", ")}.` : ""}${k.zaNjega.length ? ` Imam višak koji tebi fali: ${k.zaNjega.slice(0, 15).join(", ")}.` : ""} Da se menjamo?`)}" data-pisi=`)}</div>` : ""}
     </li>`).join("")}</ul>`
     : `<p class="muted">Još niko drugi nije javno označio ovaj serijal. Označi šta imaš i šta ti je višak: kad se pojave drugi, ovde vidite ko šta može da razmeni.</p>`;
 }

@@ -41,7 +41,7 @@ RUTE.prodavac = ([ime]) => {
         <p class="muted">${[proverenBedz(p, "Proveren prodavac"), p.grad && `${ikona("pin", "sm")} ${gradLink(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
         ${p.paketPopust ? `<p class="deal" style="margin-top:8px">${ikona("tag", "sm")}<b>${p.paketPopust.od}+ stvari = −${p.paketPopust.pct}%</b> <span class="muted small">Dodaj oglase u paket i pošalji jednu ponudu.</span></p>` : ""}
         ${p.opis ? `<p style="margin-top:8px;max-width:620px">${esc(p.opis)}</p>` : ""}
-        ${PRODAVCI[ime] && !blokiran(ime) ? `<div style="margin-top:10px">${dugmePrati(ime)}</div>` : ""}
+        ${PRODAVCI[ime] && !blokiran(ime) ? `<div class="row" style="margin-top:10px;gap:8px">${dugmePrati(ime)}${dugmePisi(ime)}</div>` : ""}
         ${ime !== ja() && PRODAVCI[ime] ? `<div class="report-row" style="margin-top:6px">${dugmeBlokiraj(ime, "report-btn")}${dugmePrijavi({ reported_user_id: PRODAVCI[ime].id }, "Prijavi korisnika")}</div>` : ""}
       </div>
       <div class="profile-stats">

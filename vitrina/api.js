@@ -88,10 +88,10 @@ class Server {
       this.sb.from("series").select("*").order("name"),
     ]);
     isprazni(KATALOG);
-    KATALOG.push(...(ki || []).map((k) => ({ id: k.id, naziv: k.name, kat: k.category, brend: k.brand || undefined, godina: k.year || undefined, broj: k.number || undefined,
+    KATALOG.push(...(ki || []).map((k) => ({ id: k.id, naziv: k.name, kat: novaKategorija(k.category), brend: k.brand || undefined, godina: k.year || undefined, broj: k.number || undefined,
       opis: k.description, slika: k.photo ? this.url(k.photo) : undefined, status: k.status, autor: k.created_by, napomena: k.review_note })));
     isprazni(SERIJE);
-    SERIJE.push(...(se || []).map((s) => ({ id: s.id, naziv: s.name, kat: s.category, opis: s.description, kljuc: s.keyword, od: s.num_from ?? undefined, do: s.num_to ?? undefined,
+    SERIJE.push(...(se || []).map((s) => ({ id: s.id, naziv: s.name, kat: novaKategorija(s.category), opis: s.description, kljuc: s.keyword, od: s.num_from ?? undefined, do: s.num_to ?? undefined,
       stavke: s.items || undefined, status: s.status, autor: s.created_by, napomena: s.review_note })));
     osveziKatalog();
   }
@@ -146,7 +146,7 @@ class Server {
 
   mapirajOglas(l) {
     const o = {
-      id: l.id, naslov: l.title, kat: l.category, stanje: l.condition, cena: l.price, staraCena: l.old_price ?? undefined,
+      id: l.id, naslov: l.title, kat: novaKategorija(l.category), stanje: l.condition, cena: l.price, staraCena: l.old_price ?? undefined,
       prodavac: l.seller?.username, grad: l.city, razmena: l.trade, paket: l.bundle, istaknuto: l.featured, gtin: l.gtin ?? undefined,
       opis: l.description, dana: Math.max(0, Math.floor((Date.now() - Date.parse(l.created_at)) / DAN_MS)),
       slike: (l.photos || []).map((p) => this.url(p)), mala: l.thumb ? this.url(l.thumb) : undefined, status: l.status,
@@ -178,7 +178,7 @@ class Server {
     isprazni(OGLASI_DEMO);
     OGLASI_DEMO.push(...data.map((l) => this.mapirajOglas(l)));
     isprazni(PRODATO_DEMO);
-    PRODATO_DEMO.push(...(prodato || []).map((l) => ({ naslov: l.title, kat: l.category, stanje: l.condition, cena: l.final_price ?? l.price,
+    PRODATO_DEMO.push(...(prodato || []).map((l) => ({ naslov: l.title, kat: novaKategorija(l.category), stanje: l.condition, cena: l.final_price ?? l.price,
       dana: Math.floor((Date.now() - Date.parse(l.ended_at || l.created_at)) / DAN_MS) })));
   }
   async osveziOglas(id) {
@@ -224,7 +224,7 @@ class Server {
       this.profili[ime] = true;
       PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true, pratilaca: prat || 0,
         recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
-        polica: (pol || []).map((x) => ({ naziv: x.name, kat: x.category, stanje: x.condition })) };
+        polica: (pol || []).map((x) => ({ naziv: x.name, kat: novaKategorija(x.category), stanje: x.condition })) };
       if (trenutna().startsWith("/prodavac/")) prerender();
     });
   }
@@ -242,7 +242,7 @@ class Server {
     isprazni(PROIZVODI);
     for (const p of prods || []) {
       const ponude = (offers || []).filter((o) => o.product_id === p.id).map((o) => ({ prodavnica: o.shop_id, naslov: o.title, cena: o.price, staraCena: o.old_price, dostupnost: o.availability, link: o.link }));
-      if (ponude.length) PROIZVODI.push({ id: p.id, naziv: p.name, kat: p.category, brend: p.brand, gtin: p.gtin, ponude: ponude.sort((a, b) => a.cena - b.cena) });
+      if (ponude.length) PROIZVODI.push({ id: p.id, naziv: p.name, kat: novaKategorija(p.category), brend: p.brand, gtin: p.gtin, ponude: ponude.sort((a, b) => a.cena - b.cena) });
     }
     isprazni(CENE_ISTORIJA);
     (ist || []).forEach((h) => (CENE_ISTORIJA[h.product_id] ||= []).push([h.day, h.min_price]));
@@ -258,7 +258,7 @@ class Server {
       this.sb.from("event_sellers").select("event_id,day,note,seller:profiles!event_sellers_user_id_fkey(username)"),
     ]);
     isprazni(TRAZENO_DEMO);
-    TRAZENO_DEMO.push(...(tr || []).map((t) => ({ ko: t.username, moja: t.username === this.ime, pojam: t.term, kat: t.category, maxCena: t.max_price, grad: t.city || "", dana: Math.floor((Date.now() - Date.parse(t.created_at)) / DAN_MS) })));
+    TRAZENO_DEMO.push(...(tr || []).map((t) => ({ ko: t.username, moja: t.username === this.ime, pojam: t.term, kat: novaKategorija(t.category), maxCena: t.max_price, grad: t.city || "", dana: Math.floor((Date.now() - Date.parse(t.created_at)) / DAN_MS) })));
     // Broj dolazaka po terminu: „id“ za jednokratne, „id~YYYY-MM-DD“ za termine događaja koji se ponavljaju
     this.dolasci = Object.fromEntries((br || []).map((x) => [x.day ? `${x.event_id}~${x.day}` : x.event_id, x.going]));
     this.idemPocetno = new Set(this.stanje.idem || []); // ovi dolasci su već u brojevima iz baze
@@ -286,8 +286,8 @@ class Server {
     ]);
     this.stanje = {
       zelje: (fav || []).map((f) => f.listing_id),
-      kolekcija: (kol || []).map((k) => ({ id: k.id, naziv: k.name, kat: k.category, stanje: k.condition, nabavna: k.purchase_price, javno: k.public })),
-      potrage: (pot || []).map((t) => ({ id: t.id, pojam: t.term, kat: t.category || "", maxCena: t.max_price, prodavnice: t.include_shops, javno: t.public, vidjeno: t.seen || [] })),
+      kolekcija: (kol || []).map((k) => ({ id: k.id, naziv: k.name, kat: novaKategorija(k.category), stanje: k.condition, nabavna: k.purchase_price, javno: k.public })),
+      potrage: (pot || []).map((t) => ({ id: t.id, pojam: t.term, kat: novaKategorija(t.category) || "", maxCena: t.max_price, prodavnice: t.include_shops, javno: t.public, vidjeno: t.seen || [] })),
       idem: (idem || []).map((x) => (x.day ? `${x.event_id}~${x.day}` : x.event_id)),
       pratim: (prat || []).map((x) => x.seller?.username).filter(Boolean),
       serije: Object.fromEntries((ser || []).map((x) => [x.series_id, { have: x.have, dupes: x.dupes || [], javno: x.public }])),

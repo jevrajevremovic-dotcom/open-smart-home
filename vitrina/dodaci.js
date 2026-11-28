@@ -4,7 +4,7 @@
 
 /* ---------- 1. uvoz oglasa iz nalepljenog teksta (npr. sa Facebooka) ---------- */
 const KAT_RECI = [
-  ["lego", /\blego\b/], ["manga", /manga|anime|one piece|naruto|dragon ball|berserk/],
+  ["lego", /\blego\b/], ["stripovi", /manga|anime|one piece|naruto|dragon ball|berserk/],
   ["stripovi", /strip|zagor|dylan|alan ford|tex\b|mister no|marti/],
   ["slicice", /slicic|panini|\balbum/], ["kartice", /kart|tcg|pokemon|magic|mtg|booster|yu-?gi/],
   ["minijature", /warhammer|minijatur|wargam|age of sigmar|kill team|\bd&d\b/],
@@ -12,9 +12,9 @@ const KAT_RECI = [
   ["igracke", /igrack|transformers|barbie|kinder|he-man|playmobil|tamagotchi|lutk/],
   ["figure", /figur|funko|hot toys|statue|bust/],
   ["videoigre", /ps4|ps5|playstation [45]|xbox|nintendo switch|\bswitch\b|steam deck|igric/],
-  ["retro", /retro|nintendo|sega|playstation|ps1|ps2|game ?boy|konzol|kertrid|atari|commodore/],
-  ["film", /dvd|blu-?ray|steelbook|\bposter|vhs/], ["cd", /\bcd\b|\bcd-?[aeiou]|kaset|compact disc|\bmc\b/], ["vinil", /vinil|ploc|\blp\b|gramofon/],
-  ["marke", /marke|markic|filatel|razglednic|\bfdc\b/], ["numizmatika", /novcic|dinar|kovanic|numizmat|medalj|novcanic/],
+  ["videoigre", /retro|nintendo|sega|playstation|ps1|ps2|game ?boy|konzol|kertrid|atari|commodore/],
+  ["film", /dvd|blu-?ray|steelbook|\bposter|vhs/], ["muzika", /\bcd\b|\bcd-?[aeiou]|kaset|compact disc|\bmc\b|vinil|ploc|\blp\b|gramofon/],
+  ["numizmatika", /marke|markic|filatel|razglednic|\bfdc\b/], ["numizmatika", /novcic|dinar|kovanic|numizmat|medalj|novcanic/],
   ["drustvene", /drustven|board ?game|igr/],
 ];
 function procitajOglas(tekst) {

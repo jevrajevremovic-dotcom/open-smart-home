@@ -89,6 +89,12 @@ if ($prvi === '') {
     . '<h2>Najnoviji oglasi</h2>' . spisak_oglasa(sb("listings?select=$POLJA&status=eq.active&order=created_at.desc&limit=60") ?: []);
 
 } elseif ($prvi === 'oglasi') {
+  // Spojene kategorije: stari linkovi trajno vode na novu
+  $STARE = ['retro' => 'videoigre', 'vinil' => 'muzika', 'cd' => 'muzika', 'manga' => 'stripovi', 'marke' => 'numizmatika'];
+  if (isset($q['kat']) && isset($STARE[$q['kat']])) {
+    $q['kat'] = $STARE[$q['kat']];
+    header('Location: ' . GS_BAZA . '/oglasi?' . http_build_query($q), true, 301); exit;
+  }
   $k = isset($q['kat']) ? kategorija($q['kat']) : null;
   $filter = 'status=eq.active';
   if ($k) {

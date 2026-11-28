@@ -31,7 +31,7 @@ const zelje = () => store.get("zelje", []);
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rsd = (n) => Number(n).toLocaleString("sr-RS").replace(/,/g, ".") + " RSD";
-const kat = (id) => KATEGORIJE.find((k) => k.id === id) || KATEGORIJE[0];
+const kat = (id) => KATEGORIJE.find((k) => k.id === novaKategorija(id)) || KATEGORIJE[0];
 const prodavac = (o) => PRODAVCI[o.prodavac] || { ime: o.prodavac, grad: o.grad, proveren: false, ocena: null, prodato: 0 };
 const grad = (o) => o.grad || prodavac(o).grad;
 const trenutnaCena = (o) => {
@@ -220,7 +220,7 @@ const NASLOVI_TIPA = { licitacija: "Licitacije", razmena: "Za razmenu", paket: "
 function oglasi(params) {
   const f = {
     q: (params.get("q") || "").trim(),
-    kat: params.get("kat") || "",
+    kat: novaKategorija(params.get("kat") || ""),
     stanje: params.getAll("stanje"),
     grad: params.get("grad") || "",
     od: params.get("od") || "",
@@ -428,7 +428,7 @@ function dodaj(params = new URLSearchParams()) {
   SLIKE_FORMA = [];
   const iz = params.get("iz") && kolekcija().find((s) => s.id === params.get("iz"));
   const kt = params.get("katalog") && katalogStavka(params.get("katalog"));
-  const v = { naslov: iz?.naziv || kt?.naziv || params.get("naslov") || "", kat: iz?.kat || kt?.kat || params.get("kat") || "", stanje: iz?.stanje || "" };
+  const v = { naslov: iz?.naziv || kt?.naziv || params.get("naslov") || "", kat: iz?.kat || kt?.kat || novaKategorija(params.get("kat") || ""), stanje: iz?.stanje || "" };
   const procena = iz && proceni(iz);
   return `<form class="form" id="addForm">${iz ? `<input type="hidden" name="izKolekcije" value="${esc(iz.id)}">` : ""}
     <span class="eyebrow">Novi oglas</span>
@@ -530,7 +530,7 @@ function proizvodKartica(p) {
 
 function cene(params) {
   if (!imaCene()) return `<div class="section">${prazno("tag", "Još nema uvezenih cena. Pokreni: node scripts/uvoz-feedova.mjs", "/", "Početna")}</div>`;
-  const q = (params.get("q") || "").trim(), k = params.get("kat") || "", sort = params.get("sort") || "usteda";
+  const q = (params.get("q") || "").trim(), k = novaKategorija(params.get("kat") || ""), sort = params.get("sort") || "usteda";
   let lista = PROIZVODI.filter((p) => (!k || p.kat === k) && (!q || bezKvacica(p.naziv + " " + (p.brend || "")).includes(bezKvacica(q))));
   const sorteri = {
     usteda: (a, b) => usteda(b) - usteda(a),
@@ -671,7 +671,7 @@ function postaviMeta(sel, atr, vrednost) {
 }
 function osveziMetaOznake(delovi, params) {
   const put = "/" + delovi.join("/");
-  const kat = delovi[0] === "oglasi" && KATEGORIJE.some((k) => k.id === params.get("kat")) ? `?kat=${params.get("kat")}` : delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "?tip=licitacija" : "";
+  const kat = delovi[0] === "oglasi" && KATEGORIJE.some((k) => k.id === novaKategorija(params.get("kat") || "")) ? `?kat=${novaKategorija(params.get("kat") || "")}` : delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "?tip=licitacija" : "";
   const kanon = "https://www.geeksrbija.in.rs" + put + kat;
   postaviMeta('link[rel="canonical"]', "href", kanon);
   postaviMeta('meta[property="og:url"]', "content", kanon);
@@ -684,6 +684,8 @@ function ruta() {
   const params = new URLSearchParams(query);
   const delovi = path.split("/").filter(Boolean);
   let html, posle, naslov = "Geek Srbija – kupoprodaja kolekcionarskih stvari";
+  // Spojene kategorije: stari ?kat= linkovi vode na novu kategoriju
+  if (STARE_KATEGORIJE[params.get("kat")]) { params.set("kat", STARE_KATEGORIJE[params.get("kat")]); return idiNa(path + "?" + params, { zameni: true }); }
   // Skriveno poređenje cena: stari linkovi vode na početnu
   if (!CENE_UKLJUCENE && ["cene", "cena", "za-prodavnice"].includes(delovi[0])) return idiNa("/", { zameni: true });
   switch (delovi[0]) {

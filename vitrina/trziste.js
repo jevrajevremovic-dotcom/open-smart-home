@@ -28,23 +28,15 @@ const OCENE_STANJA = {
     ["GD", "Čitan", "Jako izlizan, moguć potpis ili pečat (2)."],
     ["PR", "Loš", "Fali deo korice ili strane (0,5–1)."],
   ] },
-  vinil: { naziv: "Ocena ploče (Goldmine skala)", lista: [
-    ["M", "Mint", "Neslušana, savršena."],
-    ["NM", "Near Mint", "Gotovo savršena, bez vidljivih tragova."],
-    ["VG+", "Very Good Plus", "Sitni tragovi, pušta bez šuma."],
-    ["VG", "Very Good", "Čuje se šum u tihim delovima, ne preskače."],
-    ["G", "Good", "Šum i pucketanje, ali pušta do kraja."],
-    ["P", "Poor", "Preskače ili je napukla."],
+  muzika: { naziv: "Ocena ploče, diska ili kasete (Goldmine skala)", lista: [
+    ["M", "Mint", "Neslušano, neotpakovano ili savršeno."],
+    ["NM", "Near Mint", "Gotovo savršeno: bez ogrebotina, omot i knjižica kao novi."],
+    ["VG+", "Very Good Plus", "Sitni tragovi, pušta bez šuma i greške; traka ne razvlači."],
+    ["VG", "Very Good", "Šum u tihim delovima ili vidljive ogrebotine, ali pušta ceo, ne preskače."],
+    ["G", "Good", "Šum, pucketanje ili ponegde preskače; omot oštećen."],
+    ["P", "Poor", "Ne pušta ceo, napukla ploča ili disk, oštećena traka."],
   ] },
-  cd: { naziv: "Ocena diska ili kasete (Goldmine skala)", lista: [
-    ["M", "Mint", "Neotpakovano ili nikad slušano."],
-    ["NM", "Near Mint", "Disk bez ogrebotina, omot i knjižica kao novi."],
-    ["VG+", "Very Good Plus", "Sitni tragovi, pušta bez greške; traka kasete ne razvlači."],
-    ["VG", "Very Good", "Vidljive ogrebotine ili izlizan omot, ali pušta ceo."],
-    ["G", "Good", "Ponegde preskače ili šušti, omot oštećen."],
-    ["P", "Poor", "Ne pušta ceo, napuknut disk ili oštećena traka."],
-  ] },
-  numizmatika: { naziv: "Ocena novca i maraka", lista: [
+  numizmatika: { naziv: "Ocena novca, maraka i razglednica", lista: [
     ["UNC", "Nekorišćen", "Bez tragova prometa, sjaj kovnice."],
     ["AU", "Skoro nekorišćen", "Najsitniji tragovi na najvišim tačkama."],
     ["XF", "Izuzetno očuvan", "Lako izlizan, svi detalji jasni."],
@@ -54,7 +46,8 @@ const OCENE_STANJA = {
   ] },
 };
 // Nove kategorije: marke, sličice; manga se ocenjuje kao strip (ostale koriste kutiju i kompletnost)
-OCENE_STANJA.marke = { naziv: "Ocena marke", lista: [
+// Marke i razglednice su u istoj kategoriji kao novac: njihove oznake se dodaju na istu skalu
+const OCENE_MARAKA = { naziv: "Ocena marke", lista: [
   ["MNH", "Čista, sa lepkom (**)", "Nikad lepljena, originalni lepak netaknut."],
   ["MH", "Čista, trag lepka (*)", "Nije žigosana, ali ima trag šarnira ili lepka."],
   ["ŽIG", "Žigosana", "Poštanski korišćena, sa žigom."],
@@ -68,8 +61,9 @@ OCENE_STANJA.slicice = { naziv: "Stanje sličica i albuma", lista: [
   ["DEL", "Album delimično popunjen", "Deo sličica je zalepljen."],
   ["OŠT", "Oštećeno", "Pocepano, savijeno ili išarano."],
 ] };
-OCENE_STANJA.manga = OCENE_STANJA.stripovi;
-const skalaOcene = (k) => OCENE_STANJA[k] || KUTIJA;
+OCENE_STANJA.numizmatika.lista.push(...OCENE_MARAKA.lista.map(([k, n, o]) => [k, `Marka: ${n.toLowerCase()}`, o]));
+// Stari id-jevi spojenih kategorija koriste skalu nove kategorije
+const skalaOcene = (k) => OCENE_STANJA[novaKategorija(k)] || KUTIJA;
 const ocenaStanja = (o) => (o.ocenaStanja ? skalaOcene(o.kat).lista.find(([s]) => s === o.ocenaStanja) : null);
 const ocenaStanjaBedz = (o) => { const x = ocenaStanja(o); return x ? `<span class="badge b-grade" title="${esc(`${x[1]}: ${x[2]}`)}">${esc(x[0])}</span>` : ""; };
 const ocenaStanjaOpis = (o) => { const x = ocenaStanja(o); return x ? ` · <b>${esc(x[0])}</b> ${esc(x[1])} <a class="link small" href="/vodic-stanja#${o.kat}" title="${esc(x[2])}">šta to znači?</a>` : ""; };
@@ -96,8 +90,8 @@ RUTE["vodic-stanja"] = () => {
   return { naslov: "Vodič za stanje", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("check", "sm")} Da se kupac i prodavac razumeju</span><h1>Vodič za stanje</h1>
       <p class="muted" style="max-width:640px">Svaki oglas ima osnovno stanje. Za kartice, stripove, ploče, novac i predmete u kutiji prodavac može da doda i precizniju ocenu po skalama koje kolekcionari već koriste.</p></div></div>
       <dl class="grade-list">${STANJA.map((s) => `<div><dt><span class="badge">${esc(s)}</span></dt><dd>${esc(OPIS_STANJA[s])}</dd></div>`).join("")}</dl></section>
-    ${skala("kartice", OCENE_STANJA.kartice, "Kartice")}${skala("stripovi", OCENE_STANJA.stripovi, "Stripovi")}${skala("vinil", OCENE_STANJA.vinil, "Gramofonske ploče")}${skala("cd", OCENE_STANJA.cd, "CD i kasete")}
-    ${skala("numizmatika", OCENE_STANJA.numizmatika, "Novac i medalje")}${skala("marke", OCENE_STANJA.marke, "Marke i razglednice")}${skala("slicice", OCENE_STANJA.slicice, "Sličice i albumi")}${skala("figure", KUTIJA, "Figure, LEGO, igre, modeli, igračke, minijature i filmovi")}`,
+    ${skala("kartice", OCENE_STANJA.kartice, "Kartice")}${skala("stripovi", OCENE_STANJA.stripovi, "Stripovi i manga")}${skala("muzika", OCENE_STANJA.muzika, "Muzika: ploče, CD, kasete")}
+    ${skala("numizmatika", OCENE_STANJA.numizmatika, "Novac, marke i razglednice")}${skala("slicice", OCENE_STANJA.slicice, "Sličice i albumi")}${skala("figure", KUTIJA, "Figure, LEGO, igre i konzole, modeli, igračke, minijature i filmovi")}`,
     posle: () => { const h = location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView(); } };
 };
 
@@ -375,7 +369,7 @@ const mojiPredlozi = (lista, link) => {
 RUTE.katalog = ([id], params) => {
   if (id === "novi") return formaPredmeta(params);
   if (id) return katalogStrana(decodeURIComponent(id));
-  const q = (params.get("q") || "").trim(), k = params.get("kat") || "", n = Math.max(60, +params.get("n") || 60);
+  const q = (params.get("q") || "").trim(), k = novaKategorija(params.get("kat") || ""), n = Math.max(60, +params.get("n") || 60);
   const ponuda = ponudaPoKatalogu(), reci = bezKvacica(q).split(/\s+/).filter(Boolean);
   const sve = odobreniKatalog().filter((x) => (!k || x.kat === k) && reci.every((r) => bezKvacica(`${x.naziv} ${x.brend || ""} ${x.broj || ""}`).includes(r)))
     .sort((a, b) => (ponuda.get(b.id)?.length || 0) - (ponuda.get(a.id)?.length || 0) || a.naziv.localeCompare(b.naziv));
@@ -438,7 +432,7 @@ document.addEventListener("click", (e) => {
 function formaPredmeta(params) {
   if (SERVER && !SERVER.korisnik) { setTimeout(traziPrijavu); return { naslov: "Predloži predmet", html: "" }; }
   const u = params.get("uredi") && katalogStavka(params.get("uredi"));
-  const v = { naziv: u?.naziv || params.get("naziv") || "", kat: u?.kat || params.get("kat") || "", brend: u?.brend || "", godina: u?.godina || "", broj: u?.broj || "", opis: u?.opis || "" };
+  const v = { naziv: u?.naziv || params.get("naziv") || "", kat: u?.kat || novaKategorija(params.get("kat") || ""), brend: u?.brend || "", godina: u?.godina || "", broj: u?.broj || "", opis: u?.opis || "" };
   return { naslov: u ? "Uredi predmet" : "Predloži predmet", html: `<form class="form" id="predmetForm" ${u ? `data-uredi="${esc(u.id)}"` : ""} novalidate>
     <span class="eyebrow">${ikona("shelf", "sm")} Katalog</span><h1>${u ? "Uredi predmet" : "Predloži predmet"}</h1>
     <p class="muted">${u ? "Izmene se odmah objavljuju." : SERVER?.moderator ? "Ti si moderator: predmet se objavljuje odmah." : "Jedan predmet, kako ga kolekcionari znaju. Pre objave ga pregleda moderator."}</p>

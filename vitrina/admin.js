@@ -61,7 +61,7 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------- panel ---------- */
-const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["katalog", "Katalog i serije"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
+const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["katalog", "Katalog i serijali"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
 
 RUTE.admin = (_, params) => {
   if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "/", "Početna")}</section>` };
@@ -324,11 +324,11 @@ async function tabKatalog() {
   await SERVER.ucitajKatalog();
   const autor = (id) => Object.values(PRODAVCI).find((p) => p.id === id)?.ime;
   const red = (tip, x, opis) => `<li class="admin-item"><div class="ai-main">
-      <div class="ai-top"><span class="badge ${tip === "serija" ? "b-trade" : "b-auction"}">${tip === "serija" ? "Serija" : "Predmet"}</span><span class="badge">${esc(kat(x.kat).naziv)}</span>
+      <div class="ai-top"><span class="badge ${tip === "serija" ? "b-trade" : "b-auction"}">${tip === "serija" ? "Serijal" : "Predmet"}</span><span class="badge">${esc(kat(x.kat).naziv)}</span>
         <span class="muted small">${autor(x.autor) ? "predložio @" + esc(autor(x.autor)) : ""}</span></div>
       <p><b>${esc(x.naziv)}</b></p><p class="small muted">${opis}</p>${x.opis ? `<p class="small">${esc(x.opis.slice(0, 240))}</p>` : ""}</div>
     <div class="ai-actions">${x.status === "predlog" ? `<button class="btn btn-primary btn-sm" data-mod-kat="${tip}:${esc(x.id)}:odobri">${ikona("check", "sm")}Odobri</button>` : ""}
-      <a class="btn btn-sm" href="/${tip === "serija" ? "serije/nova" : "katalog/novi"}?uredi=${encodeURIComponent(x.id)}">Uredi</a>
+      <a class="btn btn-sm" href="/${tip === "serija" ? "serijali/nova" : "katalog/novi"}?uredi=${encodeURIComponent(x.id)}">Uredi</a>
       ${x.status === "predlog" ? `<button class="btn-sm-o" data-mod-kat="${tip}:${esc(x.id)}:odbij">Odbij</button>` : `<button class="btn-sm-o" data-mod-kat="${tip}:${esc(x.id)}:obrisi">${ikona("trash", "sm")}Obriši</button>`}</div></li>`;
   const opisPredmeta = (x) => [x.brend, x.godina, x.broj && "broj " + x.broj].filter(Boolean).map(esc).join(" · ") || "bez dodatnih podataka";
   const opisSerije = (x) => `${x.stavke ? `${x.stavke.length} stavki (spisak)` : `brojevi ${x.od}–${x.do}`} · ključna reč „${esc(x.kljuc)}“`;
@@ -345,10 +345,10 @@ document.addEventListener("click", async (e) => {
   const [tip, id, akcija] = b.dataset.modKat.split(":");
   let razlog = null;
   if (akcija === "odbij") {
-    const d = await pitaj({ naslov: tip === "serija" ? "Odbij seriju" : "Odbij predmet", polja: [{ ime: "razlog", oznaka: "Razlog (vidi ga autor)", placeholder: "npr. Već postoji u katalogu" }], dugme: "Odbij", opasno: true });
+    const d = await pitaj({ naslov: tip === "serija" ? "Odbij serijal" : "Odbij predmet", polja: [{ ime: "razlog", oznaka: "Razlog (vidi ga autor)", placeholder: "npr. Već postoji u katalogu" }], dugme: "Odbij", opasno: true });
     if (!d) return; razlog = d.razlog.trim() || null;
   }
-  if (akcija === "obrisi" && !confirm(tip === "serija" ? "Obrisati seriju? Briše se i napredak svih kolekcionara u njoj." : "Obrisati predmet iz kataloga? Oglasi ostaju, samo se odvezuju od predmeta.")) return;
+  if (akcija === "obrisi" && !confirm(tip === "serija" ? "Obrisati serijal? Briše se i napredak svih kolekcionara u njemu." : "Obrisati predmet iz kataloga? Oglasi ostaju, samo se odvezuju od predmeta.")) return;
   try {
     await SERVER.rpc("mod_katalog", { p_tip: tip, p_id: id, p_akcija: akcija, p_razlog: razlog });
     toast({ odobri: "Objavljeno", odbij: "Predlog je odbijen", obrisi: "Obrisano" }[akcija], "check");

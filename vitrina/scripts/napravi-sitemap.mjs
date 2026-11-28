@@ -20,7 +20,7 @@ const bezKvacica = (s) => s.toLowerCase().replace(/đ/g, "dj").normalize("NFD").
 const slug = (g) => bezKvacica(g).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const baza = `https://${domen.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
 const adrese = [
-  "/", "/oglasi", "/oglasi?tip=licitacija", "/katalog", "/gradovi", "/serije", "/dogadjaji", "/trazim", "/vodic-stanja", "/uslovi", "/privatnost", "/proveren-prodavac",
+  "/", "/oglasi", "/oglasi?tip=licitacija", "/katalog", "/gradovi", "/serijali", "/dogadjaji", "/trazim", "/vodic-stanja", "/uslovi", "/privatnost", "/proveren-prodavac",
   ...ctx.KATEGORIJE.map((k) => `/oglasi?kat=${k.id}`),
   ...ctx.GRADOVI.map((g) => `/grad/${slug(g)}`),
 ];

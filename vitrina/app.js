@@ -190,7 +190,7 @@ function početna() {
 
   ${traka("Prilika", "Sniženo", "/oglasi?tip=snizeno", snizeno)}
   ${traka("Više za manje", "Paketi i kolekcije", "/oglasi?tip=paket", paketi)}
-  <section class="section"><a class="banner series-banner" href="/serije"><div><span class="eyebrow" style="color:inherit">Novo</span><h2>Skupljaš seriju?</h2><p>Označi brojeve koje imaš, a mi ti pokažemo gde da nađeš one koji fale.</p></div><span class="btn">${ikona("shelf")}Moje serije</span></a></section>
+  <section class="section"><a class="banner series-banner" href="/serijali"><div><span class="eyebrow" style="color:inherit">Novo</span><h2>Skupljaš serijal?</h2><p>Označi brojeve koje imaš, a mi ti pokažemo gde da nađeš one koji fale.</p></div><span class="btn">${ikona("shelf")}Moji serijali</span></a></section>
 
   <section class="section">
     <div class="section-head"><div><span class="eyebrow">Poverenje</span><h2>Provereni prodavci</h2></div></div>

@@ -24,29 +24,29 @@ function oglasiZaStavku(s, st) {
   });
 }
 
-RUTE.serije = ([id], params) => {
+RUTE.serijali = ([id], params) => {
   if (id === "nova") return formaSerije(params);
   const stanje = serijeStanje();
   if (!id) {
     const lista = odobreneSerije().sort((a, b) => (stanje[b.id]?.have?.length || 0) - (stanje[a.id]?.have?.length || 0) || a.naziv.localeCompare(b.naziv));
-    return { naslov: "Kolekcionarske serije", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Skupljaj komplet</span><h1>Serije</h1>
-      <p class="muted" style="max-width:640px">Izaberi seriju, označi šta imaš i šta ti je višak. Vidiš šta ti fali, gde to ima u oglasima i ko od kolekcionara ima duplikat koji tebi treba.</p></div>
-      <a class="btn btn-primary" href="/serije/nova">${ikona("plus")}Napravi seriju</a></div>
-      ${mojiPredlozi(SERIJE, "/serije")}
+    return { naslov: "Kolekcionarski serijali", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Skupljaj komplet</span><h1>Serijali</h1>
+      <p class="muted" style="max-width:640px">Izaberi serijal, označi šta imaš i šta ti je višak. Vidiš šta ti fali, gde to ima u oglasima i ko od kolekcionara ima duplikat koji tebi treba.</p></div>
+      <a class="btn btn-primary" href="/serijali/nova">${ikona("plus")}Napravi serijal</a></div>
+      ${mojiPredlozi(SERIJE, "/serijali")}
       ${lista.length ? `<div class="series-grid">${lista.map((s) => { const sve = stavkeSerije(s), st = stanje[s.id] || {}, imam = st.have?.length || 0, k = kat(s.kat);
-        return `<a class="series-card" href="/serije/${s.id}"><span class="thumb" style="background:${k.boja}">${ikona(k.ikona)}</span>
+        return `<a class="series-card" href="/serijali/${s.id}"><span class="thumb" style="background:${k.boja}">${ikona(k.ikona)}</span>
           <span><b>${esc(s.naziv)}</b><span class="small muted">${imam ? `${imam} od ${sve.length}` : `${sve.length} ${s.stavke ? "stavki" : "brojeva"}`}${st.dupes?.length ? ` · ${st.dupes.length} duplikata` : ""}</span>
           <span class="bar"><span style="width:${(imam / sve.length) * 100}%"></span></span></span></a>`; }).join("")}</div>`
-        : prazno("shelf", "Još nema serija. Napravi prvu: npr. Zagor 1–100, Tex, Dylan Dog ili Funko Pop linija koju skupljaš.", "/serije/nova", "Napravi seriju")}</section>` };
+        : prazno("shelf", "Još nema serijala. Napravi prvi: npr. Zagor 1–100, Tex, Dylan Dog ili Funko Pop linija koju skupljaš.", "/serijali/nova", "Napravi serijal")}</section>` };
   }
   const s = SERIJE.find((x) => x.id === id);
-  if (!s) return { naslov: "Serija", html: `<div class="section">${prazno("shelf", "Serija ne postoji.", "/serije", "Sve serije")}</div>` };
+  if (!s) return { naslov: "Serijal", html: `<div class="section">${prazno("shelf", "Serijal ne postoji.", "/serijali", "Svi serijali")}</div>` };
   const sve = stavkeSerije(s), st = stanjeSerije(s.id), imam = new Set(st.have), visak = new Set(st.dupes), fale = sve.filter((x) => !imam.has(x));
   const ponuda = fale.map((x) => [x, oglasiZaStavku(s, x)]).filter(([, l]) => l.length);
   const ceka = s.status && s.status !== "odobren";
   setTimeout(() => crtajRazmenu(s));
-  return { naslov: s.naziv, html: `<nav class="crumbs"><a href="/serije">Serije</a><span aria-hidden="true">/</span><span>${esc(s.naziv)}</span></nav>
-    ${ceka ? `<div class="panel">${ikona("clock", "sm")} <b>${STATUS_PREDLOGA[s.status]}</b>${s.napomena ? `: ${esc(s.napomena)}` : ""}. Seriju vidiš samo ti i moderatori dok je ne odobre.</div>` : ""}
+  return { naslov: s.naziv, html: `<nav class="crumbs"><a href="/serijali">Serijali</a><span aria-hidden="true">/</span><span>${esc(s.naziv)}</span></nav>
+    ${ceka ? `<div class="panel">${ikona("clock", "sm")} <b>${STATUS_PREDLOGA[s.status]}</b>${s.napomena ? `: ${esc(s.napomena)}` : ""}. Serijal vidiš samo ti i moderatori dok ga ne odobre.</div>` : ""}
     <section class="section" style="padding-top:8px"><span class="eyebrow">${ikona(kat(s.kat).ikona, "sm")} ${esc(kat(s.kat).naziv)}</span><h1 style="font-size:clamp(28px,4vw,42px)">${esc(s.naziv)}</h1>
       ${s.opis ? `<p class="muted" style="max-width:680px">${esc(s.opis)}</p>` : ""}
       <p style="margin-top:8px">Imaš <b>${imam.size}</b> od ${sve.length}${visak.size ? ` · <b>${visak.size}</b> duplikata za razmenu` : ""}. ${SERVER && !SERVER.korisnik ? "Prijavi se da bi se izbor sačuvao." : ""}</p>
@@ -56,9 +56,9 @@ RUTE.serije = ([id], params) => {
         return `<button type="button" class="si-item ${ima ? "on" : ""} ${dup ? "dup" : ""} ${u ? "avail" : ""}" data-serija="${s.id}" data-stavka="${esc(x)}" aria-pressed="${ima}" title="${dup ? "imam i višak" : ima ? "imam" : u ? "fali, ima u oglasima" : "fali"}">${esc(x)}${dup ? "<sup>+</sup>" : ""}</button>`; }).join("")}</div>
       <p class="small muted" style="margin-top:8px"><span class="legend on"></span> imam <span class="legend dup"></span> višak za razmenu <span class="legend avail"></span> fali, a ima u oglasima</p>
       ${SERVER?.korisnik ? `<label class="check-inline small" style="margin-top:12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" data-serija-javno="${s.id}" ${st.javno ? "checked" : ""}> Prikaži moj napredak i duplikate na profilu i u razmeni</label>` : ""}
-      ${SERVER?.moderator ? `<p style="margin-top:10px"><a class="link small" href="/serije/nova?uredi=${encodeURIComponent(s.id)}">Uredi seriju</a></p>` : ""}
+      ${SERVER?.moderator ? `<p style="margin-top:10px"><a class="link small" href="/serijali/nova?uredi=${encodeURIComponent(s.id)}">Uredi serijal</a></p>` : ""}
     </section>
-    <section class="section" id="razmena"><div class="section-head"><div><span class="eyebrow">${ikona("swap", "sm")} Razmena</span><h2>Kolekcionari ove serije</h2></div></div>
+    <section class="section" id="razmena"><div class="section-head"><div><span class="eyebrow">${ikona("swap", "sm")} Razmena</span><h2>Kolekcionari ovog serijala</h2></div></div>
       <div id="razmenaLista"><p class="muted">Učitavam…</p></div></section>
     ${ponuda.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Fali ti</span><h2>U ponudi na Geek Srbiji</h2></div></div>
       ${mreža([...new Map(ponuda.flatMap(([, l]) => l).map((o) => [o.id, o])).values()])}</section>`
@@ -109,17 +109,17 @@ async function crtajRazmenu(s) {
       ${k.zaNjega.length ? `<p class="small"><b>Tvoj višak koji njemu fali:</b> ${kratko(k.zaNjega)}</p>` : ""}
       ${k.zaMene.length && k.zaNjega.length ? `<p class="small muted">Možete da se menjate: javi se preko profila ili njegovog oglasa.</p>` : ""}
     </li>`).join("")}</ul>`
-    : `<p class="muted">Još niko drugi nije javno označio ovu seriju. Označi šta imaš i šta ti je višak: kad se pojave drugi, ovde vidite ko šta može da razmeni.</p>`;
+    : `<p class="muted">Još niko drugi nije javno označio ovaj serijal. Označi šta imaš i šta ti je višak: kad se pojave drugi, ovde vidite ko šta može da razmeni.</p>`;
 }
 
 // Pravljenje serije (i izmena za moderatora)
 function formaSerije(params) {
-  if (SERVER && !SERVER.korisnik) { setTimeout(traziPrijavu); return { naslov: "Napravi seriju", html: "" }; }
+  if (SERVER && !SERVER.korisnik) { setTimeout(traziPrijavu); return { naslov: "Napravi serijal", html: "" }; }
   const u = params.get("uredi") && SERIJE.find((x) => x.id === params.get("uredi"));
   const vrsta = u?.stavke ? "spisak" : "brojevi";
-  return { naslov: u ? "Uredi seriju" : "Napravi seriju", html: `<form class="form" id="serijaForm" ${u ? `data-uredi="${esc(u.id)}"` : ""} novalidate>
-    <span class="eyebrow">${ikona("shelf", "sm")} Serije</span><h1>${u ? "Uredi seriju" : "Napravi seriju"}</h1>
-    <p class="muted">${u ? "Izmene se odmah objavljuju." : SERVER?.moderator ? "Ti si moderator: serija se objavljuje odmah." : "Kad je moderator odobri, svi mogu da je skupljaju i da se menjaju duplikatima."}</p>
+  return { naslov: u ? "Uredi serijal" : "Napravi serijal", html: `<form class="form" id="serijaForm" ${u ? `data-uredi="${esc(u.id)}"` : ""} novalidate>
+    <span class="eyebrow">${ikona("shelf", "sm")} Serijali</span><h1>${u ? "Uredi serijal" : "Napravi serijal"}</h1>
+    <p class="muted">${u ? "Izmene se odmah objavljuju." : SERVER?.moderator ? "Ti si moderator: serijal se objavljuje odmah." : "Kad ga moderator odobri, svi mogu da ga skupljaju i da se menjaju duplikatima."}</p>
     <div class="form-card">
       <label class="field"><span>Naziv</span><input name="naziv" required minlength="3" maxlength="120" value="${esc(u?.naziv || "")}" placeholder="npr. Tex Willer – Lunov magnus strip"></label>
       <div class="two">
@@ -139,7 +139,7 @@ function formaSerije(params) {
         <textarea name="stavke" rows="8" maxlength="20000" placeholder="Harry Potter #01&#10;Hermiona #02&#10;Ron #03">${esc((u?.stavke || []).join("\n"))}</textarea><span class="help">Od 2 do 500 stavki.</span></label>
       <label class="field"><span>Opis <span class="muted small">(nije obavezno)</span></span><textarea name="opis" rows="3" maxlength="1000" placeholder="Koje izdanje, specijalna izdanja, kako se broji…">${esc(u?.opis || "")}</textarea></label>
       <p class="form-msg" id="serijaMsg" role="alert"></p>
-      <button class="btn btn-primary btn-block" style="margin-top:18px" type="submit">${ikona(u ? "check" : "plus")}${u ? "Sačuvaj" : "Pošalji seriju"}</button>
+      <button class="btn btn-primary btn-block" style="margin-top:18px" type="submit">${ikona(u ? "check" : "plus")}${u ? "Sačuvaj" : "Pošalji serijal"}</button>
     </div></form>` };
 }
 document.addEventListener("change", (e) => {
@@ -153,7 +153,7 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("serijaMsg");
   const greska = (t, polje) => { msg.textContent = t; f[polje]?.focus(); };
-  if (d.naziv.trim().length < 3) return greska("Upiši naziv serije.", "naziv");
+  if (d.naziv.trim().length < 3) return greska("Upiši naziv serijala.", "naziv");
   if (d.kljuc.trim().length < 2) return greska("Upiši ključnu reč (npr. naziv stripa ili linije).", "kljuc");
   const p = { naziv: d.naziv.trim(), kat: d.kat, kljuc: d.kljuc.trim(), opis: d.opis.trim() };
   if (d.vrsta === "spisak") {
@@ -163,18 +163,18 @@ document.addEventListener("submit", async (e) => {
   } else {
     const od = +d.od, do_ = +d.do;
     if (!Number.isInteger(od) || !Number.isInteger(do_) || do_ < od) return greska("Proveri brojeve: „do“ mora biti veći od „od“.", "do");
-    if (do_ - od >= 2000) return greska("Serija može imati najviše 2.000 brojeva.", "do");
+    if (do_ - od >= 2000) return greska("Serijal može imati najviše 2.000 brojeva.", "do");
     Object.assign(p, { od, do: do_ });
   }
-  if (!SERVER) { toast("Serije rade kada je sajt povezan sa serverom", "shelf"); return; }
+  if (!SERVER) { toast("Serijali rade kada je sajt povezan sa serverom", "shelf"); return; }
   const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
   try {
     let id = f.dataset.uredi;
     if (id) await SERVER.rpc("mod_katalog", { p_tip: "serija", p_id: id, p_akcija: "izmeni", p_polja: p });
     else id = await SERVER.rpc("predlozi_seriju", { p });
     await SERVER.ucitajKatalog();
-    toast(f.dataset.uredi || SERVER.moderator ? "Serija je objavljena" : "Hvala! Serija čeka odobrenje moderatora.", "shelf");
-    idiNa(f.dataset.uredi || SERVER.moderator ? "/serije/" + id : "/serije");
+    toast(f.dataset.uredi || SERVER.moderator ? "Serijal je objavljen" : "Hvala! Serijal čeka odobrenje moderatora.", "shelf");
+    idiNa(f.dataset.uredi || SERVER.moderator ? "/serijali/" + id : "/serijali");
   } catch (err) { msg.textContent = porukaGreske(err); dugme.disabled = false; }
 });
 
@@ -189,8 +189,11 @@ function serijeNaProfilu(ime) {
   }
   const l = javneSerijeKes[ime];
   if (!l?.length) return "";
-  return `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Skuplja</span><h2>Serije</h2></div></div>
-    <div class="series-grid" style="margin-top:0">${l.map((x) => `<a class="series-card" href="/serije/${x.series_id}"><span class="thumb" style="background:var(--primary)">${ikona("shelf")}</span>
+  return `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Skuplja</span><h2>Serijali</h2></div></div>
+    <div class="series-grid" style="margin-top:0">${l.map((x) => `<a class="series-card" href="/serijali/${x.series_id}"><span class="thumb" style="background:var(--primary)">${ikona("shelf")}</span>
       <span><b>${esc(x.name)}</b><span class="small muted">${x.imam} od ${x.ukupno}${x.duplikata ? ` · ${x.duplikata} duplikata za razmenu` : ""}</span>
       <span class="bar"><span style="width:${(x.imam / x.ukupno) * 100}%"></span></span></span></a>`).join("")}</div></section>`;
 }
+
+// Stare adrese (/serije, /serije/<id>) vode na novi naziv
+RUTE.serije = ([id]) => { setTimeout(() => idiNa("/serijali" + (id ? "/" + id : ""), { zameni: true })); return { naslov: "Serijali", html: "" }; };

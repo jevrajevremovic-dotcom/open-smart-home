@@ -23,9 +23,19 @@ case "$VITRINA_SUPABASE_ANON_KEY" in sb_secret_*) echo "To je tajni ključ, ne a
 if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role"'; then echo "To je service_role ključ, ne anon ključ. Prekidam." >&2; exit 1; fi
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
-mkdir -p "$IZLAZ"
-cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js serije.js dogadjaji.js pravno.js bezbednost.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
+mkdir -p "$IZLAZ/seo"
+cp seo/lib.php "$IZLAZ/seo/"
+cp index.php sitemap.php index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js serije.js dogadjaji.js pravno.js bezbednost.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
+
+# Serverski SEO (index.php, sitemap.php) čita javne podatke istim anon ključem
+cat > "$IZLAZ/seo/config.php" <<EOF
+<?php
+if (!defined('GS_SEO')) { http_response_code(403); exit; }
+const GS_SB_URL = '${VITRINA_SUPABASE_URL}';
+const GS_SB_KEY = '${VITRINA_SUPABASE_ANON_KEY}';
+const GS_BAZA = 'https://www.${DOMEN:-geeksrbija.in.rs}';
+EOF
 
 cat > "$IZLAZ/config.js" <<EOF
 // Napravljeno skriptom scripts/objavi.sh $(date -u +%Y-%m-%dT%H:%MZ)
@@ -46,6 +56,9 @@ RewriteEngine On
 # Iza Cloudflare-a server ne vidi HTTPS direktno; preusmerava se samo kad Cloudflare javi da je zahtev bio http
 RewriteCond %{HTTP:X-Forwarded-Proto} =http
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# Jedna adresa sajta za Google: bez www → www
+RewriteCond %{HTTP_HOST} ^geeksrbija\.in\.rs$ [NC]
+RewriteRule ^ https://www.geeksrbija.in.rs%{REQUEST_URI} [L,R=301]
 
 <IfModule mod_headers.c>
   Header always set Strict-Transport-Security "max-age=31536000"
@@ -67,12 +80,17 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 AddType application/manifest+json .webmanifest
 Options -Indexes
-DirectoryIndex index.html
+DirectoryIndex index.php index.html
 
-# Prave adrese (/oglas/5): sve što nije postojeći fajl ili fascikla vodi na index.html, a ruter bira stranu
+# Pomoćni PHP fajlovi nisu za javnost; mapa sajta se pravi iz baze
+RewriteRule ^seo/ - [F,L]
+RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+
+# Prave adrese (/oglas/5): sve što nije postojeći fajl ili fascikla vodi na index.php
+# (serverski naslov, opis i sadržaj za Google), a ruter u pregledaču crta stranu
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ /index.html [L]
+RewriteRule ^ /index.php [L]
 EOF
 
 # Content-Security-Policy: skripte samo sa sajta, jsdelivr (supabase-js) i Cloudflare Turnstile;

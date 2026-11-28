@@ -1169,3 +1169,4 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 :root[data-theme="dark"] .scam-warn { color: #ffc9b0; background: #3a1c10; border-color: #6e3a22; }
 .ts-widget { margin-top: 12px; }
 .ts-widget { margin-top: 12px; }
+.seo-pre h1 { font-size: clamp(28px, 4vw, 40px); } .seo-lista { padding-left: 18px; line-height: 1.8; }

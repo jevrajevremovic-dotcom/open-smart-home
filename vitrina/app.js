@@ -658,6 +658,24 @@ function zaProdavnice() {
 }
 
 /* ---------- ruter ---------- */
+// Adresa koju je server (index.php) već opisao naslovom i opisom; dok je korisnik na njoj, pregledač ih ne menja
+let serverskaStrana = document.querySelector('meta[name="robots"]') ? location.pathname + location.search : null;
+const PRIVATNE_STRANE = ["poruke", "prijava", "admin", "obavestenja", "dodaj", "zelje", "kolekcija", "nova-lozinka"];
+function postaviMeta(sel, atr, vrednost) {
+  let el = document.head.querySelector(sel);
+  if (!el) { el = document.createElement(sel.startsWith("link") ? "link" : "meta"); const [, k, v] = sel.match(/\[(\w+)="([^"]+)"\]/); el.setAttribute(k, v); document.head.append(el); }
+  el.setAttribute(atr, vrednost);
+}
+function osveziMetaOznake(delovi, params) {
+  const put = "/" + delovi.join("/");
+  const kat = delovi[0] === "oglasi" && KATEGORIJE.some((k) => k.id === params.get("kat")) ? `?kat=${params.get("kat")}` : delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "?tip=licitacija" : "";
+  const kanon = "https://www.geeksrbija.in.rs" + put + kat;
+  postaviMeta('link[rel="canonical"]', "href", kanon);
+  postaviMeta('meta[property="og:url"]', "content", kanon);
+  postaviMeta('meta[name="robots"]', "content", PRIVATNE_STRANE.includes(delovi[0]) ? "noindex,nofollow" : "index,follow");
+  const o = delovi[0] === "oglas" && nadjiOglas(delovi[1]);
+  if (o) postaviMeta('meta[name="description"]', "content", `${o.naslov}, ${o.stanje.toLowerCase()}, ${rsd(o.cena)}, ${grad(o)}. ${o.opis || ""}`.slice(0, 155));
+}
 function ruta() {
   const [path, query = ""] = trenutna().split("?");
   const params = new URLSearchParams(query);
@@ -679,7 +697,8 @@ function ruta() {
   }
   $("#app").innerHTML = html;
   posle?.();
-  document.title = naslov;
+  // Pri prvom učitavanju server (index.php) je već postavio pun naslov i opis za Google; posle ih menja pregledač
+  if (serverskaStrana !== location.pathname + location.search) { serverskaStrana = null; document.title = naslov; osveziMetaOznake(delovi, params); }
   $("#searchInput").value = params.get("q") || "";
   osveziZaglavlje(delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "licitacija" : delovi[0] === "cena" ? "cene" : delovi[0] === "dogadjaj" ? "dogadjaji" : delovi[0] === "prodavac" && decodeURIComponent(delovi[1] || "") === ja() ? "kolekcija" : delovi[0] === "poruke" ? "poruke" : delovi[0]);
   if (delovi[0] === "dodaj") crtajSlikeForme();

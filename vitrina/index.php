@@ -1,0 +1,238 @@
+<?php
+// Geek Srbija: svaka strana dobija pravi naslov, opis, kanonsku adresu, podatke za Google (JSON-LD)
+// i osnovni sadržaj u HTML-u, pre nego što se učita JavaScript. Pregledač posle crta celu aplikaciju kao i ranije.
+// Nepostojeće strane vraćaju 404, privatne strane imaju noindex.
+define('GS_SEO', 1);
+require __DIR__ . '/seo/lib.php';
+
+$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/');
+$put = rawurldecode($uri['path'] ?? '/');
+parse_str($uri['query'] ?? '', $q);
+$d = array_values(array_filter(explode('/', $put), 'strlen'));
+$prvi = $d[0] ?? '';
+$drugi = $d[1] ?? '';
+
+$OPIS = 'Pijaca za kolekcionare u Srbiji: kupuj, prodaj, licitiraj i menjaj figure, kartice, stripove, LEGO, retro igre, vinil i društvene igre.';
+$s = [
+  'status' => 200, 'naslov' => 'Geek Srbija – kupoprodaja kolekcionarskih stvari', 'opis' => $OPIS,
+  'kanon' => GS_BAZA . ($put === '/' ? '/' : rtrim($put, '/')), 'robots' => 'index,follow', 'slika' => GS_BAZA . '/og.png',
+  'tip' => 'website', 'ld' => [], 'telo' => '',
+];
+
+// Spisak oglasa kao obični linkovi (Google preko njih nalazi oglase)
+function spisak_oglasa($oglasi) {
+  if (!$oglasi) return '';
+  $h = '<ul class="seo-lista">';
+  foreach ($oglasi as $o) {
+    $h .= '<li><a href="/oglas/' . (int)$o['id'] . '">' . h($o['title']) . '</a> · ' . rsd($o['price']) . ' · ' . h($o['city']) . '</li>';
+  }
+  return $h . '</ul>';
+}
+$POLJA = 'id,title,price,city,category,created_at';
+function mrvice($stavke) {
+  $l = [];
+  foreach ($stavke as $i => $x) $l[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $x[0], 'item' => GS_BAZA . $x[1]];
+  return ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $l];
+}
+function nema(&$s, $tekst) {
+  $s['status'] = 404; $s['robots'] = 'noindex,follow';
+  $s['naslov'] = 'Strana ne postoji – Geek Srbija';
+  $s['telo'] = '<h1>' . h($tekst) . '</h1><p><a href="/oglasi">Pogledaj sve oglase</a></p>';
+}
+
+$STATICNE = [
+  'katalog' => ['Katalog kolekcionarskih predmeta', 'Katalog figura, kartica, stripova, LEGO setova i drugih predmeta koji prave kolekcionari: ko ima, ko traži i koliko košta.'],
+  'gradovi' => ['Kolekcionari po gradovima', 'Kolekcionarski oglasi, prodavci i događaji po gradovima Srbije. Kupuj blizu sebe i preuzmi lično.'],
+  'serijali' => ['Serijali – prati šta ti fali', 'Prati kolekciju stripova, sličica i kartica po brojevima, označi duplikate i nađi kolekcionare za razmenu.'],
+  'dogadjaji' => ['Kolekcionarski događaji u Srbiji', 'Sajmovi stripa, turniri, buvljaci i okupljanja kolekcionara u Srbiji: datumi, mesta i ko od prodavaca dolazi.'],
+  'trazim' => ['Šta kolekcionari traže', 'Spisak predmeta koje kolekcionari u Srbiji traže. Javi se ako imaš nešto od ovoga.'],
+  'vodic-stanja' => ['Vodič za stanje predmeta', 'Kako se ocenjuje stanje stripova, kartica, figura, ploča i igara: od „Novo neotvoreno“ do „Oštećeno“.'],
+  'proveren-prodavac' => ['Proveren prodavac', 'Šta znači oznaka Proveren prodavac na Geek Srbiji i kako se dobija.'],
+  'bezbedna-kupovina' => ['Kako da kupuješ bezbedno', 'Saveti za bezbednu kupovinu kolekcionarskih stvari: najčešće prevare, plaćanje, slanje i šta da radiš ako nešto nije u redu.'],
+  'uslovi' => ['Pravila korišćenja', 'Pravila korišćenja sajta Geek Srbija.'],
+  'privatnost' => ['Politika privatnosti', 'Kako Geek Srbija čuva i koristi lične podatke.'],
+];
+$PRIVATNE = ['poruke', 'prijava', 'admin', 'obavestenja', 'dodaj', 'zelje', 'kolekcija', 'nova-lozinka'];
+
+if ($prvi === '') {
+  $s['naslov'] = 'Geek Srbija – pijaca za kolekcionare: figure, kartice, stripovi, LEGO';
+  $s['ld'][] = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Geek Srbija', 'url' => GS_BAZA . '/',
+    'inLanguage' => 'sr', 'potentialAction' => ['@type' => 'SearchAction', 'target' => GS_BAZA . '/oglasi?q={search_term_string}', 'query-input' => 'required name=search_term_string']];
+  $kat = '';
+  foreach ($GS_PODACI['kategorije'] as $k) $kat .= '<li><a href="/oglasi?kat=' . h($k['id']) . '">' . h($k['naziv']) . '</a></li>';
+  $s['telo'] = '<h1>Geek Srbija – pijaca za kolekcionare</h1><p>' . h($OPIS) . '</p><h2>Kategorije</h2><ul class="seo-lista">' . $kat . '</ul>'
+    . '<h2>Najnoviji oglasi</h2>' . spisak_oglasa(sb("listings?select=$POLJA&status=eq.active&order=created_at.desc&limit=60") ?: []);
+
+} elseif ($prvi === 'oglasi') {
+  $k = isset($q['kat']) ? kategorija($q['kat']) : null;
+  $filter = 'status=eq.active';
+  if ($k) {
+    $s['naslov'] = $k['naziv'] . ' – oglasi kolekcionara | Geek Srbija';
+    $s['opis'] = $k['naziv'] . ': oglasi kolekcionara iz cele Srbije. Kupuj, licitiraj i menjaj na Geek Srbiji.';
+    $s['kanon'] = GS_BAZA . '/oglasi?kat=' . rawurlencode($k['id']);
+    $filter .= '&category=eq.' . rawurlencode($k['id']);
+    $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'], '/oglasi?kat=' . $k['id']]]);
+  } elseif (($q['tip'] ?? '') === 'licitacija') {
+    $s['naslov'] = 'Licitacije kolekcionarskih stvari | Geek Srbija';
+    $s['opis'] = 'Aktivne licitacije: figure, kartice, stripovi, LEGO i retro igre. Ponudi i pobedi na Geek Srbiji.';
+    $s['kanon'] = GS_BAZA . '/oglasi?tip=licitacija';
+    $filter .= '&is_auction=is.true';
+  } else {
+    $s['naslov'] = 'Svi kolekcionarski oglasi | Geek Srbija';
+    $s['kanon'] = GS_BAZA . '/oglasi';
+  }
+  // Pretraga i ostali filteri: Google prati linkove, ali ih ne indeksira kao zasebne strane
+  $poznato = array_intersect_key($q, ['kat' => 1, 'tip' => 1]);
+  if (count($q) > count($poznato) || (isset($q['kat']) && !$k)) $s['robots'] = 'noindex,follow';
+  $s['telo'] = '<h1>' . h(preg_replace('/ \|.*$/', '', $s['naslov'])) . '</h1>' . spisak_oglasa(sb("listings?select=$POLJA&$filter&order=created_at.desc&limit=200") ?: []);
+
+} elseif ($prvi === 'oglas' && ctype_digit($drugi)) {
+  $r = sb('listings?select=id,title,description,price,final_price,photos,status,condition,city,category,is_auction,ends_at,created_at,grade,seller:profiles!listings_seller_id_fkey(username)&id=eq.' . $drugi);
+  $o = $r[0] ?? null;
+  if ($r === null) { /* baza nije odgovorila: obična strana, bez 404 */ }
+  elseif (!$o) nema($s, 'Oglas ne postoji ili je uklonjen');
+  else {
+    $k = kategorija($o['category']);
+    $cena = $o['final_price'] ?: $o['price'];
+    $prodato = $o['status'] !== 'active';
+    $s['naslov'] = $o['title'] . ' – ' . rsd($cena) . ($prodato ? ' (prodato)' : '') . ' | Geek Srbija';
+    $s['opis'] = kratko(($prodato ? 'Prodato. ' : '') . $o['title'] . ', ' . mb_strtolower($o['condition'], 'UTF-8') . ', ' . rsd($cena) . ', ' . $o['city'] . '. ' . $o['description']);
+    $s['kanon'] = GS_BAZA . '/oglas/' . (int)$o['id'];
+    $s['tip'] = 'product';
+    $slike = array_map('slika', $o['photos'] ?: []);
+    if ($slike) $s['slika'] = $slike[0];
+    $novo = in_array($o['condition'], ['Novo neotvoreno', 'Mint'], true);
+    $proizvod = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $o['title'],
+      'description' => kratko($o['description'] ?: $o['title'], 500), 'category' => $k['naziv'] ?? null,
+      'offers' => ['@type' => 'Offer', 'url' => $s['kanon'], 'price' => (string)$cena, 'priceCurrency' => 'RSD',
+        'availability' => $prodato ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+        'itemCondition' => $o['condition'] === 'Oštećeno' ? 'https://schema.org/DamagedCondition' : ($o['condition'] === 'Novo neotvoreno' ? 'https://schema.org/NewCondition' : 'https://schema.org/UsedCondition'),
+        'seller' => ['@type' => 'Person', 'name' => $o['seller']['username'] ?? 'kolekcionar'],
+        'areaServed' => 'RS']];
+    if ($slike) $proizvod['image'] = $slike;
+    $s['ld'][] = array_filter($proizvod);
+    $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'] ?? 'Oglasi', '/oglasi?kat=' . $o['category']], [$o['title'], '/oglas/' . (int)$o['id']]]);
+    $s['telo'] = '<h1>' . h($o['title']) . '</h1><p><b>' . rsd($cena) . '</b>' . ($prodato ? ' (prodato)' : '') . ' · ' . h($o['condition']) . ' · ' . h($o['city'])
+      . ($o['is_auction'] ? ' · licitacija' : '') . '</p>'
+      . ($slike ? '<img src="' . h($slike[0]) . '" alt="' . h($o['title']) . '" width="600" height="600" style="max-width:100%;height:auto">' : '')
+      . '<p>' . nl2br(h($o['description'])) . '</p>'
+      . '<p>Prodavac: <a href="/prodavac/' . rawurlencode($o['seller']['username'] ?? '') . '">@' . h($o['seller']['username'] ?? '') . '</a> · '
+      . '<a href="/oglasi?kat=' . h($o['category']) . '">' . h($k['naziv'] ?? 'Oglasi') . '</a></p>';
+  }
+
+} elseif ($prvi === 'prodavac' && $drugi !== '') {
+  $r = sb('profiles?select=id,username,city,bio,created_at&username=eq.' . rawurlencode($drugi));
+  $p = $r[0] ?? null;
+  if ($r !== null && !$p) nema($s, 'Kolekcionar ne postoji');
+  elseif ($p) {
+    $oglasi = sb("listings?select=$POLJA&status=eq.active&seller_id=eq." . $p['id'] . '&order=created_at.desc&limit=100') ?: [];
+    $s['naslov'] = '@' . $p['username'] . ($p['city'] ? ' iz grada ' . $p['city'] : '') . ' – kolekcionar | Geek Srbija';
+    $s['opis'] = kratko('Kolekcionar @' . $p['username'] . ($p['city'] ? ', ' . $p['city'] : '') . ': ' . count($oglasi) . ' aktivnih oglasa. ' . ($p['bio'] ?: ''));
+    $s['kanon'] = GS_BAZA . '/prodavac/' . rawurlencode($p['username']);
+    $s['tip'] = 'profile';
+    if (!$oglasi) $s['robots'] = 'noindex,follow';   // profil bez oglasa nema šta da ponudi pretrazi
+    $s['telo'] = '<h1>@' . h($p['username']) . '</h1><p>' . h($p['bio'] ?: '') . '</p><h2>Oglasi</h2>' . spisak_oglasa($oglasi);
+  }
+
+} elseif ($prvi === 'dogadjaj' && $drugi !== '') {
+  $r = sb('events?select=id,title,kind,city,venue,starts_at,ends_at,description,organizer,link&status=eq.odobren&id=eq.' . rawurlencode($drugi));
+  $e = $r[0] ?? null;
+  if ($r !== null && !$e) nema($s, 'Događaj ne postoji');
+  elseif ($e) {
+    $dan = date('j.n.Y.', strtotime($e['starts_at']));
+    $s['naslov'] = $e['title'] . ' – ' . $e['city'] . ', ' . $dan . ' | Geek Srbija';
+    $s['opis'] = kratko($e['title'] . ', ' . $e['venue'] . ', ' . $e['city'] . ', ' . $dan . '. ' . $e['description']);
+    $s['kanon'] = GS_BAZA . '/dogadjaj/' . rawurlencode($e['id']);
+    $s['ld'][] = array_filter(['@context' => 'https://schema.org', '@type' => 'Event', 'name' => $e['title'],
+      'startDate' => $e['starts_at'], 'endDate' => $e['ends_at'], 'description' => kratko($e['description'] ?: $e['title'], 500),
+      'eventStatus' => 'https://schema.org/EventScheduled', 'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
+      'location' => ['@type' => 'Place', 'name' => $e['venue'], 'address' => ['@type' => 'PostalAddress', 'addressLocality' => $e['city'], 'addressCountry' => 'RS']],
+      'organizer' => $e['organizer'] ? ['@type' => 'Organization', 'name' => $e['organizer'], 'url' => $e['link'] ?: null] : null]);
+    $s['telo'] = '<h1>' . h($e['title']) . '</h1><p>' . h($dan) . ' · ' . h($e['venue']) . ', ' . h($e['city']) . '</p><p>' . nl2br(h($e['description'])) . '</p>';
+  }
+
+} elseif ($prvi === 'grad' && $drugi !== '') {
+  $g = $GS_PODACI['gradovi'][$drugi] ?? null;
+  if (!$g) nema($s, 'Taj grad nije na spisku');
+  else {
+    $oglasi = sb("listings?select=$POLJA&status=eq.active&city=eq." . rawurlencode($g) . '&order=created_at.desc&limit=100') ?: [];
+    $s['naslov'] = $g . ': kolekcionarski oglasi | Geek Srbija';
+    $s['opis'] = 'Kolekcionarski oglasi u gradu ' . $g . ': figure, kartice, stripovi, LEGO, retro igre i vinil. Kupuj blizu sebe i preuzmi lično.';
+    if (!$oglasi) $s['robots'] = 'noindex,follow';
+    $s['telo'] = '<h1>' . h($g) . ': kolekcionarski oglasi</h1>' . spisak_oglasa($oglasi);
+  }
+
+} elseif ($prvi === 'katalog' && $drugi !== '' && $drugi !== 'novi') {
+  $r = sb('catalog_items?select=id,name,category,brand,year,number,description&status=eq.odobren&id=eq.' . rawurlencode($drugi));
+  $x = $r[0] ?? null;
+  if ($r !== null && !$x) nema($s, 'Predmet nije u katalogu');
+  elseif ($x) {
+    $pun = trim($x['name'] . ($x['number'] ? ' #' . $x['number'] : '') . ($x['year'] ? ' (' . $x['year'] . ')' : ''));
+    $s['naslov'] = $pun . ' – katalog, cena, ko prodaje | Geek Srbija';
+    $s['opis'] = kratko($pun . ($x['brand'] ? ', ' . $x['brand'] : '') . '. Ko ima, ko traži i oglasi za ovaj predmet na Geek Srbiji. ' . $x['description']);
+    $s['kanon'] = GS_BAZA . '/katalog/' . rawurlencode($x['id']);
+    $s['telo'] = '<h1>' . h($pun) . '</h1><p>' . nl2br(h($x['description'])) . '</p>';
+  }
+
+} elseif ($prvi === 'serijali' && $drugi !== '' && $drugi !== 'nova') {
+  $r = sb('series?select=id,name,description&status=eq.odobren&id=eq.' . rawurlencode($drugi));
+  $x = $r[0] ?? null;
+  if ($r !== null && !$x) nema($s, 'Serijal ne postoji');
+  elseif ($x) {
+    $s['naslov'] = $x['name'] . ' – serijal, spisak i razmena | Geek Srbija';
+    $s['opis'] = kratko($x['name'] . ': prati šta imaš, šta ti fali i nađi kolekcionare za razmenu duplikata. ' . $x['description']);
+    $s['kanon'] = GS_BAZA . '/serijali/' . rawurlencode($x['id']);
+    $s['telo'] = '<h1>' . h($x['name']) . '</h1><p>' . nl2br(h($x['description'])) . '</p>';
+  }
+
+} elseif (isset($STATICNE[$prvi]) && $drugi === '') {
+  [$n, $o] = $STATICNE[$prvi];
+  $s['naslov'] = $n . ' | Geek Srbija';
+  $s['opis'] = $o;
+  $s['telo'] = '<h1>' . h($n) . '</h1><p>' . h($o) . '</p>';
+  if ($prvi === 'dogadjaji') {
+    $ev = sb('events?select=id,title,city,starts_at&status=eq.odobren&ends_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z')) . '&order=starts_at.asc&limit=100') ?: [];
+    $s['telo'] .= '<ul class="seo-lista">';
+    foreach ($ev as $e) $s['telo'] .= '<li><a href="/dogadjaj/' . rawurlencode($e['id']) . '">' . h($e['title']) . '</a> · ' . h($e['city']) . ' · ' . date('j.n.Y.', strtotime($e['starts_at'])) . '</li>';
+    $s['telo'] .= '</ul>';
+  }
+  if (count($q)) $s['robots'] = 'noindex,follow';
+
+} elseif (in_array($prvi, $PRIVATNE, true)) {
+  $s['robots'] = 'noindex,nofollow';
+
+} elseif ($prvi === 'serije') {
+  header('Location: ' . GS_BAZA . '/serijali' . ($drugi !== '' ? '/' . rawurlencode($drugi) : ''), true, 301); exit;
+} elseif (in_array($prvi, ['cene', 'cena', 'za-prodavnice'], true)) {
+  header('Location: ' . GS_BAZA . '/', true, 301); exit;
+} else {
+  nema($s, 'Strana ne postoji');
+}
+
+// ---------------------------------------------------------------- sklapanje strane
+$html = file_get_contents(__DIR__ . '/index.html');
+$zameni = function ($obrazac, $novo) use (&$html) { $html = preg_replace($obrazac, $novo, $html, 1); };
+$zameni('#<title>.*?</title>#s', '<title>' . h($s['naslov']) . '</title>');
+$zameni('#<meta name="description" content="[^"]*">#', '<meta name="description" content="' . h($s['opis']) . '">');
+$zameni('#<meta property="og:type" content="[^"]*">#', '<meta property="og:type" content="' . h($s['tip']) . '">');
+$zameni('#<meta property="og:title" content="[^"]*">#', '<meta property="og:title" content="' . h(preg_replace('/ \| Geek Srbija$/', '', $s['naslov'])) . '">');
+$zameni('#<meta property="og:description" content="[^"]*">#', '<meta property="og:description" content="' . h($s['opis']) . '">');
+$zameni('#<meta property="og:image" content="[^"]*">#', '<meta property="og:image" content="' . h($s['slika']) . '">');
+if ($s['slika'] !== GS_BAZA . '/og.png') $html = preg_replace('#\s*<meta property="og:image:(width|height)" content="\d+">#', '', $html);
+
+$glava = '  <link rel="canonical" href="' . h($s['kanon']) . "\">\n"
+  . '  <meta property="og:url" content="' . h($s['kanon']) . "\">\n"
+  . '  <meta name="robots" content="' . h($s['robots']) . "\">\n";
+foreach ($s['ld'] as $ld) {
+  $glava .= '  <script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . "</script>\n";
+}
+$html = str_replace('</head>', $glava . '</head>', $html);
+if ($s['telo'] !== '') {
+  $html = str_replace('<main id="app" class="wrap" tabindex="-1"></main>',
+    '<main id="app" class="wrap" tabindex="-1"><div class="section seo-pre">' . $s['telo'] . '</div></main>', $html);
+}
+
+http_response_code($s['status']);
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-cache');
+echo $html;

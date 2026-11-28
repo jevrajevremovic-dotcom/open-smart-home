@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Pravi sitemap.xml i robots.txt za pretraživače: naslovna, kategorije, katalog i strane gradova.
-// Oglasi se ne nabrajaju (brzo se menjaju); Google ih nalazi preko ovih strana.
+// Pravi robots.txt i seo/podaci.json (kategorije i gradovi za index.php i sitemap.php).
+// Sama mapa sajta (sitemap.xml) se pravi na serveru iz baze, uvek sveža (sitemap.php).
 //
 //   node scripts/napravi-sitemap.mjs <izlazna fascikla> <domen, npr. www.geeksrbija.in.rs>
 import { readFile, writeFile } from "node:fs/promises";
@@ -19,22 +19,18 @@ Object.assign(globalThis.__izlaz, { KATEGORIJE, GRADOVI, KATALOG });`, { __izlaz
 const bezKvacica = (s) => s.toLowerCase().replace(/đ/g, "dj").normalize("NFD").replace(/[̀-ͯ]/g, "");
 const slug = (g) => bezKvacica(g).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const baza = `https://${domen.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
-const adrese = [
-  "/", "/oglasi", "/oglasi?tip=licitacija", "/katalog", "/gradovi", "/serijali", "/dogadjaji", "/trazim", "/vodic-stanja", "/uslovi", "/privatnost", "/proveren-prodavac",
-  ...ctx.KATEGORIJE.map((k) => `/oglasi?kat=${k.id}`),
-  ...ctx.GRADOVI.map((g) => `/grad/${slug(g)}`),
-];
-const xml = (s) => s.replace(/&/g, "&amp;");
-await writeFile(path.join(izlaz, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${adrese.map((a) => `  <url><loc>${xml(baza + a)}</loc></url>`).join("\n")}
-</urlset>
-`);
+// Podaci za serverski SEO (seo/podaci.json): kategorije i gradovi; mapu sajta pravi sitemap.php iz baze
+await writeFile(path.join(izlaz, "seo", "podaci.json"), JSON.stringify({
+  kategorije: ctx.KATEGORIJE.map((k) => ({ id: k.id, naziv: k.naziv })),
+  gradovi: Object.fromEntries(ctx.GRADOVI.map((g) => [slug(g), g])),
+}));
 await writeFile(path.join(izlaz, "robots.txt"), `User-agent: *
 Disallow: /poruke
 Disallow: /prijava
 Disallow: /admin
 Disallow: /obavestenja
+Disallow: /nova-lozinka
+Disallow: /seo/
 Sitemap: ${baza}/sitemap.xml
 `);
-console.log(`sitemap.xml: ${adrese.length} adresa`);
+console.log(`seo/podaci.json: ${ctx.KATEGORIJE.length} kategorija, ${ctx.GRADOVI.length} gradova`);

@@ -1,0 +1,31 @@
+<?php
+// Geek Srbija: mapa sajta za pretraživače, uvek sveža (oglasi, događaji, prodavci, katalog, serijali, gradovi).
+define('GS_SEO', 1);
+require __DIR__ . '/seo/lib.php';
+
+$adrese = [];
+$dodaj = function ($put, $izmena = null) use (&$adrese) { $adrese[] = [GS_BAZA . $put, $izmena]; };
+
+foreach (['/', '/oglasi', '/oglasi?tip=licitacija', '/katalog', '/gradovi', '/serijali', '/dogadjaji', '/trazim',
+          '/vodic-stanja', '/proveren-prodavac', '/bezbedna-kupovina', '/uslovi', '/privatnost'] as $p) $dodaj($p);
+foreach ($GS_PODACI['kategorije'] as $k) $dodaj('/oglasi?kat=' . rawurlencode($k['id']));
+
+$oglasi = sb('listings?select=id,city,seller_id,created_at&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];
+$gradovi = []; $prodavci = [];
+foreach ($oglasi as $o) {
+  $dodaj('/oglas/' . (int)$o['id'], substr($o['created_at'], 0, 10));
+  $gradovi[$o['city']] = true; $prodavci[$o['seller_id']] = true;
+}
+foreach (array_keys($gradovi) as $g) if (isset($GS_PODACI['gradovi'][slug_grada($g)])) $dodaj('/grad/' . slug_grada($g));
+if ($prodavci) {
+  foreach (sb('profiles?select=id,username', 600) ?: [] as $p) if (isset($prodavci[$p['id']])) $dodaj('/prodavac/' . rawurlencode($p['username']));
+}
+foreach (sb('events?select=id,created_at&status=eq.odobren&ends_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z')), 600) ?: [] as $e) $dodaj('/dogadjaj/' . rawurlencode($e['id']));
+foreach (sb('catalog_items?select=id&status=eq.odobren&limit=10000', 600) ?: [] as $x) $dodaj('/katalog/' . rawurlencode($x['id']));
+foreach (sb('series?select=id&status=eq.odobren', 600) ?: [] as $x) $dodaj('/serijali/' . rawurlencode($x['id']));
+
+header('Content-Type: application/xml; charset=utf-8');
+header('Cache-Control: public, max-age=600');
+echo '<?xml version="1.0" encoding="UTF-8"?>', "\n", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "\n";
+foreach ($adrese as [$u, $m]) echo '  <url><loc>', htmlspecialchars($u, ENT_XML1), '</loc>', $m ? "<lastmod>$m</lastmod>" : '', "</url>\n";
+echo "</urlset>\n";

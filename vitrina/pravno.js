@@ -1,4 +1,4 @@
-// Pravila korišćenja i politika privatnosti. Tekst je nacrt: pre većeg puštanja u rad neka ga pregleda pravnik.
+// Pravila korišćenja i politika privatnosti nekomercijalnog projekta koji vodi fizičko lice (bez firme).
 "use strict";
 
 const PRAVNO_DATUM = "27. novembar 2026.";
@@ -14,7 +14,8 @@ const pravnaStrana = (naslov, uvod, delovi) => `<article class="section legal">
 
 RUTE.uslovi = () => ({ naslov: "Pravila korišćenja", html: pravnaStrana("Pravila korišćenja",
   "Geek Srbija je mesto gde kolekcionari objavljuju oglase, licitiraju, menjaju se i dogovaraju kupovinu. Korišćenjem sajta i pravljenjem naloga prihvataš ova pravila.", [
-  ["sta-je", "1. Šta je Geek Srbija", `<p>Geek Srbija (u daljem tekstu: „mi“, „sajt“) je oglasna platforma. Kupoprodaja, razmena i dogovor o plaćanju i slanju odvijaju se direktno između korisnika. <b>Mi nismo strana u tim ugovorima</b>, ne primamo novac u ime korisnika i ne garantujemo za predmete, njihov opis ni za ispunjenje dogovora.</p>`],
+  ["sta-je", "1. Šta je Geek Srbija", `<p>Geek Srbija (u daljem tekstu: „mi“, „sajt“) je <b>nekomercijalni projekat</b> koji je napravio jedan kolekcionar, kao fizičko lice, da pomogne ljudima iz istog hobija. Iza sajta ne stoji firma. Korišćenje je besplatno: ne naplaćujemo objavu oglasa ni proviziju na prodaju i ne prikazujemo reklame.</p>
+    <p>Sajt je oglasna platforma. Kupoprodaja, razmena i dogovor o plaćanju i slanju odvijaju se direktno između korisnika. <b>Mi nismo strana u tim ugovorima</b>, ne primamo novac u ime korisnika i ne garantujemo za predmete, njihov opis ni za ispunjenje dogovora.</p>`],
   ["nalog", "2. Nalog", `<ul><li>Za objavu oglasa, licitiranje, ponude, poruke i ocene potreban je nalog. Nalog smeju da prave osobe starije od 15 godina; za mlađe od 18 kupovinu treba da odobri roditelj.</li>
     <li>Podaci pri registraciji moraju biti tačni. Jedna osoba koristi jedan nalog; korisničko ime ne sme da vređa ili da se lažno predstavlja kao druga osoba ili prodavnica.</li>
     <li>Ti si odgovoran za čuvanje lozinke i za sve što se radi sa tvog naloga.</li></ul>`],
@@ -42,7 +43,7 @@ RUTE.uslovi = () => ({ naslov: "Pravila korišćenja", html: pravnaStrana("Pravi
 
 RUTE.privatnost = () => ({ naslov: "Politika privatnosti", html: pravnaStrana("Politika privatnosti",
   "Ovde piše koje podatke o tebi obrađujemo, zašto, koliko dugo i koja prava imaš, u skladu sa Zakonom o zaštiti podataka o ličnosti („Sl. glasnik RS“, br. 87/2018).", [
-  ["rukovalac", "1. Ko obrađuje podatke", `<p>Rukovalac podacima je Geek Srbija (sajt geeksrbija.in.rs). Za sva pitanja o podacima i za ostvarivanje prava piši na ${mejl}.</p>`],
+  ["rukovalac", "1. Ko obrađuje podatke", `<p>Rukovalac podacima je fizičko lice koje vodi nekomercijalni projekat Geek Srbija (sajt geeksrbija.in.rs), bez firme i bez komercijalne namere. Podatke obrađujemo samo da bi sajt radio, ne prodajemo ih i ne koristimo za reklame. Za sva pitanja o podacima i za ostvarivanje prava piši na ${mejl}; na zahtev ti dostavljamo i lične podatke rukovaoca.</p>`],
   ["podaci", "2. Koje podatke prikupljamo", `<ul>
     <li><b>Nalog:</b> e-mail adresa, korisničko ime, lozinka (čuva se samo u šifrovanom obliku), grad i opis profila ako ih uneseš.</li>
     <li><b>Ono što objaviš:</b> oglasi sa fotografijama, ponude na licitacijama, ponude za nižu cenu, kolekcija (polica), potrage „Tražim“, recenzije, predlozi događaja, prijave na događaje.</li>

@@ -375,9 +375,21 @@ class Server {
     };
     const { data, error } = await this.sb.from("listings").insert(red).select("id").single();
     if (error) throw error;
+    try { await this.otpremiSlikeOglasa(data.id, slike); }
+    catch (e) {
+      // Fotografije nisu otpremljene: oglas bez njih se sklanja, da ne ostane polovičan na sajtu
+      await this.sb.from("listings").update({ status: "removed" }).eq("id", data.id).then(() => {}, () => {});
+      throw e;
+    }
+    await this.osveziOglas(data.id);
+    return data.id;
+  }
+
+  async otpremiSlikeOglasa(id, slike) {
+    const data = { id };
     const putanje = [];
     for (const [i, src] of slike.entries()) {
-      const blob = await (await fetch(src)).blob();
+      const blob = uBlob(src);
       const put = `${this.korisnik.id}/${data.id}/${i + 1}-${Date.now()}.jpg`;
       const up = await this.sb.storage.from("oglasi").upload(put, blob, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
@@ -387,9 +399,9 @@ class Server {
     if (slike.length) {
       // Mala verzija prve fotografije za kartice (ako ne uspe, kartica koristi punu)
       try {
-        const m = await smanjiSliku(await (await fetch(slike[0])).blob(), 400, 0.78);
+        const m = await smanjiSliku(uBlob(slike[0]), 400, 0.78);
         const put = `${this.korisnik.id}/${data.id}/mala-${Date.now()}.jpg`;
-        const up = await this.sb.storage.from("oglasi").upload(put, await (await fetch(m)).blob(), { contentType: "image/jpeg" });
+        const up = await this.sb.storage.from("oglasi").upload(put, uBlob(m), { contentType: "image/jpeg" });
         if (!up.error) mala = put;
       } catch { /* bez male slike */ }
     }
@@ -398,8 +410,6 @@ class Server {
       const { error: e2 } = await this.sb.from("listings").update({ photos: putanje, photo_hashes: otisci, thumb: mala }).eq("id", data.id);
       if (e2) throw e2;
     }
-    await this.osveziOglas(data.id);
-    return data.id;
   }
 
   // Prvo fotografije oglasa (Storage), pa nalog i svi podaci u bazi
@@ -434,7 +444,7 @@ class Server {
   }
   // Slika predmeta u katalogu: smanjena u pregledaču, u fasciklu korisnika
   async otpremiSlikuKataloga(dataUrl) {
-    const blob = await (await fetch(dataUrl)).blob();
+    const blob = uBlob(dataUrl);
     const put = `${this.korisnik.id}/katalog/${Date.now()}.jpg`;
     const up = await this.sb.storage.from("oglasi").upload(put, blob, { contentType: "image/jpeg" });
     if (up.error) throw up.error;
@@ -567,6 +577,16 @@ function prerender() {
   }
   if (!$("#modal").hidden) return;
   const y = scrollY; ruta(); scrollTo(0, y);
+}
+
+// data:-URL fotografije → Blob, bez fetch-a (CSP sajta ne dozvoljava fetch na data: adrese)
+function uBlob(dataUrl) {
+  const [glava, telo] = String(dataUrl).split(",");
+  const tip = (glava.match(/^data:([^;,]+)/) || [])[1] || "image/jpeg";
+  const bin = /;base64/.test(glava) ? atob(telo) : decodeURIComponent(telo);
+  const bajti = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bajti[i] = bin.charCodeAt(i);
+  return new Blob([bajti], { type: tip });
 }
 
 // Tekst bez HTML oznaka i sa dekodiranim znakovima (&hellip; → …), npr. za uvezene opise događaja

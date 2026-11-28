@@ -73,7 +73,7 @@ RUTE.prodavac = ([ime]) => {
 
 function policaStavka(s) {
   const k = kat(s.kat);
-  return `<div class="shelf-item"><span class="thumb" style="background:${k.boja}">${s.slika ? `<img src="${s.slika}" alt="">` : ikona(k.ikona)}</span>
+  return `<div class="shelf-item"><span class="thumb" style="background:${k.boja}">${s.slika ? `<img src="${s.slika}" alt="" loading="lazy" decoding="async">` : ikona(k.ikona)}</span>
     <span><b>${esc(s.naziv)}</b><span class="small muted">${esc(k.naziv)} · ${esc(s.stanje)}</span></span></div>`;
 }
 

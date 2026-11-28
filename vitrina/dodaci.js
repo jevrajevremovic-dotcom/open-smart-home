@@ -53,7 +53,7 @@ document.addEventListener("click", (e) => {
   toast(popunjeno.length ? `Popunjeno: ${popunjeno.join(", ")}. Proveri pre objave.` : "Nisam prepoznao podatke, popuni ručno", "check");
 });
 const uvozHtml = () => `<details class="fb-import"><summary>${ikona("upload", "sm")} Imaš oglas na Facebooku? Nalepi tekst i popuniću formu</summary>
-  <textarea id="fbTekst" rows="5" placeholder="Prodajem Wingspan + 2 ekspanzije, kao nov, 8.500 din. Beograd, šaljem Post Expressom, moguća razmena."></textarea>
+  <textarea id="fbTekst" rows="5" aria-label="Tekst oglasa sa Facebook-a ili drugog sajta" placeholder="Prodajem Wingspan + 2 ekspanzije, kao nov, 8.500 din. Beograd, šaljem Post Expressom, moguća razmena."></textarea>
   <button type="button" class="btn" data-uvezi-tekst>${ikona("check")}Popuni formu</button></details>`;
 
 /* ---------- 2. praćenje prodavaca ---------- */

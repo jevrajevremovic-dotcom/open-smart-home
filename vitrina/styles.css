@@ -1246,3 +1246,31 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 .bedz-napredak { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 4px; }
 .bedz-napredak span { display: block; height: 100%; background: var(--primary); border-radius: inherit; transform-origin: left; animation: napredak .9s .2s var(--ease) both; }
 @keyframes napredak { from { transform: scaleX(0); } }
+#app.tiho .hero h1 mark, #app.tiho .bedzevi li, #app.tiho .bedz-napredak span, #app.tiho .bedz-karta.osvojen .bedz-ikona { animation: none; }
+
+/* ---------- Završna prilagođavanja za uređaje ---------- */
+/* Najuži telefoni (≤ 340 px, npr. iPhone SE prve generacije) */
+@media (max-width: 340px) {
+  .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero-cta .btn { flex: 1 1 100%; }
+}
+/* Telefon položeno (niska visina): zaglavlje se ne lepi za vrh, da sadržaj dobije mesto */
+@media (max-height: 520px) and (orientation: landscape) {
+  .top { position: static; backdrop-filter: none; }
+  .thread { max-height: none; }
+}
+/* Dodirni ekrani: veća dugmad za prijavu u porukama i veći potvrdni kvadratići */
+@media (pointer: coarse) {
+  .msg .report-btn { min-height: 36px; padding: 6px 2px; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-color: var(--primary); }
+}
+/* iPhone sa zarezom/ostrvom: sadržaj ne ide ispod njega kad je telefon položen */
+@media (orientation: landscape) and (max-width: 1000px) { .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
+/* Sivi tekst u sopstvenim porukama (ljubičasta pozadina) mora ostati čitljiv */
+.msg.mine .muted, .msg.mine .old, .msg.mine time { color: color-mix(in srgb, var(--on-primary) 72%, transparent); }
+/* Status ponude u sopstvenoj poruci: tekst u boji pozadine poruke, a boja statusa kao tačka */
+.msg.mine .offer-status { color: var(--on-primary); display: inline-flex; align-items: center; gap: 6px; }
+.msg.mine .offer-status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 1.5px solid var(--on-primary); }
+.msg.mine .offer-status.s-ceka::before { background: var(--amber); }
+.msg.mine .offer-status.s-prihvacena::before { background: var(--bid); }
+.msg.mine .offer-status.s-odbijena::before, .msg.mine .offer-status.s-povucena::before { background: var(--danger); }

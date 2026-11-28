@@ -23,8 +23,10 @@ function oziviStranu() {
   const put = location.pathname + location.search;
   const nova = put !== zivoPut;
   zivoPut = put;
-  if (!nova) return;
   const app = document.getElementById("app");
+  // Ista strana ponovo nacrtana (npr. stigli podaci sa servera): bez ponavljanja ulaznih animacija
+  app.classList.toggle("tiho", !nova);
+  if (!nova) return;
   app.classList.remove("ulaz"); void app.offsetWidth; app.classList.add("ulaz");
   const visina = innerHeight;
   // Stepenasto pojavljivanje: elementi u istom redu kreću jedan za drugim

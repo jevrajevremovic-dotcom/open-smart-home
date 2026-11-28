@@ -67,7 +67,7 @@ function galerijaHtml(o) {
   if (!o.slike?.length) return art(o);
   const s = o.slike;
   return `<button type="button" class="gal-main" data-lightbox="0" aria-label="Uvećaj fotografiju">
-      <img id="galMain" src="${s[0]}" alt="${esc(o.naslov)}"></button>
+      <img id="galMain" src="${s[0]}" alt="${esc(o.naslov)}" fetchpriority="high" decoding="async"></button>
     ${s.length > 1 ? `<div class="gal-thumbs" role="list">${s.map((src, i) => `<button type="button" role="listitem" class="gal-thumb ${i === 0 ? "on" : ""}" data-thumb="${i}" aria-label="Fotografija ${i + 1} od ${s.length}"><img src="${src}" alt=""></button>`).join("")}</div>` : ""}`;
 }
 

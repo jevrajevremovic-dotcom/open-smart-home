@@ -19,28 +19,39 @@ async function serverInit() {
   const cfg = window.VITRINA_SUPABASE;
   if (!cfg?.url || !cfg?.anonKey || !window.supabase?.createClient) return;
   const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-  try {
-    const { error } = await sb.from("events").select("id", { head: true, count: "exact" });
-    if (error) throw error;
-  } catch (e) {
-    console.warn("Geek Srbija: server nije dostupan, radim u demo režimu.", e);
-    window.VITRINA_SERVER_GRESKA = true;
-    return;
+  const server = new Server(sb);
+  // Sesija je u pregledaču (bez mreže), pa odmah znamo ko je prijavljen
+  const { data: ses } = await sb.auth.getSession();
+  const kes = server.procitajKes(ses.session?.user?.id ?? null);
+  if (kes) {
+    // Ponovna poseta: strana se odmah crta iz poslednjih podataka, a sveži stižu u pozadini
+    SERVER = server;
+    server.primeniKes(kes);
+    server.pokreni().then(() => prerender()).catch((e) => {
+      console.warn("Geek Srbija: osvežavanje nije uspelo", e);
+      toast("Server trenutno ne odgovara. Prikazujem poslednje učitane podatke.", "close");
+    });
+  } else {
+    try { await server.pokreni(); SERVER = server; }
+    catch (e) {
+      console.warn("Geek Srbija: server nije dostupan, radim u demo režimu.", e);
+      window.VITRINA_SERVER_GRESKA = true;
+      return;
+    }
   }
-  SERVER = new Server(sb);
-  await SERVER.prijavaIzSesije();
-  await SERVER.osveziSve();
-  SERVER.slusaj();
+  server.slusaj();
   // Supabase upozorava: u ovom callbacku se ne sme čekati na drugi poziv klijenta (zaključa se), zato setTimeout
-  let poslednji = SERVER.korisnik?.id ?? null;
+  let poslednji = ses.session?.user?.id ?? null;
   sb.auth.onAuthStateChange((dogadjaj, sesija) => {
+    // Link iz mejla za novu lozinku: otvori stranu za unos nove lozinke
+    if (dogadjaj === "PASSWORD_RECOVERY") setTimeout(() => idiNa("/nova-lozinka"), 0);
     const id = sesija?.user?.id ?? null;
     if (id === poslednji) return; // osvežen token ili isti korisnik: ništa se ne menja
     poslednji = id;
     setTimeout(async () => {
       await SERVER.prijavaIzSesije();
-      await SERVER.osveziKorisnika();
-      await SERVER.ucitajZajednicu(); // moderator vidi predloge, autor svoje
+      await Promise.all([SERVER.osveziKorisnika(), SERVER.ucitajZajednicu()]); // moderator vidi predloge, autor svoje
+      SERVER.sacuvajKes();
       ruta();
       obnoviPushPosleprijave();
     }, 0);
@@ -59,23 +70,63 @@ class Server {
     this.katalogBrojevi = {}; // predmet iz kataloga → { imam, zelim }
   }
   get ime() { return this.korisnik?.ime; }
+
+  /* ---------- učitavanje svega, u što manje talasa zahteva ---------- */
+  async pokreni() {
+    // 1. talas: ko sam (2 zahteva) i svi javni podaci, istovremeno
+    await Promise.all([this.prijavaIzSesije(), this.ucitajOglase(), this.ucitajProdavce(), CENE_UKLJUCENE ? this.ucitajCene() : null, this.ucitajZajednicu()]);
+    DOGADJAJI.forEach((d) => (d.mojPredlog = !!this.korisnik && d.autor === this.korisnik.id));
+    // 2. talas: podaci prijavljenog korisnika (liste želja, praćenja, nepročitane poruke…)
+    await this.osveziKorisnika();
+    this.sacuvajKes();
+  }
+
+  // Poslednji učitani podaci u pregledaču: sledeće otvaranje sajta je trenutno, bez „Učitavam…“
+  static KES = "vitrina.kes2";
+  sacuvajKes() {
+    try {
+      localStorage.setItem(Server.KES, JSON.stringify({
+        t: Date.now(), korisnikId: this.korisnik?.id ?? null, korisnik: this.korisnik, stanje: this.stanje,
+        neprocitano: this.neprocitano, obavNeprocitano: this.obavNeprocitano, cuvanja: this.cuvanja, katalogBrojevi: this.katalogBrojevi, dolasci: this.dolasci,
+        oglasi: OGLASI_DEMO, prodato: PRODATO_DEMO, prodavci: PRODAVCI, profili: PROFILI, dogadjaji: DOGADJAJI, prodajuNa: PRODAJU_NA, trazeno: TRAZENO_DEMO,
+      }));
+    } catch { /* pun ili zabranjen localStorage: sledeći put se samo učitava duže */ }
+  }
+  procitajKes(korisnikId) {
+    try {
+      const k = JSON.parse(localStorage.getItem(Server.KES) || "null");
+      if (!k || Date.now() - k.t > 7 * DAN_MS) return null;
+      if (k.korisnikId !== korisnikId) { k.korisnik = null; k.stanje = null; k.neprocitano = 0; k.obavNeprocitano = 0; } // drugi korisnik na uređaju
+      return k;
+    } catch { return null; }
+  }
+  primeniKes(k) {
+    const zameni = (cilj, izvor) => { isprazni(cilj); Array.isArray(cilj) ? cilj.push(...(izvor || [])) : Object.assign(cilj, izvor || {}); };
+    zameni(OGLASI_DEMO, k.oglasi); zameni(PRODATO_DEMO, k.prodato); zameni(PRODAVCI, k.prodavci); zameni(PROFILI, k.profili);
+    zameni(DOGADJAJI, k.dogadjaji); zameni(PRODAJU_NA, k.prodajuNa); zameni(TRAZENO_DEMO, k.trazeno);
+    Object.values(PROFILI).forEach((p) => (p.ucitan = false)); // recenzije i police se uvek učitavaju sveže
+    this.cuvanja = k.cuvanja || {}; this.katalogBrojevi = k.katalogBrojevi || {}; this.dolasci = k.dolasci || {};
+    this.korisnik = k.korisnik || null;
+    if (k.stanje) this.stanje = k.stanje;
+    this.idemPocetno = new Set(this.stanje.idem || []);
+    this.neprocitano = k.neprocitano || 0; this.obavNeprocitano = k.obavNeprocitano || 0;
+  }
   url(put) { return this.sb.storage.from("oglasi").getPublicUrl(put).data.publicUrl; }
 
   async prijavaIzSesije() {
     const { data } = await this.sb.auth.getSession();
     const u = data.session?.user;
     if (!u) { this.korisnik = null; return; }
-    const { data: p } = await this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct").eq("id", u.id).single();
-    const { data: st } = await this.sb.rpc("moj_status");
+    const [{ data: p }, { data: st }] = await Promise.all([
+      this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct").eq("id", u.id).single(),
+      this.sb.rpc("moj_status"),
+    ]);
     this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
       emailObavestenja: st?.[0]?.email_notifications !== false,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };
   }
 
   /* ---------- učitavanje ---------- */
-  async osveziSve() {
-    await Promise.all([this.ucitajOglase(), this.ucitajProdavce(), CENE_UKLJUCENE ? this.ucitajCene() : null, this.ucitajZajednicu(), this.osveziKorisnika()]);
-  }
 
   mapirajOglas(l) {
     const o = {
@@ -98,18 +149,18 @@ class Server {
   static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
-    const [{ data, error }, { data: cuv }, { data: kb }] = await Promise.all([
+    const [{ data, error }, { data: cuv }, { data: kb }, { data: prodato }] = await Promise.all([
       this.sb.from("listings").select(Server.SELECT_OGLAS).eq("status", "active").order("created_at", { ascending: false }).limit(500),
       this.sb.rpc("broj_cuvanja"),
       this.sb.rpc("katalog_brojevi"),
+      // Prodato ranije: osnova za istoriju prodaja
+      this.sb.from("listings").select("title,category,condition,price,final_price,ended_at,created_at").eq("status", "sold").order("created_at", { ascending: false }).limit(300),
     ]);
     if (error) throw error;
     this.cuvanja = Object.fromEntries((cuv || []).map((x) => [x.listing_id, x.n]));
     this.katalogBrojevi = Object.fromEntries((kb || []).map((x) => [x.catalog_id, { imam: x.imam, zelim: x.zelim }]));
     isprazni(OGLASI_DEMO);
     OGLASI_DEMO.push(...data.map((l) => this.mapirajOglas(l)));
-    // Prodato ranije: osnova za istoriju prodaja
-    const { data: prodato } = await this.sb.from("listings").select("title,category,condition,price,final_price,ended_at,created_at").eq("status", "sold").order("created_at", { ascending: false }).limit(300);
     isprazni(PRODATO_DEMO);
     PRODATO_DEMO.push(...(prodato || []).map((l) => ({ naslov: l.title, kat: l.category, stanje: l.condition, cena: l.final_price ?? l.price,
       dana: Math.floor((Date.now() - Date.parse(l.ended_at || l.created_at)) / DAN_MS) })));
@@ -200,11 +251,12 @@ class Server {
     isprazni(DOGADJAJI);
     DOGADJAJI.push(...(ev || []).map((e) => ({ id: e.id, naziv: e.title, tip: e.kind, grad: e.city, mesto: e.venue, pocetak: lok(e.starts_at), kraj: lok(e.ends_at), opis: e.description,
       ide: e.base_going, status: e.status, izvor: e.source, organizator: e.organizer, link: e.link, ponavljanje: e.recurrence, napomena: e.review_note,
-      mojPredlog: !!this.korisnik && e.created_by === this.korisnik.id })));
+      autor: e.created_by, mojPredlog: !!this.korisnik && e.created_by === this.korisnik.id })));
   }
 
   async osveziKorisnika() {
     if (!this.korisnik) { this.stanje = { zelje: [], kolekcija: [], potrage: [], idem: [], pratim: [], serije: {}, blokirani: [], katalog: {} }; this.neprocitano = 0; return; }
+    const neprocitane = this.brojNeprocitanih();
     const [{ data: fav }, { data: kol }, { data: pot }, { data: idem }, { data: prat }, { data: ser }, { data: blk }, { data: kat_ }] = await Promise.all([
       this.sb.from("favorites").select("listing_id"),
       this.sb.from("collection_items").select("*").order("created_at"),
@@ -227,7 +279,7 @@ class Server {
     };
     // Brojevi dolazaka iz baze već uključuju mene; dogadjaji.js to oduzima pa dodaje prema trenutnom izboru
     this.idemPocetno = new Set(this.stanje.idem);
-    await this.brojNeprocitanih();
+    await neprocitane;
   }
 
   /* ---------- upis preko store.set ---------- */

@@ -22,7 +22,7 @@ RUTE.prijava = (_, params) => {
           <span class="help">Kupci vide popust na tvojim oglasima i mogu da pošalju jednu ponudu za više stvari.</span></fieldset>
         <label class="field check-inline" style="margin-top:16px"><input type="checkbox" name="email_notifications" ${k.emailObavestenja ? "checked" : ""}> Šalji mi obaveštenja e-mailom (poruke, ponude, kraj licitacija, „Tražim“)</label>
         <p class="form-msg" id="profilMsg" role="alert"></p>
-        <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Sačuvaj</button><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button></div>
+        <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Sačuvaj</button><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button><a class="btn btn-ghost" href="/nova-lozinka">Promeni lozinku</a></div>
       </form>
       ${pushPanelHtml()}
       <div style="margin-top:12px">${dugmeInstaliraj("btn btn-ghost")}</div>
@@ -44,7 +44,8 @@ RUTE.prijava = (_, params) => {
       <p class="form-msg" id="authMsg" role="alert"></p>
       ${registracija ? `<p class="small muted" style="margin-top:14px">Pravljenjem naloga prihvataš <a class="link" href="/uslovi" target="_blank">Pravila korišćenja</a> i <a class="link" href="/privatnost" target="_blank">Politiku privatnosti</a>.</p>` : ""}
       <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">${registracija ? "Napravi nalog" : "Prijavi se"}</button>
-      ${registracija ? "" : `<button class="btn btn-ghost btn-block" type="button" data-magic style="margin-top:10px">${ikona("message")}Pošalji mi link za prijavu</button>`}
+      ${registracija ? "" : `<button class="btn btn-ghost btn-block" type="button" data-magic style="margin-top:10px">${ikona("message")}Pošalji mi link za prijavu</button>
+        <p style="text-align:center;margin-top:12px"><button type="button" class="foot-btn link" data-zaboravio>Zaboravio si lozinku?</button></p>`}
     </form></section>` };
 };
 
@@ -214,4 +215,42 @@ document.addEventListener("input", (e) => {
   const el = e.target, pre = el.value;
   const posle = bezKvacica(pre).replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "").slice(0, 24);
   if (posle !== pre) { const kraj = Math.max(0, el.selectionStart - (pre.length - posle.length)); el.value = posle; el.setSelectionRange(kraj, kraj); }
+});
+
+/* ---------- zaboravljena lozinka i nova lozinka ---------- */
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("[data-zaboravio]")) return;
+  const f = document.getElementById("authForm"), msg = document.getElementById("authMsg");
+  if (!f.email.value || !f.email.checkValidity()) { msg.className = "form-msg"; msg.textContent = "Upiši e-mail adresu naloga, pa klikni ponovo."; f.email.focus(); return; }
+  const { error } = await SERVER.sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + "/nova-lozinka" });
+  msg.className = error ? "form-msg" : "form-msg ok";
+  msg.textContent = error ? porukaGreske(error) : "Ako nalog postoji, poslali smo ti e-mail sa linkom za novu lozinku.";
+});
+RUTE["nova-lozinka"] = () => {
+  if (!SERVER) return { naslov: "Nova lozinka", html: `<section class="section">${prazno("user", "Promena lozinke radi kada je sajt povezan sa serverom.", "/", "Početna")}</section>` };
+  if (!SERVER.korisnik) return { naslov: "Nova lozinka", html: `<section class="form auth-form"><span class="eyebrow">Nalog</span><h1>Nova lozinka</h1>
+    <p class="muted">Otvori link iz mejla „Nova lozinka za Geek Srbiju“. Ako mejl nije stigao, na strani za prijavu upiši e-mail i klikni „Zaboravio si lozinku?“.</p>
+    <a class="btn btn-primary" href="/prijava" style="margin-top:16px">Na prijavu</a></section>` };
+  return { naslov: "Nova lozinka", html: `<section class="form auth-form"><span class="eyebrow">Nalog @${esc(SERVER.ime || "")}</span><h1>Nova lozinka</h1>
+    <p class="muted">Upiši novu lozinku dva puta. Posle toga se prijavljuješ njom.</p>
+    <form class="form-card" id="novaLozinkaForm" novalidate>
+      <label class="field"><span>Nova lozinka</span><input name="lozinka" type="password" minlength="6" autocomplete="new-password" required></label>
+      <label class="field"><span>Ponovi lozinku</span><input name="lozinka2" type="password" minlength="6" autocomplete="new-password" required></label>
+      <p class="form-msg" id="lozMsg" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">Sačuvaj novu lozinku</button>
+    </form></section>` };
+};
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "novaLozinkaForm") return;
+  e.preventDefault();
+  const msg = document.getElementById("lozMsg"), l1 = f.lozinka.value, l2 = f.lozinka2.value;
+  msg.className = "form-msg";
+  if (l1.length < 6) { msg.textContent = "Lozinka mora imati bar 6 znakova."; f.lozinka.focus(); return; }
+  if (l1 !== l2) { msg.textContent = "Lozinke se ne poklapaju."; f.lozinka2.focus(); return; }
+  const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
+  const { error } = await SERVER.sb.auth.updateUser({ password: l1 });
+  if (error) { msg.textContent = /same|different/i.test(error.message) ? "Nova lozinka mora biti drugačija od stare." : porukaGreske(error); dugme.disabled = false; return; }
+  toast("Lozinka je promenjena", "check");
+  idiNa("/prijava");
 });

@@ -35,6 +35,8 @@ EOF
 # Verzija u ?v= se menja pri svakoj objavi, da pregledači ne drže stare fajlove
 VERZIJA="$(date +%Y%m%d%H%M)"
 sed -i -E "s/\?v=[0-9]+/?v=${VERZIJA}/g" "$IZLAZ/index.html"
+# Pregledač se odmah povezuje sa bazom, dok još učitava skripte (štedi jedan krug na mobilnoj mreži)
+sed -i "s#  <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">#  <link rel=\"preconnect\" href=\"${VITRINA_SUPABASE_URL}\" crossorigin>\n&#" "$IZLAZ/index.html"
 # Service worker dobija istu verziju, pa telefoni posle objave preuzmu nove fajlove
 sed -i -E "s/^const VERZIJA = \"[^\"]*\";/const VERZIJA = \"${VERZIJA}\";/" "$IZLAZ/sw.js"
 

@@ -244,9 +244,9 @@ RUTE.trazim = () => {
   </section>
   <section class="section"><div class="section-head"><div><span class="eyebrow">Potražnja</span><h2>Šta drugi traže</h2></div></div>
     <p class="muted" style="margin:-8px 0 18px">Imaš nešto od ovoga? Objavi oglas i kupac je već tu.</p>
-    <ul class="wanted">${TRAZENO_DEMO.map((t) => `<li class="wish-item">
+    <ul class="wanted">${TRAZENO_DEMO.filter((t) => !t.moja).map((t) => `<li class="wish-item">
       <span class="thumb" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>
-      <span style="flex:1;min-width:0"><b>${esc(t.pojam)}</b><span class="small muted">@${esc(t.ko)} · ${esc(t.grad)} · do ${rsd(t.maxCena)} · ${pre(t.dana)}</span></span>
+      <span style="flex:1;min-width:0"><b>${esc(t.pojam)}</b><span class="small muted">@${esc(t.ko)}${t.grad ? ` · ${esc(t.grad)}` : ""}${t.maxCena ? ` · do ${rsd(t.maxCena)}` : ""} · ${pre(t.dana)}</span></span>
       <a class="btn btn-sm-o" href="/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat}">Imam ovo</a></li>`).join("")}</ul>
   </section>`;
   return { html, naslov: "Tražim", posle: oznaciVidjeno };
@@ -274,7 +274,7 @@ document.addEventListener("click", (e) => {
 
 // Posle objave oglasa: ko ga traži?
 function koTrazi(o) {
-  const drugi = TRAZENO_DEMO.filter((t) => t.kat === o.kat && pogadja(t.pojam, o.naslov) && trenutnaCena(o) <= t.maxCena);
+  const drugi = TRAZENO_DEMO.filter((t) => !t.moja && (!t.kat || t.kat === o.kat) && pogadja(t.pojam, o.naslov) && (!t.maxCena || trenutnaCena(o) <= t.maxCena));
   return drugi.length;
 }
 
@@ -346,8 +346,11 @@ document.addEventListener("pointermove", (e) => {
 function pocetnaZajednica() {
   const ev = sledeciDogadjaji().slice(0, 3);
   return `<section class="section">
-    <div class="section-head"><div><span class="eyebrow">Potražnja</span><h2>Kolekcionari traže</h2></div><a href="/trazim">Tražim i ja ${ikona("arrow", "sm")}</a></div>
-    <div class="wanted-chips">${TRAZENO_DEMO.slice(0, 6).map((t) => `<a class="chip" href="/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat}"><span class="dot" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>${esc(t.pojam)}<span class="muted small">do ${rsd(t.maxCena)}</span></a>`).join("")}</div>
+    <div class="section-head"><div><span class="eyebrow">Potražnja</span><h2>Šta kolekcionari traže</h2></div><a href="/trazim">Objavi šta tražiš ${ikona("arrow", "sm")}</a></div>
+    <p class="muted" style="margin:-8px 0 16px;max-width:680px">Javne potrage iz „Tražim“. Imaš nešto od ovoga? Klikni i objavi oglas: ko traži dobija obaveštenje čim oglas izađe.</p>
+    ${TRAZENO_DEMO.length ? `<div class="wanted-chips">${TRAZENO_DEMO.slice(0, 8).map((t) => `<a class="chip ${t.moja ? "on" : ""}" href="${t.moja ? "/trazim" : `/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat || ""}`}" title="${t.moja ? "Tvoja potraga" : `Traži @${esc(t.ko)}`}">
+      <span class="dot" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>${esc(t.pojam)}${t.maxCena ? `<span class="muted small">do ${rsd(t.maxCena)}</span>` : ""}${t.moja ? `<span class="small">· tvoja</span>` : ""}</a>`).join("")}</div>`
+      : `<p class="muted">Još niko nije javno objavio šta traži. <a class="link" href="/trazim">Budi prvi</a>.</p>`}
   </section>
   ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h2>Sledeći događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
     <div class="events">${ev.map(dogadjajKartica).join("")}</div></section>` : ""}`;

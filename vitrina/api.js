@@ -257,7 +257,7 @@ class Server {
       this.sb.from("event_sellers").select("event_id,day,note,seller:profiles!event_sellers_user_id_fkey(username)"),
     ]);
     isprazni(TRAZENO_DEMO);
-    TRAZENO_DEMO.push(...(tr || []).filter((t) => t.username !== this.ime).map((t) => ({ ko: t.username, pojam: t.term, kat: t.category, maxCena: t.max_price, grad: t.city || "", dana: Math.floor((Date.now() - Date.parse(t.created_at)) / DAN_MS) })));
+    TRAZENO_DEMO.push(...(tr || []).map((t) => ({ ko: t.username, moja: t.username === this.ime, pojam: t.term, kat: t.category, maxCena: t.max_price, grad: t.city || "", dana: Math.floor((Date.now() - Date.parse(t.created_at)) / DAN_MS) })));
     // Broj dolazaka po terminu: „id“ za jednokratne, „id~YYYY-MM-DD“ za termine događaja koji se ponavljaju
     this.dolasci = Object.fromEntries((br || []).map((x) => [x.day ? `${x.event_id}~${x.day}` : x.event_id, x.going]));
     this.idemPocetno = new Set(this.stanje.idem || []); // ovi dolasci su već u brojevima iz baze

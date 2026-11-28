@@ -23,7 +23,8 @@ case "$VITRINA_SUPABASE_ANON_KEY" in sb_secret_*) echo "To je tajni ključ, ne a
 if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role"'; then echo "To je service_role ključ, ne anon ključ. Prekidam." >&2; exit 1; fi
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
-mkdir -p "$IZLAZ/seo"
+mkdir -p "$IZLAZ/seo" "$IZLAZ/vendor"
+cp vendor/*.js "$IZLAZ/vendor/"
 cp seo/lib.php "$IZLAZ/seo/"
 cp index.php sitemap.php index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js serije.js dogadjaji.js pravno.js bezbednost.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
@@ -93,11 +94,11 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ /index.php [L]
 EOF
 
-# Content-Security-Policy: skripte samo sa sajta, jsdelivr (supabase-js) i Cloudflare Turnstile;
+# Content-Security-Policy: skripte samo sa sajta (i supabase-js je na sajtu, u vendor/), Cloudflare Turnstile i analitika;
 # jedina skripta u strani (tema pre crtanja) je dozvoljena preko svog SHA-256 otiska
 TEMA_HASH="$(python3 -c 'import re,sys,hashlib,base64; s=open(sys.argv[1],encoding="utf-8").read(); m=re.search(r"<script>(.*?)</script>", s, re.S); print(base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode())' "$IZLAZ/index.html")"
 SB_HOST="${VITRINA_SUPABASE_URL#https://}"
-CSP="default-src 'self'; script-src 'self' 'sha256-${TEMA_HASH}' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' ${VITRINA_SUPABASE_URL} wss://${SB_HOST} https://challenges.cloudflare.com https://cloudflareinsights.com; frame-src https://www.google.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+CSP="default-src 'self'; script-src 'self' 'sha256-${TEMA_HASH}' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' ${VITRINA_SUPABASE_URL} wss://${SB_HOST} https://challenges.cloudflare.com https://cloudflareinsights.com; frame-src https://www.google.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 sed -i "s#__CSP__#${CSP}#" "$IZLAZ/.htaccess"
 
 echo "Pripremljeno u $IZLAZ:"; ls -A "$IZLAZ"

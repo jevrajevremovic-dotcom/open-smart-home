@@ -64,6 +64,7 @@ $STATICNE = [
   'dogadjaji' => ['Kolekcionarski događaji u Srbiji', 'Sajmovi stripa, turniri, buvljaci i okupljanja kolekcionara u Srbiji: datumi, mesta i ko od prodavaca dolazi.'],
   'trazim' => ['Šta kolekcionari traže', 'Spisak predmeta koje kolekcionari u Srbiji traže. Javi se ako imaš nešto od ovoga.'],
   'vodic-stanja' => ['Vodič za stanje predmeta', 'Kako se ocenjuje stanje stripova, kartica, figura, ploča i igara: od „Novo neotvoreno“ do „Oštećeno“.'],
+  'bedzevi' => ['Bedževi kolekcionara', 'Bedževi na Geek Srbiji: prva prodaja, pouzdan prodavac, odlične ocene, redovan na sajmovima, graditelj kataloga i drugi. Kako se dobijaju.'],
   'proveren-prodavac' => ['Proveren prodavac', 'Šta znači oznaka Proveren prodavac na Geek Srbiji i kako se dobija.'],
   'bezbedna-kupovina' => ['Kako da kupuješ bezbedno', 'Saveti za bezbednu kupovinu kolekcionarskih stvari: najčešće prevare, plaćanje, slanje i šta da radiš ako nešto nije u redu.'],
   'o-sajtu' => ['Šta je Geek Srbija', 'Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: kupovina, prodaja, licitacije, razmena, katalog, serijali i kolekcionarski događaji.'],

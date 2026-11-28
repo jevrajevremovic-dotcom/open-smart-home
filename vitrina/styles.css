@@ -1183,3 +1183,66 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 .launch-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 22px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); max-width: 560px; }
 .launch-note .ico { flex: none; margin-top: 3px; color: var(--accent, #7C3AED); }
 .danger-zone summary { cursor: pointer; }
+
+/* ---------- Živo: animacije (gase se uz „smanji pokrete“, vidi prefers-reduced-motion gore) ---------- */
+@keyframes ulaz { from { opacity: 0; transform: translateY(10px); } }
+#app.ulaz { animation: ulaz .38s var(--ease) both; }
+.pojavi { opacity: 0; transform: translateY(18px) scale(.985); transition: opacity .5s var(--ease) var(--kasni, 0ms), transform .5s var(--ease) var(--kasni, 0ms); }
+.pojavi.vidljiv { opacity: 1; transform: none; }
+/* posle pojavljivanja hover opet radi svojim tempom */
+.card.pojavi.vidljiv, .cat.pojavi.vidljiv, .seller-card.pojavi.vidljiv { transition: opacity .5s var(--ease) var(--kasni, 0ms), transform var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+
+/* Naslovna: oznaka „fali“ se iscrta, ikonica u kategoriji se zaljulja */
+@keyframes iscrtaj { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+.hero h1 mark { background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 100% 100%; animation: iscrtaj .7s .25s var(--ease) both; }
+@keyframes ljuljaj { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-10deg) scale(1.08); } 60% { transform: rotate(6deg); } }
+.cat:hover > .ico { animation: ljuljaj .6s var(--ease); }
+.card .art img { transition: transform .45s var(--ease); }
+.card:hover .art img { transform: scale(1.05); }
+.hero-cta .btn-primary .ico { transition: transform var(--t-fast) var(--ease); }
+.hero-cta .btn-primary:hover .ico { transform: rotate(-12deg) scale(1.15); }
+
+/* Srce na listi želja */
+@keyframes skok { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 60% { transform: scale(.92); } 100% { transform: scale(1); } }
+.skok { animation: skok .45s var(--ease); }
+.skok[aria-pressed="true"] .ico { color: #E11D48; fill: #E11D48; }
+
+/* Obaveštenje (toast) uskače odozdo */
+@keyframes toastUlaz { from { opacity: 0; transform: translate(-50%, 18px) scale(.96); } }
+.toast:not([hidden]) { animation: toastUlaz .32s var(--ease); }
+
+/* Brojač obaveštenja i poruka */
+.count[data-n]:not([data-n="0"]) { animation: pop .3s var(--ease); }
+
+/* Učitavanje: svetlucavi pojas umesto običnog teksta */
+@keyframes svetluca { to { background-position: -200% 0; } }
+.skelet { border-radius: 12px; background: linear-gradient(90deg, var(--line) 25%, var(--surface) 50%, var(--line) 75%) 0 0 / 200% 100%; animation: svetluca 1.2s linear infinite; }
+
+/* ---------- Bedževi ---------- */
+.bedzevi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; list-style: none; padding: 0; }
+.bedz { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 2px solid var(--ink);
+  background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; box-shadow: var(--hard-sm); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.bedz:hover { transform: translate(-2px, -2px); box-shadow: var(--hard); }
+.bedz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); transform: translateX(-120%); }
+.bedz:hover::after { transition: transform .6s var(--ease); transform: translateX(120%); }
+@keyframes bedzUlaz { from { opacity: 0; transform: scale(.6) rotate(-8deg); } }
+.bedzevi li { animation: bedzUlaz .45s calc(var(--i, 0) * 70ms + .15s) var(--ease) both; }
+.bedz-ikona { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bedz); color: #fff; border: 2px solid var(--ink); flex: none; }
+.bedz-ikona.mala { width: 22px; height: 22px; border-width: 1.5px; }
+.bedz-ikona.mala .ico { width: 12px; height: 12px; }
+.bedz-ikona.velika { width: 56px; height: 56px; border-width: 2px; box-shadow: var(--hard-sm); }
+.bedz-ikona.velika .ico { width: 26px; height: 26px; }
+.bedzevi-mali { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 4px; position: relative; z-index: 2; }
+.bedzevi-mali > span { display: inline-flex; transition: transform var(--t-fast) var(--ease); }
+.bedzevi-mali:hover > span { transform: translateY(-2px); }
+.bedz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 24px; }
+.bedz-karta { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--surface); box-shadow: var(--hard-sm); scroll-margin-top: 90px; }
+.bedz-karta h2 { font-size: 18px; margin-bottom: 4px; }
+.bedz-karta.zakljucan .bedz-ikona { filter: grayscale(1); opacity: .45; }
+.bedz-karta.osvojen { box-shadow: var(--hard); }
+.bedz-karta.osvojen .bedz-ikona { animation: ljuljaj .8s .3s var(--ease); }
+.bedz-karta:target { outline: 3px solid var(--primary); outline-offset: 3px; }
+.bedz-status { color: #15803D; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; margin-top: 6px; }
+.bedz-napredak { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 4px; }
+.bedz-napredak span { display: block; height: 100%; background: var(--primary); border-radius: inherit; transform-origin: left; animation: napredak .9s .2s var(--ease) both; }
+@keyframes napredak { from { transform: scaleX(0); } }

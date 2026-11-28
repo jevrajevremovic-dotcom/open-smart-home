@@ -28,7 +28,8 @@ cp vendor/*.js "$IZLAZ/vendor/"
 cp seo/lib.php "$IZLAZ/seo/"
 mkdir -p "$IZLAZ/fonts"
 cp fonts/*.woff2 "$IZLAZ/fonts/"
-cp index.php sitemap.php osvezi-kes.php index.html ruter.js dodaci.js logo.svg favicon.svg favicon.ico favicon-96.png og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js serije.js dogadjaji.js pravno.js bezbednost.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
+# Sve skripte iz korena (config.js se posle pravi iznova, ostale spaja spoji-skripte.mjs)
+cp index.php sitemap.php osvezi-kes.php index.html logo.svg favicon.svg favicon.ico favicon-96.png og.png apple-touch-icon.png styles.css manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png *.js "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
 
 # Serverski SEO (index.php, sitemap.php) čita javne podatke istim anon ključem

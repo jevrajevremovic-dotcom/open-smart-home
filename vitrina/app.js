@@ -343,7 +343,9 @@ document.addEventListener("input", (e) => {
 
 function oglas(id) {
   const o = nadjiOglas(id);
-  if (!o && SERVER && !(id in ZAVRSENI)) { SERVER.osveziOglas(id).then(() => trenutna().startsWith("/oglas/" + id) && prerender()); return `<p class="muted" style="padding:48px 0">Učitavam oglas…</p>`; }
+  if (!o && SERVER && !(id in ZAVRSENI)) { SERVER.osveziOglas(id).then(() => trenutna().startsWith("/oglas/" + id) && prerender()); return `<div class="detail" aria-busy="true" aria-label="Učitavam oglas"><div class="skelet" style="aspect-ratio:1"></div>
+    <div style="display:grid;gap:14px;align-content:start"><div class="skelet" style="height:18px;width:30%"></div><div class="skelet" style="height:42px;width:85%"></div>
+    <div class="skelet" style="height:120px"></div><div class="skelet" style="height:180px"></div></div></div>`; }
   if (!o) return `<div class="section">${prazno("package", "Oglas ne postoji ili je uklonjen.", "/oglasi", "Nazad na oglase")}</div>`;
   if (zamucen(o)) return blokiranOglas(o);
   const p = prodavac(o), k = kat(o.kat), on = zelje().includes(o.id), nPrati = brojPratilaca(o);
@@ -411,7 +413,7 @@ function oglas(id) {
       </div>
       <div class="panel seller">
         <span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
-        <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${proverenBedz(p)}
+        <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${proverenBedz(p)} ${bedzeviMali(p.ime)}
           <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${p.ocena}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div></div>
         ${dugmePrati(p.ime)}
         ${o.licitacija && o.prodavac !== ja() ? `<button class="btn" data-msg aria-label="Pošalji poruku prodavcu">${ikona("message")}</button>` : ""}
@@ -703,6 +705,7 @@ function ruta() {
   $("#searchInput").value = params.get("q") || "";
   osveziZaglavlje(delovi[0] === "oglasi" && params.get("tip") === "licitacija" ? "licitacija" : delovi[0] === "cena" ? "cene" : delovi[0] === "dogadjaj" ? "dogadjaji" : delovi[0] === "prodavac" && decodeURIComponent(delovi[1] || "") === ja() ? "kolekcija" : delovi[0] === "poruke" ? "poruke" : delovi[0]);
   if (delovi[0] === "dodaj") crtajSlikeForme();
+  oziviStranu();
 }
 
 function osveziZaglavlje(aktivna) {

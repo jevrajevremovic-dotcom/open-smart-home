@@ -74,3 +74,19 @@ RUTE.privatnost = () => ({ naslov: "Politika privatnosti", html: pravnaStrana("P
   ["deca", "9. Maloletnici", `<p>Sajt nije namenjen deci mlađoj od 15 godina. Ako saznamo da je nalog napravilo dete mlađe od 15 godina bez saglasnosti roditelja, brišemo ga.</p>`],
   ["izmene", "10. Izmene", `<p>O bitnim izmenama ove politike obaveštavamo na sajtu. Datum poslednje izmene piše na vrhu strane.</p>`],
 ]) });
+
+/* ---------- o sajtu ---------- */
+RUTE["o-sajtu"] = () => ({ naslov: "O sajtu", html: `<article class="section legal">
+  <span class="eyebrow">${ikona("shield", "sm")} O sajtu</span><h1>Šta je Geek Srbija</h1>
+  <p class="lead">Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: figure, kartice (Pokémon, Magic, Yu-Gi-Oh!), stripovi, LEGO, retro konzole i igre, vinil, društvene igre, manga, sličice, modeli, minijature, novac i marke.</p>
+  <section><h2>Šta možeš da radiš</h2><ul>
+    <li><b>Kupuj i prodaj</b> po fiksnoj ceni, šalji ponude ili pokreni <a class="link" href="/oglasi?tip=licitacija">licitaciju</a>.</li>
+    <li><b>Menjaj</b>: ponudi razmenu za oglas ili nađi kolekcionare kojima je višak baš ono što tebi fali.</li>
+    <li><b>Vodi kolekciju</b> i <a class="link" href="/serijali">serijale</a> (npr. Zagor, Alan Ford, albumi sličica): označi šta imaš, šta ti fali i duplikate.</li>
+    <li><b>Katalog</b>: kolekcionari zajedno prave <a class="link" href="/katalog">katalog predmeta</a> sa podacima ko ima i ko traži.</li>
+    <li><b>Događaji</b>: <a class="link" href="/dogadjaji">sajmovi stripa, turniri i buvljaci</a> širom Srbije, i ko od prodavaca dolazi.</li>
+  </ul></section>
+  <section><h2>Ko stoji iza sajta</h2>
+    <p>Sajt je nekomercijalni projekat jednog kolekcionara, napravljen da pomogne ljudima u istom hobiju. Objavljivanje oglasa je besplatno, a sajt ne učestvuje u plaćanju: dogovor je direktno između kupca i prodavca. Saveti za sigurnu kupovinu su na strani <a class="link" href="/bezbedna-kupovina">Kako da kupuješ bezbedno</a>.</p>
+    <p>Kontakt: ${mejl}.</p></section>
+</article>` });

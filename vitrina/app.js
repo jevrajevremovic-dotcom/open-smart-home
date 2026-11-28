@@ -147,9 +147,9 @@ function početna() {
   return `
   <section class="hero">
     <div>
-      <span class="eyebrow">Pijaca za kolekcionare</span>
+      <span class="eyebrow">Geek Srbija · pijaca za kolekcionare</span>
       <h1>Nađi komad koji <mark>fali</mark> tvojoj kolekciji.</h1>
-      <p class="lead">Figure, kartice, stripovi, retro konzole, ploče i društvene igre. Kupuj, licitiraj ili menjaj direktno sa kolekcionarima iz cele Srbije.</p>
+      <p class="lead">Geek Srbija je besplatan oglasnik za kolekcionare: figure, kartice, stripovi, retro konzole, ploče i društvene igre. Kupuj, licitiraj ili menjaj direktno sa kolekcionarima iz cele Srbije.</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="/oglasi">${ikona("search")}Pregledaj oglase</a>
         <a class="btn" href="/dodaj">${ikona("plus")}Prodaj nešto</a>

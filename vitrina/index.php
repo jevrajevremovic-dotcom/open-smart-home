@@ -12,6 +12,23 @@ $d = array_values(array_filter(explode('/', $put), 'strlen'));
 $prvi = $d[0] ?? '';
 $drugi = $d[1] ?? '';
 
+// Stari WordPress blog koji je ranije bio na ovom domenu: članci vode na najsrodniju stranu (301),
+// a sve ostalo (kategorije, autor, feed, wp-*) javlja da je trajno uklonjeno (410), da Google brzo zaboravi blog
+$STARO = [
+  'dungeons-dragons-za-pocetnike-kako-zapoceti-svoju-avanturu' => '/oglasi?kat=drustvene',
+  'najbolje-igre-2022-preporuke-za-pc-konzole-i-mobitele' => '/oglasi?kat=videoigre',
+  'najnovije-trendove-u-razvoju-tehnologije' => '/',
+];
+if (isset($STARO[$prvi])) { header('Location: ' . GS_BAZA . $STARO[$prvi], true, 301); exit; }
+if (in_array($prvi, ['category', 'author', 'feed', 'comments', 'tag', 'portfolio', 'page', 'embed'], true) || preg_match('/^(wp-|xmlrpc\.php|20\d\d$)/', $prvi) || isset($q['p']) || isset($q['page_id']) || isset($q['cat'])) {
+  http_response_code(410);
+  header('Content-Type: text/html; charset=utf-8');
+  header('X-Robots-Tag: noindex');
+  echo '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Uklonjeno – Geek Srbija</title>'
+    . '<p>Ova strana starog bloga više ne postoji. Geek Srbija je sada pijaca za kolekcionare: <a href="/">otvori naslovnu</a>.</p>';
+  exit;
+}
+
 $OPIS = 'Pijaca za kolekcionare u Srbiji: kupuj, prodaj, licitiraj i menjaj figure, kartice, stripove, LEGO, retro igre, vinil i društvene igre.';
 $s = [
   'status' => 200, 'naslov' => 'Geek Srbija – kupoprodaja kolekcionarskih stvari', 'opis' => $OPIS,
@@ -49,6 +66,7 @@ $STATICNE = [
   'vodic-stanja' => ['Vodič za stanje predmeta', 'Kako se ocenjuje stanje stripova, kartica, figura, ploča i igara: od „Novo neotvoreno“ do „Oštećeno“.'],
   'proveren-prodavac' => ['Proveren prodavac', 'Šta znači oznaka Proveren prodavac na Geek Srbiji i kako se dobija.'],
   'bezbedna-kupovina' => ['Kako da kupuješ bezbedno', 'Saveti za bezbednu kupovinu kolekcionarskih stvari: najčešće prevare, plaćanje, slanje i šta da radiš ako nešto nije u redu.'],
+  'o-sajtu' => ['Šta je Geek Srbija', 'Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: kupovina, prodaja, licitacije, razmena, katalog, serijali i kolekcionarski događaji.'],
   'uslovi' => ['Pravila korišćenja', 'Pravila korišćenja sajta Geek Srbija.'],
   'privatnost' => ['Politika privatnosti', 'Kako Geek Srbija čuva i koristi lične podatke.'],
 ];
@@ -56,11 +74,17 @@ $PRIVATNE = ['poruke', 'prijava', 'admin', 'obavestenja', 'dodaj', 'zelje', 'kol
 
 if ($prvi === '') {
   $s['naslov'] = 'Geek Srbija – pijaca za kolekcionare: figure, kartice, stripovi, LEGO';
-  $s['ld'][] = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Geek Srbija', 'url' => GS_BAZA . '/',
+  $s['ld'][] = ['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => 'Geek Srbija', 'url' => GS_BAZA . '/',
+    'logo' => GS_BAZA . '/icon-512.png', 'description' => $OPIS, 'email' => 'podrska@geeksrbija.in.rs'];
+  $s['ld'][] = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'Geek Srbija', 'alternateName' => ['GeekSrbija', 'geeksrbija.in.rs'], 'url' => GS_BAZA . '/',
+    'description' => $OPIS,
     'inLanguage' => 'sr', 'potentialAction' => ['@type' => 'SearchAction', 'target' => GS_BAZA . '/oglasi?q={search_term_string}', 'query-input' => 'required name=search_term_string']];
   $kat = '';
   foreach ($GS_PODACI['kategorije'] as $k) $kat .= '<li><a href="/oglasi?kat=' . h($k['id']) . '">' . h($k['naziv']) . '</a></li>';
-  $s['telo'] = '<h1>Geek Srbija – pijaca za kolekcionare</h1><p>' . h($OPIS) . '</p><h2>Kategorije</h2><ul class="seo-lista">' . $kat . '</ul>'
+  $s['telo'] = '<h1>Geek Srbija – pijaca za kolekcionare</h1><p>' . h($OPIS) . '</p>'
+    . '<p>Geek Srbija je besplatan oglasnik za kolekcionare iz Srbije. Kolekcionari ovde objavljuju oglase, licitiraju, menjaju duplikate, '
+    . 'vode svoju kolekciju i serijale (stripovi, sličice, kartice) i prate kolekcionarske događaje: sajmove stripa, turnire i buvljake. '
+    . 'Dogovor i plaćanje su direktno između kupca i prodavca. <a href="/o-sajtu">Više o sajtu</a>.</p><h2>Kategorije</h2><ul class="seo-lista">' . $kat . '</ul>'
     . '<h2>Najnoviji oglasi</h2>' . spisak_oglasa(sb("listings?select=$POLJA&status=eq.active&order=created_at.desc&limit=60") ?: []);
 
 } elseif ($prvi === 'oglasi') {

@@ -7,7 +7,7 @@ $adrese = [];
 $dodaj = function ($put, $izmena = null) use (&$adrese) { $adrese[] = [GS_BAZA . $put, $izmena]; };
 
 foreach (['/', '/oglasi', '/oglasi?tip=licitacija', '/katalog', '/gradovi', '/serijali', '/dogadjaji', '/trazim',
-          '/vodic-stanja', '/proveren-prodavac', '/bezbedna-kupovina', '/uslovi', '/privatnost'] as $p) $dodaj($p);
+          '/vodic-stanja', '/proveren-prodavac', '/bezbedna-kupovina', '/o-sajtu', '/uslovi', '/privatnost'] as $p) $dodaj($p);
 foreach ($GS_PODACI['kategorije'] as $k) $dodaj('/oglasi?kat=' . rawurlencode($k['id']));
 
 $oglasi = sb('listings?select=id,city,seller_id,created_at&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];

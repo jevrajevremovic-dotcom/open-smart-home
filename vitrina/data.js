@@ -6,8 +6,16 @@ const KATEGORIJE = [
   { id: "stripovi", naziv: "Stripovi", ikona: "comic", boja: "#DC2626" },
   { id: "retro", naziv: "Retro igre", ikona: "gamepad", boja: "#4338CA" },
   { id: "vinil", naziv: "Vinil ploče", ikona: "vinyl", boja: "#1F1A2E" },
-  { id: "numizmatika", naziv: "Novčići i marke", ikona: "coins", boja: "#A16207" },
+  { id: "numizmatika", naziv: "Novac i medalje", ikona: "coins", boja: "#A16207" },
   { id: "lego", naziv: "LEGO", ikona: "brick", boja: "#BE123C" },
+  { id: "videoigre", naziv: "Video igre", ikona: "screen", boja: "#1D4ED8" },
+  { id: "manga", naziv: "Manga i anime", ikona: "book", boja: "#A21CAF" },
+  { id: "slicice", naziv: "Sličice i albumi", ikona: "sticker", boja: "#047857" },
+  { id: "modeli", naziv: "Modeli i autići", ikona: "car", boja: "#9A3412" },
+  { id: "minijature", naziv: "Minijature i wargaming", ikona: "sword", boja: "#374151" },
+  { id: "igracke", naziv: "Igračke", ikona: "robot", boja: "#0369A1" },
+  { id: "film", naziv: "Filmovi i serije", ikona: "film", boja: "#7F1D1D" },
+  { id: "marke", naziv: "Marke i razglednice", ikona: "stamp", boja: "#4D7C0F" },
 ];
 
 const STANJA = ["Novo neotvoreno", "Mint", "Korišćeno", "Oštećeno"];

@@ -4,10 +4,18 @@
 
 /* ---------- 1. uvoz oglasa iz nalepljenog teksta (npr. sa Facebooka) ---------- */
 const KAT_RECI = [
-  ["lego", /\blego\b/], ["stripovi", /strip|zagor|dylan|alan ford|tex\b|mister no|marti/],
-  ["kartice", /kart|tcg|pokemon|magic|mtg|booster|yu-?gi/], ["figure", /figur|funko|hot toys|warhammer|minijatur|statue/],
-  ["retro", /retro|nintendo|sega|playstation|ps1|ps2|game ?boy|konzol|kertrid|atari/], ["vinil", /vinil|ploc|\blp\b|gramofon/],
-  ["numizmatika", /novcic|dinar|kovanic|marke|numizmat/], ["drustvene", /drustven|board ?game|igr/],
+  ["lego", /\blego\b/], ["manga", /manga|anime|one piece|naruto|dragon ball|berserk/],
+  ["stripovi", /strip|zagor|dylan|alan ford|tex\b|mister no|marti/],
+  ["slicice", /slicic|panini|\balbum/], ["kartice", /kart|tcg|pokemon|magic|mtg|booster|yu-?gi/],
+  ["minijature", /warhammer|minijatur|wargam|age of sigmar|kill team|\bd&d\b/],
+  ["modeli", /hot wheels|matchbox|diecast|die-cast|autic|maket|1:18|1:24|1:43|1:64|vozic|maerklin|marklin|piko/],
+  ["igracke", /igrack|transformers|barbie|kinder|he-man|playmobil|tamagotchi|lutk/],
+  ["figure", /figur|funko|hot toys|statue|bust/],
+  ["videoigre", /ps4|ps5|playstation [45]|xbox|nintendo switch|\bswitch\b|steam deck|igric/],
+  ["retro", /retro|nintendo|sega|playstation|ps1|ps2|game ?boy|konzol|kertrid|atari|commodore/],
+  ["film", /dvd|blu-?ray|steelbook|\bposter|vhs/], ["vinil", /vinil|ploc|\blp\b|gramofon/],
+  ["marke", /marke|markic|filatel|razglednic|\bfdc\b/], ["numizmatika", /novcic|dinar|kovanic|numizmat|medalj|novcanic/],
+  ["drustvene", /drustven|board ?game|igr/],
 ];
 function procitajOglas(tekst) {
   const linije = tekst.split(/\n+/).map((l) => l.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").trim()).filter(Boolean);

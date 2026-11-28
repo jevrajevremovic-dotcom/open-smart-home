@@ -550,6 +550,7 @@ function porukaGreske(e) {
   if (/row-level security/i.test(m)) return "Nemaš dozvolu za ovu radnju.";
   if (/Password should be/i.test(m)) return "Lozinka mora imati bar 6 znakova.";
   if (/Failed to fetch|NetworkError/i.test(m)) return "Server nije dostupan. Proveri internet vezu.";
+  if (/captcha/i.test(m)) return "Provera da nisi robot nije prošla. Sačekaj da se kvadratić iznad dugmeta označi (ili klikni na njega) i pokušaj ponovo.";
   return m;
 }
 

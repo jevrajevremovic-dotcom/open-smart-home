@@ -132,7 +132,7 @@ function pokreniTurnstile() {
 async function captchaToken() {
   if (!TS_KLJUC) return undefined;
   for (let i = 0; i < 60 && !tsToken; i++) await new Promise((r) => setTimeout(r, 250));
-  if (!tsToken) throw new Error("Provera da nisi robot nije završena. Sačekaj trenutak ili osveži stranu.");
+  if (!tsToken) throw new Error("Provera da nisi robot nije završena. Klikni na kvadratić „Verify you are human“ iznad dugmeta (ako se pojavio) ili sačekaj trenutak, pa pokušaj ponovo.");
   const t = tsToken; tsToken = null;
   try { window.turnstile?.reset(tsWidget); } catch { /* widget je uklonjen */ }
   return t;

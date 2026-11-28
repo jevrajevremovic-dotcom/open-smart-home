@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T21:11:16+00:00",
+  "title": "Design System: Geek Srbija",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Fair Violet",
+        "canonical": "#7C3AED",
+        "darkTheme": "#A78BFA",
+        "tonalRamp": [
+          "#1F0E3B",
+          "#381A6B",
+          "#51269A",
+          "#6931C9",
+          "#9661F1",
+          "#B793F5",
+          "#D8C4FA",
+          "#F2EBFD"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary",
+        "displayName": "Violet Wash",
+        "canonical": "#EDE5FF",
+        "darkTheme": "#2A2150",
+        "tonalRamp": [
+          "#3B3940",
+          "#6B6773",
+          "#9A95A6",
+          "#C9C3D9",
+          "#F1EAFF",
+          "#F5F1FF",
+          "#FAF7FF",
+          "#FDFCFF"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Violet",
+        "canonical": "#FFFFFF",
+        "darkTheme": "#160B33",
+        "tonalRamp": [
+          "#404040",
+          "#737373",
+          "#A6A6A6",
+          "#D9D9D9",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink Plum",
+        "canonical": "#1E1338",
+        "darkTheme": "#F5F3FF",
+        "tonalRamp": [
+          "#08050E",
+          "#0D0919",
+          "#140C24",
+          "#1A1030",
+          "#4B4260",
+          "#837D92",
+          "#BCB8C3",
+          "#E8E7EB"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Dusty Violet Grey",
+        "canonical": "#5B5675",
+        "darkTheme": "#A9A4C7",
+        "tonalRamp": [
+          "#17161D",
+          "#292735",
+          "#3B384C",
+          "#4D4963",
+          "#7C7891",
+          "#A5A2B3",
+          "#CECCD6",
+          "#EFEEF1"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Lavender Paper",
+        "canonical": "#FAF7FF",
+        "darkTheme": "#0D0B17",
+        "tonalRamp": [
+          "#3E3E40",
+          "#706F73",
+          "#A2A1A6",
+          "#D4D2D9",
+          "#FBF9FF",
+          "#FCFBFF",
+          "#FEFDFF",
+          "#FEFEFF"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Card",
+        "canonical": "#FFFFFF",
+        "darkTheme": "#17142A",
+        "tonalRamp": [
+          "#404040",
+          "#737373",
+          "#A6A6A6",
+          "#D9D9D9",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Pale Lilac",
+        "canonical": "#F1ECFD",
+        "darkTheme": "#211D3A",
+        "tonalRamp": [
+          "#3C3B3F",
+          "#6C6A72",
+          "#9D99A4",
+          "#CDC9D7",
+          "#F4F0FD",
+          "#F7F5FE",
+          "#FBF9FE",
+          "#FEFDFF"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "#E4DDF7",
+        "darkTheme": "#2E2950",
+        "tonalRamp": [
+          "#39373E",
+          "#67636F",
+          "#9490A1",
+          "#C2BCD2",
+          "#E9E4F9",
+          "#F0ECFB",
+          "#F7F5FD",
+          "#FCFCFE"
+        ]
+      },
+      "bid": {
+        "role": "secondary",
+        "displayName": "Bid Green",
+        "canonical": "#15803D",
+        "darkTheme": "#4ADE80",
+        "tonalRamp": [
+          "#05200F",
+          "#093A1B",
+          "#0E5328",
+          "#126D34",
+          "#449964",
+          "#7EB994",
+          "#B9D9C5",
+          "#E8F2EC"
+        ]
+      },
+      "bid-soft": {
+        "role": "secondary",
+        "displayName": "Bid Wash",
+        "canonical": "#DCFCE7",
+        "darkTheme": "#12321F",
+        "tonalRamp": [
+          "#373F3A",
+          "#637168",
+          "#8FA496",
+          "#BBD6C4",
+          "#E3FDEC",
+          "#ECFDF2",
+          "#F4FEF8",
+          "#FCFFFD"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Auction Amber",
+        "canonical": "#B45309",
+        "darkTheme": "#FBBF24",
+        "tonalRamp": [
+          "#2D1502",
+          "#512504",
+          "#753606",
+          "#994708",
+          "#C3753A",
+          "#D6A078",
+          "#E8CBB5",
+          "#F8EEE6"
+        ]
+      },
+      "amber-soft": {
+        "role": "secondary",
+        "displayName": "Amber Wash",
+        "canonical": "#FEF3C7",
+        "darkTheme": "#3A2A0A",
+        "tonalRamp": [
+          "#403D32",
+          "#726D5A",
+          "#A59E81",
+          "#D8CFA9",
+          "#FEF5D2",
+          "#FEF8E0",
+          "#FFFBEE",
+          "#FFFEF9"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Alarm Red",
+        "canonical": "#DC2626",
+        "darkTheme": "#F87171",
+        "tonalRamp": [
+          "#370A0A",
+          "#631111",
+          "#8F1919",
+          "#BB2020",
+          "#E35151",
+          "#EC8888",
+          "#F4BEBE",
+          "#FCE9E9"
+        ]
+      }
+    },
+    "categoryHues": {
+      "drustvene": "#C2410C",
+      "kartice": "#7C3AED",
+      "figure": "#0E7490",
+      "stripovi": "#DC2626",
+      "videoigre": "#4338CA",
+      "muzika": "#1F1A2E",
+      "numizmatika": "#A16207",
+      "lego": "#BE123C",
+      "slicice": "#047857",
+      "modeli": "#9A3412",
+      "minijature": "#374151",
+      "igracke": "#0369A1",
+      "film": "#7F1D1D"
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles and inner-page h1."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Listing titles on cards, two-line clamp."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, messages, guides, forms."
+      },
+      "label": {
+        "displayName": "Eyebrow label",
+        "purpose": "Uppercase violet eyebrow above headings."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "All prices; 40px on the listing page."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hard-sm",
+        "value": "2px 2px 0 var(--edge)",
+        "purpose": "Buttons at rest; pressable small objects."
+      },
+      {
+        "name": "hard",
+        "value": "4px 4px 0 var(--edge)",
+        "purpose": "Cards, category tiles, seller cards on hover."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent)",
+        "purpose": "Input focus."
+      },
+      {
+        "name": "toast",
+        "value": "4px 4px 0 var(--primary)",
+        "purpose": "Toast notification."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "All state transitions and entrances."
+      },
+      {
+        "name": "t-fast",
+        "value": "150ms",
+        "purpose": "Hover lift, press, small state changes."
+      },
+      {
+        "name": "t",
+        "value": "220ms",
+        "purpose": "Card and tile hover."
+      },
+      {
+        "name": "page-enter",
+        "value": "380ms",
+        "purpose": "Route change fade-up of the app container."
+      },
+      {
+        "name": "reveal",
+        "value": "500ms, staggered 60ms per item",
+        "purpose": "Cards appearing on scroll."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xl",
+        "value": "1100px"
+      },
+      {
+        "name": "lg",
+        "value": "900px"
+      },
+      {
+        "name": "md",
+        "value": "760px"
+      },
+      {
+        "name": "sm",
+        "value": "560px"
+      },
+      {
+        "name": "xs",
+        "value": "520px"
+      },
+      {
+        "name": "xxs",
+        "value": "380px"
+      },
+      {
+        "name": "min",
+        "value": "340px"
+      },
+      {
+        "name": "short-landscape",
+        "value": "max-height: 520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Standard pressable action.",
+      "html": "<button class=\"ds-btn\">Sačuvaj</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;border:2px solid var(--ink,#1E1338);background:var(--surface,#fff);color:var(--ink,#1E1338);font:700 15px 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.01em;box-shadow:2px 2px 0 var(--ink,#1E1338);cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms}.ds-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink,#1E1338)}.ds-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink,#1E1338)}.ds-btn:focus-visible{outline:3px solid var(--primary,#7C3AED);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action: Objavi oglas, Pošalji poruku.",
+      "html": "<button class=\"ds-btn-primary\">Pošalji poruku</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;border:2px solid var(--ink,#1E1338);background:var(--primary,#7C3AED);color:var(--on-primary,#fff);font:700 15px 'Space Grotesk',system-ui,sans-serif;box-shadow:2px 2px 0 var(--ink,#1E1338);cursor:pointer;transition:transform 150ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms}.ds-btn-primary:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink,#1E1338)}.ds-btn-primary:active{transform:translate(2px,2px);box-shadow:none}.ds-btn-primary:focus-visible{outline:3px solid var(--primary,#7C3AED);outline-offset:2px}"
+    },
+    {
+      "name": "Bid Button",
+      "kind": "button",
+      "refersTo": "button-bid",
+      "description": "Place a bid on an auction.",
+      "html": "<button class=\"ds-btn-bid\">Licitiraj</button>",
+      "css": ".ds-btn-bid{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;border:2px solid var(--ink,#1E1338);background:var(--bid,#15803D);color:#fff;font:700 15px 'Space Grotesk',system-ui,sans-serif;box-shadow:2px 2px 0 var(--ink,#1E1338);cursor:pointer;transition:transform 150ms,box-shadow 150ms}.ds-btn-bid:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink,#1E1338)}.ds-btn-bid:active{transform:translate(2px,2px);box-shadow:none}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Category or filter chip with a coloured dot.",
+      "html": "<a class=\"ds-chip\" href=\"#\"><span class=\"ds-chip-dot\" style=\"background:#DC2626\"></span>Stripovi i manga</a>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;background:var(--surface,#fff);border:2px solid var(--ink,#1E1338);color:var(--ink,#1E1338);font:600 15px 'Public Sans',system-ui,sans-serif;text-decoration:none;transition:transform 150ms,box-shadow 150ms}.ds-chip:hover{transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink,#1E1338)}.ds-chip:focus-visible{outline:3px solid var(--primary,#7C3AED);outline-offset:2px}.ds-chip-dot{width:18px;height:18px;border-radius:6px}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field with violet focus halo.",
+      "html": "<label class=\"ds-field\"><span>Naslov</span><input class=\"ds-input\" placeholder=\"npr. Zagor 100\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font:600 15px 'Public Sans',system-ui,sans-serif;color:var(--ink,#1E1338)}.ds-input{font:400 16px 'Public Sans',system-ui,sans-serif;color:var(--ink,#1E1338);background:var(--surface,#fff);border:2px solid var(--line,#E4DDF7);border-radius:12px;padding:10px 12px;min-height:44px;transition:border-color 150ms}.ds-input:focus{outline:none;border-color:var(--primary,#7C3AED);box-shadow:0 0 0 3px rgba(124,58,237,.25)}"
+    },
+    {
+      "name": "Listing Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A listing as an object on the stall.",
+      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-art\"></div><div class=\"ds-card-info\"><h3>Azul: Summer Pavilion</h3><span class=\"ds-card-meta\">Kragujevac · Novo neotvoreno</span><b class=\"ds-price\">4.200 RSD</b></div></a>",
+      "css": ".ds-card{display:flex;flex-direction:column;width:230px;background:var(--surface,#fff);border:2px solid var(--ink,#1E1338);border-radius:14px;overflow:hidden;color:var(--ink,#1E1338);text-decoration:none;transition:transform 220ms cubic-bezier(.2,.8,.2,1),box-shadow 220ms}.ds-card:hover{transform:translate(-3px,-3px);box-shadow:4px 4px 0 var(--ink,#1E1338)}.ds-card:focus-visible{outline:3px solid var(--primary,#7C3AED);outline-offset:2px}.ds-card-art{aspect-ratio:1;background:#C2410C;border-bottom:2px solid var(--ink,#1E1338)}.ds-card-info{display:flex;flex-direction:column;gap:6px;padding:14px 14px 16px}.ds-card-info h3{margin:0;font:600 16px/1.3 'Public Sans',system-ui,sans-serif}.ds-card-meta{font-size:14px;color:var(--muted,#5B5675)}.ds-price{font:700 20px 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Category Tile",
+      "kind": "custom",
+      "description": "Saturated category tile with white icon and name.",
+      "html": "<a class=\"ds-cat\" href=\"#\" style=\"background:#4338CA\"><b>Video igre i konzole</b><small>12 oglasa</small></a>",
+      "css": ".ds-cat{display:flex;flex-direction:column;justify-content:flex-end;min-height:140px;width:200px;padding:18px;border-radius:14px;border:2px solid var(--ink,#1E1338);color:#fff;text-decoration:none;transition:transform 220ms cubic-bezier(.2,.8,.2,1),box-shadow 220ms}.ds-cat:hover{transform:translate(-3px,-3px);box-shadow:4px 4px 0 var(--ink,#1E1338)}.ds-cat b{font:700 19px 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.02em}.ds-cat small{font-size:14px;opacity:.9}"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Listing marker: auction, trade, bundle.",
+      "html": "<span class=\"ds-badge ds-badge-auction\">Licitacija</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:4px;font:700 11px 'Space Grotesk',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:7px;border:2px solid var(--ink,#1E1338);background:var(--surface,#fff);color:var(--ink,#1E1338)}.ds-badge-auction{background:var(--amber-soft,#FEF3C7)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Tezga na sajmu stripa",
+    "overview": "The site should feel like walking up to a well-run stall at a Serbian comic and toy fair: things laid out where you can pick them up, prices written clearly, a little hand-made energy, and a seller who talks to you like another collector. Every listing card is an object on the table. Thick dark outlines and short offset shadows make clickable things feel like printed cardboard you can press; the rest of the page stays flat so the objects stand out.",
+    "keyCharacteristics": [
+      "Thick 2px dark outlines on interactive objects, with hard offset shadows (no blur).",
+      "One violet accent; green only for bids and success; amber only for auctions and caution.",
+      "Saturated colour tiles per category, white icon and text on top.",
+      "Space Grotesk for anything that announces (headings, prices, buttons, labels), Public Sans for reading.",
+      "Equal care for light and dark themes."
+    ],
+    "rules": [
+      {
+        "name": "The One Violet Rule",
+        "body": "Violet means \"you can act here\" or \"this is Geek Srbija\". Never use it for decoration, charts or category art.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signal Discipline Rule",
+        "body": "Green is bids and success, amber is auctions and caution, red is danger. Do not borrow them for anything else.",
+        "section": "colors"
+      },
+      {
+        "name": "The Price Tag Rule",
+        "body": "Every price is Space Grotesk with tabular figures and the \"RSD\" suffix formatted as 4.200 RSD. Prices never wrap.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pressable Only Rule",
+        "body": "Hard shadows belong to things you can press: buttons, cards, chips, tiles, badges that link. Static containers stay flat with an outline. If it does not respond to a click, it does not cast a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do give every clickable object the 2px ink outline and the press interaction (lift on hover, push on click).",
+      "Do keep violet for actions and identity only; let category hues carry the colour variety.",
+      "Do use Space Grotesk for prices, buttons, labels and headings, and Public Sans for everything people read.",
+      "Do design every screen in both light and dark theme, and check WCAG AA contrast in both.",
+      "Do keep touch targets at least 44px and test from 320px wide, including phones in landscape.",
+      "Do keep motion short (150–500ms) and wrap it so `prefers-reduced-motion` turns it off."
+    ],
+    "donts": [
+      "Don't put hard shadows on static containers (panels, guide text, legal pages); they stay flat.",
+      "Don't use blurred drop shadows, glows or gradient text; depth here is offset and outline.",
+      "Don't introduce a second accent colour or use green, amber or red outside their signal roles.",
+      "Don't load fonts or scripts from third-party CDNs; fonts are self-hosted and the CSP blocks other origins.",
+      "Don't show zero counts on an empty marketplace (\"0 oglasa\"); use an invitation such as \"Budi prvi\"."
+    ]
+  }
+}

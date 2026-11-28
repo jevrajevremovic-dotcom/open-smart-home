@@ -258,5 +258,8 @@ if ($s['telo'] !== '') {
 
 http_response_code($s['status']);
 header('Content-Type: text/html; charset=utf-8');
-header('Cache-Control: no-cache');
-echo $html;
+// Strana je ista za sve posetioce (lični delovi se crtaju u pregledaču), pa je Cloudflare može čuvati:
+// 60 s sveža, a do 10 min se šalje odmah dok se u pozadini osvežava (štiti od zastoja hostinga).
+// Pregledač uvek proverava novu verziju (max-age=0).
+header('Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400');
+gs_posalji($html);

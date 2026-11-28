@@ -9,27 +9,44 @@ $GS_PODACI = json_decode(file_get_contents(__DIR__ . '/podaci.json'), true);
 
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
-// Kratak keš odgovora baze (2 minuta), da strana ne čeka bazu na svaki zahtev
-function sb($putanja, $ttl = 120) {
-  $f = sys_get_temp_dir() . '/gs-seo-' . md5(GS_SB_URL . $putanja) . '.json';
-  if (is_file($f) && time() - filemtime($f) < $ttl) {
-    $d = json_decode(file_get_contents($f), true);
-    if (is_array($d)) return $d;
-  }
+// Keš odgovora baze. Posetilac uvek dobija stranu iz keša (do jednog dana starog), bez čekanja baze;
+// keš svakog minuta osvežava osvezi-kes.php, koji poziva pg_cron iz Supabase-a.
+// Prazan odgovor (npr. oglas još ne postoji) se ne služi zastareo, da novi oglas ne bi dobio 404.
+function sb_dohvati($putanja) {
   $c = curl_init(GS_SB_URL . '/rest/v1/' . $putanja);
   curl_setopt_array($c, [
-    CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 2,
+    CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_ENCODING => '',
     CURLOPT_HTTPHEADER => ['apikey: ' . GS_SB_KEY, 'Authorization: Bearer ' . GS_SB_KEY, 'Accept: application/json'],
   ]);
   $telo = curl_exec($c);
   $kod = curl_getinfo($c, CURLINFO_HTTP_CODE);
   curl_close($c);
-  if ($kod !== 200 || $telo === false) return null;   // greška baze: strana radi i bez serverskog sadržaja
-  $d = json_decode($telo, true);
-  if (!is_array($d)) return null;
-  @file_put_contents($f, $telo, LOCK_EX);
-  return $d;
+  if ($kod !== 200 || $telo === false || !is_array(json_decode($telo, true))) return null;
+  return $telo;
 }
+function sb_fajl($putanja) { return sys_get_temp_dir() . '/gs-seo-' . md5(GS_SB_URL . $putanja); }
+function sb_upisi($putanja, $telo) {
+  $f = sb_fajl($putanja);
+  @file_put_contents($f . '.json', $telo, LOCK_EX);
+  if (!is_file($f . '.put')) @file_put_contents($f . '.put', $putanja);
+}
+function sb($putanja, $ttl = 120) {
+  $f = sb_fajl($putanja);
+  if (is_file($f . '.json')) {
+    $staro = time() - filemtime($f . '.json');
+    $d = json_decode(file_get_contents($f . '.json'), true);
+    if (is_array($d) && ($staro < $ttl || ($staro < 86400 && $d))) {
+      // Oznaka da se strana i dalje posećuje (osvežava se samo ono što se čita)
+      if (is_file($f . '.put') && time() - filemtime($f . '.put') > 600) @touch($f . '.put');
+      return $d;
+    }
+  }
+  $telo = sb_dohvati($putanja);
+  if ($telo === null) return null;   // greška baze: strana radi i bez serverskog sadržaja
+  sb_upisi($putanja, $telo);
+  return json_decode($telo, true);
+}
+function gs_posalji($telo) { echo $telo; }
 
 function slika($put) {
   return GS_SB_URL . '/storage/v1/object/public/oglasi/' . str_replace('%2F', '/', rawurlencode($put));

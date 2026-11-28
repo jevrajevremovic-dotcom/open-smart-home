@@ -26,6 +26,6 @@ foreach (sb('series?select=id&status=eq.odobren', 600) ?: [] as $x) $dodaj('/ser
 
 header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: public, max-age=600');
-echo '<?xml version="1.0" encoding="UTF-8"?>', "\n", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "\n";
-foreach ($adrese as [$u, $m]) echo '  <url><loc>', htmlspecialchars($u, ENT_XML1), '</loc>', $m ? "<lastmod>$m</lastmod>" : '', "</url>\n";
-echo "</urlset>\n";
+$x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+foreach ($adrese as [$u, $m]) $x .= '  <url><loc>' . htmlspecialchars($u, ENT_XML1) . '</loc>' . ($m ? "<lastmod>$m</lastmod>" : '') . "</url>\n";
+gs_posalji($x . "</urlset>\n");

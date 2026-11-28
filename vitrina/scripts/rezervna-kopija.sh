@@ -29,6 +29,29 @@ chmod 600 "$CILJ"/*
 # Provera: kopija sa podacima mora da postoji i da nije prazna
 [ "$(stat -c %s "$CILJ/podaci.sql.gz")" -gt 200 ] || { echo "Kopija podataka je sumnjivo mala" >&2; exit 1; }
 
+# Fotografije (oglasi i katalog): jedna zajednička kopija u $DIR/slike, preuzimaju se samo nove,
+# a obrisane sa sajta se uklanjaju. Spisak fajlova daje baza (storage.objects), fajlovi su javni.
+SLIKE="$DIR/slike"; mkdir -p "$SLIKE"
+SPISAK="$(mktemp)"; trap 'rm -f "$SPISAK"' EXIT
+"$SUPABASE" db query --remote --read-only -o json "select name from storage.objects where bucket_id = 'oglasi' order by name" 2>/dev/null \
+  | python3 -c 'import json,sys
+d=json.load(sys.stdin)
+rows=d.get("rows", d) if isinstance(d, dict) else d
+for r in rows: print(r["name"])' > "$SPISAK"
+NOVIH=0
+while IFS= read -r ime; do
+  case "$ime" in ""|*..*|/*) continue;; esac
+  [ -s "$SLIKE/$ime" ] && continue
+  mkdir -p "$SLIKE/$(dirname "$ime")"
+  curl -sSf --max-time 60 -o "$SLIKE/$ime" "$VITRINA_SUPABASE_URL/storage/v1/object/public/oglasi/$ime" && NOVIH=$((NOVIH + 1)) || rm -f "$SLIKE/$ime"
+done < "$SPISAK"
+# Fajlovi kojih više nema na sajtu (samo ako je spisak uspešno dobijen)
+if [ -s "$SPISAK" ] || [ "$(find "$SLIKE" -type f | wc -l)" -eq 0 ]; then
+  ( cd "$SLIKE" && find . -type f | sed 's#^\./##' ) | { grep -vxFf "$SPISAK" || true; } | while IFS= read -r staro; do rm -f "$SLIKE/$staro"; done
+  find "$SLIKE" -type d -empty -delete 2>/dev/null; mkdir -p "$SLIKE"
+fi
+echo "Slike: $(wc -l < "$SPISAK") na sajtu, $NOVIH novih preuzeto"
+
 # Čuva se poslednjih 8 kopija
 ls -1d "$DIR"/20??-??-?? 2>/dev/null | sort | head -n -8 | xargs -r rm -rf
 echo "Rezervna kopija: $CILJ ($(du -sh "$CILJ" | cut -f1))"

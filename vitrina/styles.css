@@ -1180,3 +1180,6 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 .ts-widget { margin-top: 12px; }
 .ts-widget { margin-top: 12px; }
 .seo-pre h1 { font-size: clamp(28px, 4vw, 40px); } .seo-lista { padding-left: 18px; line-height: 1.8; }
+.launch-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 22px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); max-width: 560px; }
+.launch-note .ico { flex: none; margin-top: 3px; color: var(--accent, #7C3AED); }
+.danger-zone summary { cursor: pointer; }

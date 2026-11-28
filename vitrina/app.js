@@ -55,7 +55,7 @@ const oglasaTekst = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "o
 
 function art(o) {
   const k = kat(o.kat);
-  if (o.slike?.length) return `<div class="art has-photo"><img src="${o.slike[0]}" alt="${esc(o.naslov)}" loading="lazy"></div>`;
+  if (o.slike?.length) return `<div class="art has-photo"><img src="${o.mala || o.slike[0]}" alt="${esc(o.naslov)}" loading="lazy" decoding="async"></div>`;
   return `<div class="art art-${k.id}" style="background-color:${k.boja}" role="img" aria-label="${esc(k.naziv)}"><span class="art-deco" aria-hidden="true">${ikona(k.ikona)}</span><span class="art-deco d2" aria-hidden="true">${ikona(k.ikona)}</span>${ikona(k.ikona)}</div>`;
 }
 
@@ -154,15 +154,16 @@ function početna() {
         <a class="btn btn-primary" href="/oglasi">${ikona("search")}Pregledaj oglase</a>
         <a class="btn" href="/dodaj">${ikona("plus")}Prodaj nešto</a>
       </div>
-      <div class="trust">
+      ${svi.length >= 10 ? `<div class="trust">
         <div><b class="num">${svi.length}</b><span>aktivnih oglasa</span></div>
         <div><b class="num">${licitacije.length}</b><span>licitacija u toku</span></div>
         <div><b class="num">${new Set(svi.map(grad)).size}</b><span>gradova</span></div>
-      </div>
+      </div>` : `<p class="launch-note">${ikona("flag", "sm")}<span><b>Sajt je tek pokrenut.</b> Objavi prve oglase i budi među prvim prodavcima: oglasi su besplatni, a prvi oglasi u kategoriji se najviše vide.</span></p>`}
     </div>
     <aside class="feed" aria-label="Licitacije koje uskoro ističu">
       <div class="feed-head"><h2><span class="pulse" aria-hidden="true"></span>Ističu uskoro</h2><a href="/oglasi?tip=licitacija&sort=kraj">Sve ${ikona("arrow", "sm")}</a></div>
-      ${feed || `<p class="muted">Trenutno nema aktivnih licitacija.</p>`}
+      ${feed || `<p class="muted">Još nema aktivnih licitacija. Pokreni prvu: pri objavi oglasa izaberi „Licitacija“ i trajanje.</p>
+        <a class="btn btn-sm" href="/dodaj" style="margin-top:10px">${ikona("gavel", "sm")}Pokreni licitaciju</a>`}
     </aside>
   </section>
 
@@ -170,9 +171,9 @@ function početna() {
     <div class="section-head"><div><span class="eyebrow">Kategorije</span><h2>Šta skupljaš?</h2></div></div>
     <div class="cats">${KATEGORIJE.map((k) => {
       const n = svi.filter((o) => o.kat === k.id).length;
-      return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small>${oglasaTekst(n)}</small></div></a>`;
+      return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small>${n ? oglasaTekst(n) : "Budi prvi"}</small></div></a>`;
     }).join("")}</div>
-    <div class="cond-row"><span class="small muted">Po stanju</span>${STANJA.map((s) => `<a class="chip" href="/oglasi?stanje=${encodeURIComponent(s)}">${esc(s)}<span class="muted">${svi.filter((o) => o.stanje === s).length}</span></a>`).join("")}
+    <div class="cond-row">${!svi.length ? "" : `<span class="small muted">Po stanju</span>`}${!svi.length ? "" : STANJA.map((s) => `<a class="chip" href="/oglasi?stanje=${encodeURIComponent(s)}">${esc(s)}<span class="muted">${svi.filter((o) => o.stanje === s).length}</span></a>`).join("")}
       <a class="chip" href="/katalog">${ikona("shelf", "sm")}Katalog</a><a class="chip" href="/gradovi">${ikona("pin", "sm")}Po gradovima</a></div>
   </section>
 
@@ -191,7 +192,7 @@ function početna() {
   ${traka("Više za manje", "Paketi i kolekcije", "/oglasi?tip=paket", paketi)}
   <section class="section"><a class="banner series-banner" href="/serijali"><div><span class="eyebrow" style="color:inherit">Novo</span><h2>Skupljaš serijal?</h2><p>Označi brojeve koje imaš, a mi ti pokažemo gde da nađeš one koji fale.</p></div><span class="btn">${ikona("shelf")}Moji serijali</span></a></section>
 
-  <section class="section">
+  <section class="section" ${prodavci.length ? "" : "hidden"}>
     <div class="section-head"><div><span class="eyebrow">Poverenje</span><h2>Provereni prodavci</h2></div></div>
     <div class="sellers">${prodavci.map((p) => `<a class="seller-card" href="/prodavac/${encodeURIComponent(p.ime)}"><span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
       <div><b>@${esc(p.ime)}</b><div class="small muted"><span class="rating">${ikona("star")}${p.ocena}</span> · ${p.prodato} prodatih · ${esc(p.grad)}</div></div></a>`).join("")}</div>
@@ -430,7 +431,7 @@ function dodaj(params = new URLSearchParams()) {
   return `<form class="form" id="addForm">${iz ? `<input type="hidden" name="izKolekcije" value="${esc(iz.id)}">` : ""}
     <span class="eyebrow">Novi oglas</span>
     <h1>Prodaj nešto iz kolekcije</h1>
-    <p class="muted">Oglas je besplatan. U demo verziji se čuva samo u ovom pregledaču.</p>
+    <p class="muted">Oglas je besplatan.${SERVER ? " Fotografije i jasan opis stanja donose brži dogovor." : " U demo verziji se čuva samo u ovom pregledaču."}</p>
     <div class="form-card">
       ${uvozHtml()}
       <label class="field"><span>Naslov</span><input name="naslov" required maxlength="90" placeholder="npr. Funko Pop! Darth Vader #01" value="${esc(v.naslov)}">
@@ -916,7 +917,7 @@ serverInit()
   .finally(() => {
     document.body.classList.toggle("server-on", !!SERVER);
     document.body.classList.toggle("cene-on", CENE_UKLJUCENE);
-    if (SERVER) $("#footNapomena").textContent = "Pijaca za kolekcionare. Kupuj, licitiraj i menjaj sa kolekcionarima iz cele Srbije.";
+    if (!SERVER) $("#footNapomena").textContent = "Pijaca za kolekcionare. Demo verzija – podaci se čuvaju samo u tvom pregledaču.";
     ruta();
     if (window.VITRINA_SERVER_GRESKA) toast("Server nije dostupan. Prikazujem demo podatke.", "close");
   });

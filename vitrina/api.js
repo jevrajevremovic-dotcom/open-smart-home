@@ -149,7 +149,7 @@ class Server {
       id: l.id, naslov: l.title, kat: l.category, stanje: l.condition, cena: l.price, staraCena: l.old_price ?? undefined,
       prodavac: l.seller?.username, grad: l.city, razmena: l.trade, paket: l.bundle, istaknuto: l.featured, gtin: l.gtin ?? undefined,
       opis: l.description, dana: Math.max(0, Math.floor((Date.now() - Date.parse(l.created_at)) / DAN_MS)),
-      slike: (l.photos || []).map((p) => this.url(p)), status: l.status,
+      slike: (l.photos || []).map((p) => this.url(p)), mala: l.thumb ? this.url(l.thumb) : undefined, status: l.status,
       pobednik: l.winner?.username, konacnaCena: l.final_price ?? undefined,
       stavke: l.items || [], dostava: l.shipping || [],
       katalog: l.catalog_id ?? undefined, ocenaStanja: l.grade ?? undefined, ponude: l.accepts_offers !== false,
@@ -162,7 +162,7 @@ class Server {
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
     const [{ data, error }, { data: cuv }, { data: kb }, { data: prodato }] = await Promise.all([
@@ -265,7 +265,7 @@ class Server {
     PRODAJU_NA.push(...(es || []).map((x) => ({ dogadjaj: x.event_id, dan: x.day, ime: x.seller?.username, napomena: x.note })).filter((x) => x.ime));
     const lok = (iso) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Belgrade" }).slice(0, 16).replace(" ", "T");
     isprazni(DOGADJAJI);
-    DOGADJAJI.push(...(ev || []).map((e) => ({ id: e.id, naziv: e.title, tip: e.kind, grad: e.city, mesto: e.venue, pocetak: lok(e.starts_at), kraj: lok(e.ends_at), opis: e.description,
+    DOGADJAJI.push(...(ev || []).map((e) => ({ id: e.id, naziv: e.title, tip: e.kind, grad: e.city, mesto: e.venue, pocetak: lok(e.starts_at), kraj: lok(e.ends_at), opis: cistTekst(e.description),
       ide: e.base_going, status: e.status, izvor: e.source, organizator: e.organizer, link: e.link, ponavljanje: e.recurrence, napomena: e.review_note,
       autor: e.created_by, mojPredlog: !!this.korisnik && e.created_by === this.korisnik.id })));
   }
@@ -382,13 +382,38 @@ class Server {
       if (up.error) throw up.error;
       putanje.push(put);
     }
+    let mala = null;
+    if (slike.length) {
+      // Mala verzija prve fotografije za kartice (ako ne uspe, kartica koristi punu)
+      try {
+        const m = await smanjiSliku(await (await fetch(slike[0])).blob(), 400, 0.78);
+        const put = `${this.korisnik.id}/${data.id}/mala-${Date.now()}.jpg`;
+        const up = await this.sb.storage.from("oglasi").upload(put, await (await fetch(m)).blob(), { contentType: "image/jpeg" });
+        if (!up.error) mala = put;
+      } catch { /* bez male slike */ }
+    }
     if (putanje.length) {
       const otisci = await otisciSlika(slike).catch(() => []);
-      const { error: e2 } = await this.sb.from("listings").update({ photos: putanje, photo_hashes: otisci }).eq("id", data.id);
+      const { error: e2 } = await this.sb.from("listings").update({ photos: putanje, photo_hashes: otisci, thumb: mala }).eq("id", data.id);
       if (e2) throw e2;
     }
     await this.osveziOglas(data.id);
     return data.id;
+  }
+
+  // Prvo fotografije oglasa (Storage), pa nalog i svi podaci u bazi
+  async obrisiNalog(potvrda) {
+    const { data: oglasi, error } = await this.sb.from("listings").select("photos,thumb").eq("seller_id", this.korisnik.id);
+    if (error) throw error;
+    const putanje = (oglasi || []).flatMap((o) => [...(o.photos || []), ...(o.thumb ? [o.thumb] : [])]).filter((p) => p.startsWith(this.korisnik.id + "/"));
+    for (let i = 0; i < putanje.length; i += 100) {
+      const { error: e } = await this.sb.storage.from("oglasi").remove(putanje.slice(i, i + 100));
+      if (e) throw e;   // fajl koji je već obrisan se tiho preskače
+    }
+    const { error: e2 } = await this.sb.rpc("obrisi_nalog", { p_potvrda: potvrda });
+    if (e2) throw e2;
+    await this.sb.auth.signOut({ scope: "local" }).catch(() => {});
+    location.reload();
   }
 
   async promeniStatus(id, status) {
@@ -541,6 +566,12 @@ function prerender() {
   }
   if (!$("#modal").hidden) return;
   const y = scrollY; ruta(); scrollTo(0, y);
+}
+
+// Tekst bez HTML oznaka i sa dekodiranim znakovima (&hellip; → …), npr. za uvezene opise događaja
+function cistTekst(s) {
+  if (!s || !/[<&]|\\n/.test(s)) return s || "";
+  return (new DOMParser().parseFromString(String(s).replace(/\\n/g, "\n").replace(/<(br|\/p|\/li)[^>]*>/gi, "\n"), "text/html").body.textContent || "").trim();
 }
 
 function porukaGreske(e) {

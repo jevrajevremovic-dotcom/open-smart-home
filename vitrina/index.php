@@ -161,6 +161,7 @@ if ($prvi === '') {
 } elseif ($prvi === 'dogadjaj' && $drugi !== '') {
   $r = sb('events?select=id,title,kind,city,venue,starts_at,ends_at,description,organizer,link&status=eq.odobren&id=eq.' . rawurlencode($drugi));
   $e = $r[0] ?? null;
+  if ($e) $e['description'] = trim(html_entity_decode(strip_tags(str_replace('\\n', "\n", (string)$e['description'])), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
   if ($r !== null && !$e) nema($s, 'Događaj ne postoji');
   elseif ($e) {
     $dan = date('j.n.Y.', strtotime($e['starts_at']));

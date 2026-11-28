@@ -28,6 +28,10 @@ RUTE.prijava = (_, params) => {
       <div style="margin-top:12px">${dugmeInstaliraj("btn btn-ghost")}</div>
       ${SERVER.moderator ? `<a class="panel shop-compare" href="/admin"><span class="si">${ikona("shield")}</span><span style="flex:1"><b>Administracija</b><span class="small muted" style="display:block">Prijave, oglasi, korisnici i dnevnik</span></span>${ikona("arrow")}</a>` : ""}
       <h2 style="margin:32px 0 14px;font-size:26px">Moji oglasi</h2><div id="mojiOglasi"><p class="muted">Učitavam…</p></div>
+      <details class="panel danger-zone" style="margin-top:32px"><summary><b>Obriši nalog</b></summary>
+        <p class="small muted" style="margin-top:10px">Brišu se profil, svi tvoji oglasi i fotografije, poruke, ponude, kolekcija, serijali, lista želja i obaveštenja. Ovo ne može da se vrati.
+        Predmeti koje si dodao u katalog i predloženi događaji ostaju na sajtu, bez tvog imena.</p>
+        <button class="btn btn-danger" type="button" data-obrisi-nalog style="margin-top:12px">${ikona("trash")}Obriši nalog zauvek</button></details>
       </section>`, posle: () => (osveziPushPanel(), mojiOglasiHtml()).then((h) => { const el = document.getElementById("mojiOglasi"); if (el) el.innerHTML = h; }) };
   }
   const registracija = params.get("r") === "1";
@@ -178,6 +182,7 @@ const OBAV = {
   pracenje: ["user", (p) => `@${p.prodavac} je objavio „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
   trazim: ["bell", (p) => `Za tvoju potragu „${p.pojam}”: „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
   proba: ["bell", () => "Probno obaveštenje: obaveštenja rade", () => "/obavestenja"],
+  prijava: ["shield", (p) => `${p.automatski ? "Automatska prijava" : "Nova prijava"} za pregled: ${p.detalji || p.razlog}${p.otvorenih > 1 ? ` (otvorenih: ${p.otvorenih})` : ""}`, () => "/admin?t=prijave"],
   dogadjaj: ["calendar", (p) => `@${p.prodavac} dolazi da prodaje na „${p.naslov}” (${p.grad})${p.napomena ? ": " + p.napomena : ""}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   podsetnik: ["calendar", (p) => `Sutra: „${p.naslov}” u ${p.vreme}, ${p.mesto}, ${p.grad}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   pojeftinilo: ["tag", (p) => `„${p.naslov}” je pojeftinio: ${rsd(p.iznos)} umesto ${rsd(p.staro)}`, (p, n) => `/oglas/${n.listing_id}`],
@@ -283,4 +288,30 @@ document.addEventListener("submit", async (e) => {
   const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
   try { const conv = await SERVER.pisiKorisniku(f.dataset.ime, tekst); zatvoriModal(); toast("Poruka je poslata", "message"); idiNa("/poruke/" + conv); }
   catch (err) { msg.textContent = porukaGreske(err); dugme.disabled = false; }
+});
+
+/* ---------- brisanje naloga ---------- */
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-obrisi-nalog]") || !SERVER?.korisnik) return;
+  prikaziModal(`<form class="modal-box" id="obrisiForm" role="dialog" aria-modal="true" aria-labelledby="obrisiNaslov">
+    <h3 id="obrisiNaslov">Obriši nalog @${esc(SERVER.ime)}?</h3>
+    <p class="muted small">Svi tvoji oglasi, fotografije, poruke i kolekcija biće trajno obrisani. Ovo ne može da se vrati.</p>
+    <label class="field"><span>Za potvrdu upiši svoje korisničko ime</span><input name="potvrda" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+    <p class="form-msg" id="obrisiMsg" role="alert"></p>
+    <div class="row"><button type="button" class="btn btn-ghost" data-close>Odustani</button><button class="btn btn-danger" type="submit">${ikona("trash")}Obriši zauvek</button></div></form>`);
+  document.querySelector("#obrisiForm input").focus();
+});
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "obrisiForm") return;
+  e.preventDefault();
+  const msg = document.getElementById("obrisiMsg"), potvrda = f.potvrda.value.trim();
+  if (potvrda !== SERVER.ime) { msg.textContent = `Upiši tačno: ${SERVER.ime}`; return; }
+  const dugme = f.querySelector("[type=submit]"); dugme.disabled = true; dugme.lastChild.textContent = "Brišem…";
+  try {
+    await SERVER.obrisiNalog(potvrda);
+    zatvoriModal();
+    toast("Nalog je obrisan. Hvala što si bio deo Geek Srbije.", "check");
+    idiNa("/");
+  } catch (err) { msg.textContent = porukaGreske(err); dugme.disabled = false; dugme.lastChild.textContent = "Obriši zauvek"; }
 });

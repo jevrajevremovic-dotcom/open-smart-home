@@ -348,7 +348,7 @@ function ponudaPoKatalogu() {
 const prodatoZaKatalog = (id) => PRODATO_DEMO.filter((p) => katalogZa(p)?.id === id);
 function katalogArt(k, klasa = "thumb") {
   // Slika predmeta (dodata uz predlog), inače prva fotografija iz oglasa za taj predmet
-  const kk = kat(k.kat), slika = k.slika || oglasiZaKatalog(k.id).find((o) => o.slike?.length)?.slike[0];
+  const kk = kat(k.kat), sOgl = oglasiZaKatalog(k.id).find((o) => o.slike?.length), slika = k.slika || sOgl?.mala || sOgl?.slike[0];
   return `<span class="${klasa}" style="background:${kk.boja}">${slika ? `<img src="${slika}" alt="" loading="lazy">` : ikona(kk.ikona)}</span>`;
 }
 function katalogKartica(k, ponuda) {

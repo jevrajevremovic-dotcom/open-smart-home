@@ -160,3 +160,25 @@ async function pushGreska(err) {
     <p class="small muted">Do tada obaveštenja stižu na sajtu (zvono) i e-mailom.</p>
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-primary" data-close>U redu</button></div></div>`);
 }
+
+/* ---------- beleženje grešaka ---------- */
+// Greške iz naših skripti idu u bazu (admin → Greške). Greške dodataka pregledača i tuđih skripti se preskaču.
+(() => {
+  let poslato = 0;
+  const NEBITNO = /ResizeObserver|Script error|Load failed|NetworkError|Failed to fetch|AbortError|The operation was aborted|turnstile|chrome-extension|moz-extension/i;
+  function zapisi(poruka, izvor) {
+    if (!SERVER || poslato >= 5 || !poruka || NEBITNO.test(poruka + " " + (izvor || ""))) return;
+    poslato++;
+    SERVER.sb.rpc("zapisi_gresku", { p_poruka: String(poruka).slice(0, 500), p_izvor: (izvor || "").slice(0, 2000),
+      p_url: location.pathname + location.search, p_ua: navigator.userAgent, p_verzija: mojaVerzija() || null }).then(() => {}, () => {});
+  }
+  window.addEventListener("error", (e) => {
+    if (e.filename && !e.filename.startsWith(location.origin)) return;
+    zapisi(e.message, e.error?.stack || `${e.filename}:${e.lineno}:${e.colno}`);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e.reason;
+    if (r && (r.code || r.status)) return;   // greške baze i mreže (npr. RLS) već prikazuje sam sajt
+    zapisi(r?.message || String(r), r?.stack || "");
+  });
+})();

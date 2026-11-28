@@ -61,7 +61,7 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------- panel ---------- */
-const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["katalog", "Katalog i serijali"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
+const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["katalog", "Katalog i serijali"], ["reci", "Reči"], ["dnevnik", "Dnevnik"], ["greske", "Greške"]];
 
 RUTE.admin = (_, params) => {
   if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "/", "Početna")}</section>` };
@@ -82,7 +82,7 @@ async function crtajTab(tab, params) {
     const c = document.getElementById("cnt-prijave"); if (c && stat.otvorenih_prijava) c.textContent = stat.otvorenih_prijava;
     const nPred = DOGADJAJI.filter((d) => d.status === "predlog").length, cd = document.getElementById("cnt-dogadjaji"); if (cd && nPred) cd.textContent = nPred;
     const nKat = [...KATALOG, ...SERIJE].filter((x) => x.status === "predlog").length, ck = document.getElementById("cnt-katalog"); if (ck && nKat) ck.textContent = nKat;
-    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, dogadjaji: tabDogadjaji, katalog: tabKatalog, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
+    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, dogadjaji: tabDogadjaji, katalog: tabKatalog, reci: tabReci, dnevnik: tabDnevnik, greske: tabGreske })[tab](params, stat);
   } catch (err) { el.innerHTML = `<p class="form-msg">${esc(porukaGreske(err))}</p>`; }
 }
 const osveziAdmin = () => { const p = new URLSearchParams(trenutna().split("?")[1] || ""); crtajTab(p.get("t") || "pregled", p); };
@@ -186,12 +186,24 @@ async function tabReci() {
     </tbody></table></div>`;
 }
 
+// Greške koje su korisnici dobili u pregledaču (poslednjih 30 dana)
+async function tabGreske() {
+  const { data, error } = await SERVER.sb.from("client_errors").select("*").order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  if (!data.length) return `<p class="muted">Nema zabeleženih grešaka. Odlično.</p>`;
+  const imePoId = Object.fromEntries(Object.values(PRODAVCI).map((p) => [p.id, p.ime]));
+  return `<p class="small muted" style="margin-bottom:12px">Greške koje su posetioci dobili u pregledaču. Ista greška sa iste strane se beleži najviše jednom u 10 minuta.</p>
+    <ol class="log">${data.map((g) => `<li><time class="small muted">${vremeKratko(g.created_at)}</time>
+    <span><b>${esc(g.message)}</b> <span class="muted small">· ${esc(g.url || "")}${g.user_id ? ` · @${esc(imePoId[g.user_id] || "korisnik")}` : ""} · ${esc((g.user_agent || "").replace(/^Mozilla\/5\.0 /, "").slice(0, 80))}${g.version ? ` · v${esc(g.version)}` : ""}</span>
+    ${g.source ? `<details><summary class="small">Detalji</summary><pre class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(g.source)}</pre></details>` : ""}</span></li>`).join("")}</ol>`;
+}
+
 async function tabDnevnik() {
   const { data, error } = await SERVER.sb.from("moderation_log").select("*, moderator:profiles!moderation_log_moderator_id_fkey(username)").order("created_at", { ascending: false }).limit(200);
   if (error) throw error;
   const RADNJE = { ukloni: "uklonio oglas", vrati: "vratio oglas", istakni: "istakao oglas", skini_istaknuto: "skinuo isticanje", proveri: "proverio korisnika",
     skini_proveru: "skinuo proveru", blokiraj: "blokirao korisnika", odblokiraj: "odblokirao korisnika", postavi_moderatora: "postavio moderatora",
-    ukloni_moderatora: "uklonio moderatora", resolved: "rešio prijavu", dismissed: "odbacio prijavu", automatski_sklonjen: "automatski sklonio oglas" };
+    ukloni_moderatora: "uklonio moderatora", resolved: "rešio prijavu", dismissed: "odbacio prijavu", automatski_sklonjen: "automatski sklonio oglas", nalog_obrisan: "nalog obrisan" };
   const imePoId = Object.fromEntries(Object.values(PRODAVCI).map((p) => [p.id, p.ime]));
   if (!data.length) return `<p class="muted">Dnevnik je prazan.</p>`;
   return `<ol class="log">${data.map((l) => `<li><time class="small muted">${vremeKratko(l.created_at)}</time>

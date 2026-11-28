@@ -137,7 +137,8 @@ async function proveriNovuVerziju(odmah = false) {
     if (document.getElementById("novaVerzija")) return;
     const d = document.createElement("div");
     d.id = "novaVerzija"; d.className = "pwa-ponuda nova-verzija"; d.setAttribute("role", "status");
-    d.innerHTML = `<div><b>Nova verzija Geek Srbije</b><span class="small muted">Osveži da dobiješ poslednje izmene.</span></div><button class="btn btn-primary btn-sm" onclick="location.reload()">Osveži</button>`;
+    d.innerHTML = `<div><b>Nova verzija Geek Srbije</b><span class="small muted">Osveži da dobiješ poslednje izmene.</span></div><button class="btn btn-primary btn-sm" type="button">Osveži</button>`;
+    d.querySelector("button").addEventListener("click", () => location.reload());
     document.body.append(d);
   } catch { /* bez interneta: proveriće se sledeći put */ }
 }

@@ -1,0 +1,11 @@
+# Kopirati u ~/.config/systemd/user/geek-srbija-kopija.timer, pa: systemctl --user enable --now geek-srbija-kopija.timer
+[Unit]
+Description=Geek Srbija: nedeljna rezervna kopija baze (nedelja u 03:00, ili čim se računar upali ako je propušteno)
+
+[Timer]
+OnCalendar=Sun 03:00
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

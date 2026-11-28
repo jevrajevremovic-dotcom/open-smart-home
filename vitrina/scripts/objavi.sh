@@ -24,12 +24,12 @@ if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
 mkdir -p "$IZLAZ"
-cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js serije.js dogadjaji.js pravno.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
+cp index.html ruter.js dodaci.js logo.svg favicon.svg og.png apple-touch-icon.png styles.css icons.js data.js cene-data.js slike.js api.js zajednica.js nalog.js admin.js katalog-data.js trziste.js serije.js dogadjaji.js pravno.js bezbednost.js pwa.js app.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
 
 cat > "$IZLAZ/config.js" <<EOF
 // Napravljeno skriptom scripts/objavi.sh $(date -u +%Y-%m-%dT%H:%MZ)
-window.VITRINA_SUPABASE = { url: "${VITRINA_SUPABASE_URL}", anonKey: "${VITRINA_SUPABASE_ANON_KEY}", vapidPublicKey: "${VAPID_PUBLIC:-}" };
+window.VITRINA_SUPABASE = { url: "${VITRINA_SUPABASE_URL}", anonKey: "${VITRINA_SUPABASE_ANON_KEY}", vapidPublicKey: "${VAPID_PUBLIC:-}", turnstileSiteKey: "${TURNSTILE_SITE_KEY:-}" };
 EOF
 
 # Verzija u ?v= se menja pri svakoj objavi, da pregledači ne drže stare fajlove
@@ -53,6 +53,10 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # CSP samo za Geek Srbiju (ne za druge sajtove u podfasciklama)
+  <If "%{REQUEST_URI} !~ m#^/andrijana-portfolio#">
+    Header always set Content-Security-Policy "__CSP__"
+  </If>
   <FilesMatch "\.(js|css)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
@@ -70,6 +74,13 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ /index.html [L]
 EOF
+
+# Content-Security-Policy: skripte samo sa sajta, jsdelivr (supabase-js) i Cloudflare Turnstile;
+# jedina skripta u strani (tema pre crtanja) je dozvoljena preko svog SHA-256 otiska
+TEMA_HASH="$(python3 -c 'import re,sys,hashlib,base64; s=open(sys.argv[1],encoding="utf-8").read(); m=re.search(r"<script>(.*?)</script>", s, re.S); print(base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode())' "$IZLAZ/index.html")"
+SB_HOST="${VITRINA_SUPABASE_URL#https://}"
+CSP="default-src 'self'; script-src 'self' 'sha256-${TEMA_HASH}' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' ${VITRINA_SUPABASE_URL} wss://${SB_HOST} https://challenges.cloudflare.com https://cloudflareinsights.com; frame-src https://www.google.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+sed -i "s#__CSP__#${CSP}#" "$IZLAZ/.htaccess"
 
 echo "Pripremljeno u $IZLAZ:"; ls -A "$IZLAZ"
 [ "${1:-}" = "--proba" ] && exit 0

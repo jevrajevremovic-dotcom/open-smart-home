@@ -194,13 +194,13 @@ class Server {
 
   async ucitajProdavce() {
     const [{ data: profili }, { data: stat }] = await Promise.all([
-      this.sb.from("profiles").select("id,username,city,verified,bio,created_at,bundle_min,bundle_pct"),
+      this.sb.from("profiles").select("id,username,city,verified,bio,created_at,bundle_min,bundle_pct,role"),
       this.sb.from("seller_stats").select("id,rating,review_count,sold_count,bought_count"),
     ]);
     const s = Object.fromEntries((stat || []).map((x) => [x.id, x]));
     isprazni(PRODAVCI);
     for (const p of profili || []) {
-      const pr = { id: p.id, ime: p.username, grad: p.city, ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
+      const pr = { id: p.id, ime: p.username, grad: p.city, od: p.role && p.role !== "user" ? 0 : Date.parse(p.created_at), ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
         paketPopust: p.bundle_min && p.bundle_pct ? { od: p.bundle_min, pct: p.bundle_pct } : null };
       // Proveren: ručno (administracija) ili automatski, posle dovoljno dobro ocenjenih prodaja
       pr.proveren = p.verified || automatskiProveren(pr);
@@ -383,7 +383,8 @@ class Server {
       putanje.push(put);
     }
     if (putanje.length) {
-      const { error: e2 } = await this.sb.from("listings").update({ photos: putanje }).eq("id", data.id);
+      const otisci = await otisciSlika(slike).catch(() => []);
+      const { error: e2 } = await this.sb.from("listings").update({ photos: putanje, photo_hashes: otisci }).eq("id", data.id);
       if (e2) throw e2;
     }
     await this.osveziOglas(data.id);

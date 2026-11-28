@@ -41,12 +41,12 @@ RUTE.prijava = (_, params) => {
         <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>` : ""}
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
       <label class="field"><span>Lozinka</span><input name="password" type="password" required minlength="6" autocomplete="${registracija ? "new-password" : "current-password"}"></label>
-      <p class="form-msg" id="authMsg" role="alert"></p>
+      ${turnstileHtml()}<p class="form-msg" id="authMsg" role="alert"></p>
       ${registracija ? `<p class="small muted" style="margin-top:14px">Pravljenjem naloga prihvataš <a class="link" href="/uslovi" target="_blank">Pravila korišćenja</a> i <a class="link" href="/privatnost" target="_blank">Politiku privatnosti</a>.</p>` : ""}
       <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">${registracija ? "Napravi nalog" : "Prijavi se"}</button>
       ${registracija ? "" : `<button class="btn btn-ghost btn-block" type="button" data-magic style="margin-top:10px">${ikona("message")}Pošalji mi link za prijavu</button>
         <p style="text-align:center;margin-top:12px"><button type="button" class="foot-btn link" data-zaboravio>Zaboravio si lozinku?</button></p>`}
-    </form></section>` };
+    </form></section>`, posle: pokreniTurnstile };
 };
 
 document.addEventListener("submit", async (e) => {
@@ -64,11 +64,11 @@ document.addEventListener("submit", async (e) => {
     try {
       if (f.dataset.r === "1") {
         if (PRODAVCI[d.username]) throw new Error("To korisničko ime je zauzeto.");
-        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null }, emailRedirectTo: location.origin + location.pathname } });
+        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null }, emailRedirectTo: location.origin + location.pathname, captchaToken: await captchaToken() } });
         if (error) throw error;
         if (!data.session) { msg.className = "form-msg ok"; msg.textContent = "Poslali smo ti e-mail. Klikni na link da potvrdiš nalog."; dugme.disabled = false; return; }
       } else {
-        const { error } = await SERVER.sb.auth.signInWithPassword({ email: d.email, password: d.password });
+        const { error } = await SERVER.sb.auth.signInWithPassword({ email: d.email, password: d.password, options: { captchaToken: await captchaToken() } });
         if (error) throw error;
       }
       await SERVER.prijavaIzSesije(); await SERVER.osveziKorisnika(); await SERVER.ucitajProdavce();
@@ -103,7 +103,8 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("[data-magic]")) {
     const f = document.getElementById("authForm"), msg = document.getElementById("authMsg");
     if (!f.email.checkValidity()) { msg.textContent = "Upiši ispravan e-mail."; f.email.focus(); return; }
-    const { error } = await SERVER.sb.auth.signInWithOtp({ email: f.email.value, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+    let token; try { token = await captchaToken(); } catch (err) { msg.textContent = err.message; return; }
+    const { error } = await SERVER.sb.auth.signInWithOtp({ email: f.email.value, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname, captchaToken: token } });
     msg.className = error ? "form-msg" : "form-msg ok";
     msg.textContent = error ? porukaGreske(error) : "Ako nalog postoji, link za prijavu je poslat na e-mail.";
   }
@@ -148,10 +149,10 @@ function crtajPoruke(convId) {
 function nitHtml(c) {
   const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
-      <div style="flex:1"><b>@${esc(c.sagovornik)}</b>${c.listing_id ? `<a class="small link" href="/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
-    <ol class="msgs" id="poruke-lista">${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""}">
+      <div style="flex:1"><b>@${esc(c.sagovornik)}</b> ${novBedz(PRODAVCI[c.sagovornik])}${c.listing_id ? `<a class="small link" href="/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
+    <ol class="msgs" id="poruke-lista"><li class="msg system chat-tip">${SAVETI_KRATKO}</li>${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
-      ${m.kind === "offer" ? ponudaUPoruci(m) : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
+      ${m.kind === "offer" ? ponudaUPoruci(m) : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
       ${m.sender_id && m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
     <form class="reply" id="odgovorForm" data-conv="${c.id}"><label class="sr" for="odgovorTekst">Odgovor</label>
       <textarea id="odgovorTekst" name="tekst" rows="2" maxlength="2000" placeholder="Napiši poruku…" required></textarea>
@@ -222,7 +223,8 @@ document.addEventListener("click", async (e) => {
   if (!e.target.closest("[data-zaboravio]")) return;
   const f = document.getElementById("authForm"), msg = document.getElementById("authMsg");
   if (!f.email.value || !f.email.checkValidity()) { msg.className = "form-msg"; msg.textContent = "Upiši e-mail adresu naloga, pa klikni ponovo."; f.email.focus(); return; }
-  const { error } = await SERVER.sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + "/nova-lozinka" });
+  let token; try { token = await captchaToken(); } catch (err) { msg.className = "form-msg"; msg.textContent = err.message; return; }
+  const { error } = await SERVER.sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + "/nova-lozinka", captchaToken: token });
   msg.className = error ? "form-msg" : "form-msg ok";
   msg.textContent = error ? porukaGreske(error) : "Ako nalog postoji, poslali smo ti e-mail sa linkom za novu lozinku.";
 });
@@ -268,7 +270,7 @@ document.addEventListener("click", (e) => {
   prikaziModal(`<form class="modal-box" id="pisiForm" data-ime="${esc(ime)}" role="dialog" aria-modal="true" aria-labelledby="pisiNaslov">
     <h3 id="pisiNaslov">Poruka za @${esc(ime)}</h3><p class="muted small">Stiže mu odmah na sajt, na telefon ako je uključio obaveštenja, i e-mailom.</p>
     <textarea name="tekst" required maxlength="2000" aria-label="Tekst poruke">${esc(predlog)}</textarea>
-    <p class="form-msg" id="pisiMsg" role="alert"></p>
+    ${SAVETI_KRATKO}<p class="form-msg" id="pisiMsg" role="alert"></p>
     <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("arrow")}Pošalji</button></div></form>`);
   const ta = document.querySelector("#pisiForm textarea"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
 });

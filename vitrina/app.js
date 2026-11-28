@@ -370,6 +370,7 @@ function oglas(id) {
         ${prihvataPonude(o) ? `<button class="btn" data-ponuda="${o.id}">${ikona("tag")}Pošalji ponudu</button>` : ""}
         ${o.razmena ? `<button class="btn" data-trade>${ikona("swap")}Ponudi razmenu</button>` : ""}`}
       </div>
+      ${o.prodavac !== ja() ? napomenaCene(o) + SAVETI_KRATKO : ""}
       <div class="perks"><span>${ikona("truck", "sm")}Slanje Post Expressom</span><span>${ikona("shield", "sm")}Dogovor direktno sa prodavcem</span></div>
     </div>`;
   }
@@ -789,6 +790,7 @@ document.addEventListener("submit", (e) => {
     e.preventDefault();
     if (trebaPrijava()) return;
     const d = Object.fromEntries(new FormData(f));
+    if (+d.cena > CENA_ZA_SLIKU && !SLIKE_FORMA.length) { toast(`Za oglase preko ${rsd(CENA_ZA_SLIKU)} dodaj bar jednu svoju fotografiju predmeta`, "camera"); f.querySelector("[type=file]")?.closest("label,div")?.scrollIntoView({ block: "center" }); return; }
     const novi = {
       id: "m" + Date.now(), naslov: d.naslov.trim(), kat: d.kat, stanje: d.stanje, cena: +d.cena,
       prodavac: ja(), grad: d.grad, razmena: !!d.razmena, paket: !!d.paket, dana: 0, opis: d.opis.trim(),
@@ -836,7 +838,7 @@ function otvoriModal(naslov, tekst, ok) {
   m.innerHTML = `<form class="modal-box" id="modalForm" data-ok="${esc(ok)}" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h3 id="modalTitle">${esc(naslov)}</h3><p class="muted small">Prodavac će dobiti obaveštenje.</p>
     <textarea required aria-label="Tekst poruke">${esc(tekst)}</textarea>
-    <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">Pošalji</button></div></form>`;
+    ${SAVETI_KRATKO}<div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">Pošalji</button></div></form>`;
   m.hidden = false;
   const ta = $("textarea", m); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
 }

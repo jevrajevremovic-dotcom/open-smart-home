@@ -1149,3 +1149,23 @@ body:not(.cene-on) .samo-cene { display: none !important; }
 .pomoc-koraci { padding-left: 20px; margin: 10px 0; display: grid; gap: 6px; }
 .predmet-slika { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .predmet-slika img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1.5px solid var(--line); }
+
+/* ---------- bezbednost: nov korisnik, upozorenja, saveti ---------- */
+.badge-nov { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  color: #8a5a00; background: #fff4d6; border: 1px solid #f1d28a; text-decoration: none; vertical-align: middle; }
+.scam-warn { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .88rem;
+  color: #7a2e0e; background: #fff1ea; border: 1px solid #f5c3a8; }
+.scam-warn .ico { flex: none; margin-top: 2px; }
+.safe-tips { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; }
+.safe-tips .ico { flex: none; margin-top: 2px; }
+.modal-box .safe-tips { margin: 0 0 12px; }
+.msgs .chat-tip { background: none; border: 0; box-shadow: none; padding: 0 4px; max-width: none; }
+.msgs .chat-tip .safe-tips { margin: 0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .badge-nov { color: #ffd98a; background: #3a2c0c; border-color: #6b531c; }
+  :root:not([data-theme="light"]) .scam-warn { color: #ffc9b0; background: #3a1c10; border-color: #6e3a22; }
+}
+:root[data-theme="dark"] .badge-nov { color: #ffd98a; background: #3a2c0c; border-color: #6b531c; }
+:root[data-theme="dark"] .scam-warn { color: #ffc9b0; background: #3a1c10; border-color: #6e3a22; }
+.ts-widget { margin-top: 12px; }
+.ts-widget { margin-top: 12px; }

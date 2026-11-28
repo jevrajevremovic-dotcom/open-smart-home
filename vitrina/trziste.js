@@ -96,7 +96,7 @@ RUTE["vodic-stanja"] = () => {
 /* ---------- 2. proveren prodavac ---------- */
 const PRAG_PROVERE = { prodato: 5, ocena: 4.5 };
 const automatskiProveren = (p) => (p.prodato || 0) >= PRAG_PROVERE.prodato && (p.ocena || 0) >= PRAG_PROVERE.ocena;
-const proverenBedz = (p, tekst = "Proveren") => (p.proveren ? `<a class="verified" href="/proveren-prodavac" title="Šta znači proveren prodavac?">${ikona("verified", "sm")}${tekst}</a>` : "");
+const proverenBedz = (p, tekst = "Proveren") => (p.proveren ? `<a class="verified" href="/proveren-prodavac" title="Šta znači proveren prodavac?">${ikona("verified", "sm")}${tekst}</a>` : novBedz(p));
 RUTE["proveren-prodavac"] = () => {
   const ja_ = SERVER?.korisnik ? PRODAVCI[ja()] : null;
   const napredak = ja_ && !ja_.proveren ? `<div class="panel"><b>Tvoj napredak</b>

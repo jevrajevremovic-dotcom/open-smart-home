@@ -1,0 +1,9 @@
+# Kopirati u ~/.config/systemd/user/geek-srbija-kopija.service (putanja do skripte prilagoditi)
+[Unit]
+Description=Geek Srbija: rezervna kopija baze
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/SSD4/vitrina-wt/vitrina/scripts/rezervna-kopija.sh

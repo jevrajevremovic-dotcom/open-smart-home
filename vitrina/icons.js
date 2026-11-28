@@ -6,6 +6,7 @@ const IKONE = {
   figure: '<circle cx="12" cy="5" r="2.5"/><path d="M8 21v-6H6.5v-4a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3v4H16v6M12 15v6"/>',
   comic: '<path d="M21 11.5c0 4.4-4 8-9 8a9.6 9.6 0 0 1-3.6-.7L3 20.5l1.6-4.4A7.6 7.6 0 0 1 3 11.5c0-4.4 4-8 9-8s9 3.6 9 8z"/><path d="M8.5 10h7M8.5 13.5h4"/>',
   gamepad: '<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  cassette: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><circle cx="8" cy="11.5" r="2"/><circle cx="16" cy="11.5" r="2"/><path d="M10 11.5h4M6.5 18.5l1.5-3h8l1.5 3"/>',
   vinyl: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>',
   coins: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   brick: '<rect x="2.5" y="9" width="19" height="11" rx="1.5"/><rect x="5" y="5.5" width="4" height="3.5" rx=".8"/><rect x="10" y="5.5" width="4" height="3.5" rx=".8"/><rect x="15" y="5.5" width="4" height="3.5" rx=".8"/>',

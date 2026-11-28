@@ -78,7 +78,7 @@ RUTE.privatnost = () => ({ naslov: "Politika privatnosti", html: pravnaStrana("P
 /* ---------- o sajtu ---------- */
 RUTE["o-sajtu"] = () => ({ naslov: "O sajtu", html: `<article class="section legal">
   <span class="eyebrow">${ikona("shield", "sm")} O sajtu</span><h1>Šta je Geek Srbija</h1>
-  <p class="lead">Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: figure, kartice (Pokémon, Magic, Yu-Gi-Oh!), stripovi, LEGO, retro konzole i igre, vinil, društvene igre, manga, sličice, modeli, minijature, novac i marke.</p>
+  <p class="lead">Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: figure, kartice (Pokémon, Magic, Yu-Gi-Oh!), stripovi, LEGO, retro konzole i igre, gramofonske ploče, CD-ovi i kasete, društvene igre, manga, sličice, modeli, minijature, novac i marke.</p>
   <section><h2>Šta možeš da radiš</h2><ul>
     <li><b>Kupuj i prodaj</b> po fiksnoj ceni, šalji ponude ili pokreni <a class="link" href="/oglasi?tip=licitacija">licitaciju</a>.</li>
     <li><b>Menjaj</b>: ponudi razmenu za oglas ili nađi kolekcionare kojima je višak baš ono što tebi fali.</li>

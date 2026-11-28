@@ -29,7 +29,7 @@ if (in_array($prvi, ['category', 'author', 'feed', 'comments', 'tag', 'portfolio
   exit;
 }
 
-$OPIS = 'Pijaca za kolekcionare u Srbiji: kupuj, prodaj, licitiraj i menjaj figure, kartice, stripove, LEGO, retro igre, vinil i društvene igre.';
+$OPIS = 'Pijaca za kolekcionare u Srbiji: kupuj, prodaj, licitiraj i menjaj figure, kartice, stripove, LEGO, retro igre, gramofonske ploče, CD-ove i društvene igre.';
 $s = [
   'status' => 200, 'naslov' => 'Geek Srbija – kupoprodaja kolekcionarskih stvari', 'opis' => $OPIS,
   'kanon' => GS_BAZA . ($put === '/' ? '/' : rtrim($put, '/')), 'robots' => 'index,follow', 'slika' => GS_BAZA . '/og.png',
@@ -183,7 +183,7 @@ if ($prvi === '') {
   else {
     $oglasi = sb("listings?select=$POLJA&status=eq.active&city=eq." . rawurlencode($g) . '&order=created_at.desc&limit=100') ?: [];
     $s['naslov'] = $g . ': kolekcionarski oglasi | Geek Srbija';
-    $s['opis'] = 'Kolekcionarski oglasi u gradu ' . $g . ': figure, kartice, stripovi, LEGO, retro igre i vinil. Kupuj blizu sebe i preuzmi lično.';
+    $s['opis'] = 'Kolekcionarski oglasi u gradu ' . $g . ': figure, kartice, stripovi, LEGO, retro igre i ploče. Kupuj blizu sebe i preuzmi lično.';
     if (!$oglasi) $s['robots'] = 'noindex,follow';
     $s['telo'] = '<h1>' . h($g) . ': kolekcionarski oglasi</h1>' . spisak_oglasa($oglasi);
   }

@@ -36,6 +36,14 @@ const OCENE_STANJA = {
     ["G", "Good", "Šum i pucketanje, ali pušta do kraja."],
     ["P", "Poor", "Preskače ili je napukla."],
   ] },
+  cd: { naziv: "Ocena diska ili kasete (Goldmine skala)", lista: [
+    ["M", "Mint", "Neotpakovano ili nikad slušano."],
+    ["NM", "Near Mint", "Disk bez ogrebotina, omot i knjižica kao novi."],
+    ["VG+", "Very Good Plus", "Sitni tragovi, pušta bez greške; traka kasete ne razvlači."],
+    ["VG", "Very Good", "Vidljive ogrebotine ili izlizan omot, ali pušta ceo."],
+    ["G", "Good", "Ponegde preskače ili šušti, omot oštećen."],
+    ["P", "Poor", "Ne pušta ceo, napuknut disk ili oštećena traka."],
+  ] },
   numizmatika: { naziv: "Ocena novca i maraka", lista: [
     ["UNC", "Nekorišćen", "Bez tragova prometa, sjaj kovnice."],
     ["AU", "Skoro nekorišćen", "Najsitniji tragovi na najvišim tačkama."],
@@ -88,7 +96,7 @@ RUTE["vodic-stanja"] = () => {
   return { naslov: "Vodič za stanje", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("check", "sm")} Da se kupac i prodavac razumeju</span><h1>Vodič za stanje</h1>
       <p class="muted" style="max-width:640px">Svaki oglas ima osnovno stanje. Za kartice, stripove, ploče, novac i predmete u kutiji prodavac može da doda i precizniju ocenu po skalama koje kolekcionari već koriste.</p></div></div>
       <dl class="grade-list">${STANJA.map((s) => `<div><dt><span class="badge">${esc(s)}</span></dt><dd>${esc(OPIS_STANJA[s])}</dd></div>`).join("")}</dl></section>
-    ${skala("kartice", OCENE_STANJA.kartice, "Kartice")}${skala("stripovi", OCENE_STANJA.stripovi, "Stripovi")}${skala("vinil", OCENE_STANJA.vinil, "Vinil")}
+    ${skala("kartice", OCENE_STANJA.kartice, "Kartice")}${skala("stripovi", OCENE_STANJA.stripovi, "Stripovi")}${skala("vinil", OCENE_STANJA.vinil, "Gramofonske ploče")}${skala("cd", OCENE_STANJA.cd, "CD i kasete")}
     ${skala("numizmatika", OCENE_STANJA.numizmatika, "Novac i medalje")}${skala("marke", OCENE_STANJA.marke, "Marke i razglednice")}${skala("slicice", OCENE_STANJA.slicice, "Sličice i albumi")}${skala("figure", KUTIJA, "Figure, LEGO, igre, modeli, igračke, minijature i filmovi")}`,
     posle: () => { const h = location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView(); } };
 };

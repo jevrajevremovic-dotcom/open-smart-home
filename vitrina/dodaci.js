@@ -13,7 +13,7 @@ const KAT_RECI = [
   ["figure", /figur|funko|hot toys|statue|bust/],
   ["videoigre", /ps4|ps5|playstation [45]|xbox|nintendo switch|\bswitch\b|steam deck|igric/],
   ["retro", /retro|nintendo|sega|playstation|ps1|ps2|game ?boy|konzol|kertrid|atari|commodore/],
-  ["film", /dvd|blu-?ray|steelbook|\bposter|vhs/], ["vinil", /vinil|ploc|\blp\b|gramofon/],
+  ["film", /dvd|blu-?ray|steelbook|\bposter|vhs/], ["cd", /\bcd\b|\bcd-?[aeiou]|kaset|compact disc|\bmc\b/], ["vinil", /vinil|ploc|\blp\b|gramofon/],
   ["marke", /marke|markic|filatel|razglednic|\bfdc\b/], ["numizmatika", /novcic|dinar|kovanic|numizmat|medalj|novcanic/],
   ["drustvene", /drustven|board ?game|igr/],
 ];

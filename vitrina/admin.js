@@ -61,7 +61,7 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------- panel ---------- */
-const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
+const TABOVI = [["pregled", "Pregled"], ["prijave", "Prijave"], ["oglasi", "Oglasi"], ["korisnici", "Korisnici"], ["dogadjaji", "Događaji"], ["katalog", "Katalog i serije"], ["reci", "Reči"], ["dnevnik", "Dnevnik"]];
 
 RUTE.admin = (_, params) => {
   if (!SERVER?.moderator) return { naslov: "Administracija", html: `<section class="section">${prazno("shield", "Ova strana je samo za moderatore.", "/", "Početna")}</section>` };
@@ -81,7 +81,8 @@ async function crtajTab(tab, params) {
     const stat = (await SERVER.rpc("mod_statistika"))[0];
     const c = document.getElementById("cnt-prijave"); if (c && stat.otvorenih_prijava) c.textContent = stat.otvorenih_prijava;
     const nPred = DOGADJAJI.filter((d) => d.status === "predlog").length, cd = document.getElementById("cnt-dogadjaji"); if (cd && nPred) cd.textContent = nPred;
-    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, dogadjaji: tabDogadjaji, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
+    const nKat = [...KATALOG, ...SERIJE].filter((x) => x.status === "predlog").length, ck = document.getElementById("cnt-katalog"); if (ck && nKat) ck.textContent = nKat;
+    el.innerHTML = await ({ pregled: tabPregled, prijave: tabPrijave, oglasi: tabOglasi, korisnici: tabKorisnici, dogadjaji: tabDogadjaji, katalog: tabKatalog, reci: tabReci, dnevnik: tabDnevnik })[tab](params, stat);
   } catch (err) { el.innerHTML = `<p class="form-msg">${esc(porukaGreske(err))}</p>`; }
 }
 const osveziAdmin = () => { const p = new URLSearchParams(trenutna().split("?")[1] || ""); crtajTab(p.get("t") || "pregled", p); };
@@ -314,6 +315,43 @@ document.addEventListener("click", async (e) => {
   try {
     await SERVER.rpc("mod_dogadjaj", { p_id: id, p_akcija: akcija, p_razlog: razlog });
     toast({ odobri: "Događaj je objavljen", odbij: "Predlog je odbijen", obrisi: "Događaj je obrisan" }[akcija], "check");
+    osveziAdmin();
+  } catch (err) { toast(porukaGreske(err), "close"); }
+});
+
+/* ---------- katalog i serije: predlozi korisnika ---------- */
+async function tabKatalog() {
+  await SERVER.ucitajKatalog();
+  const autor = (id) => Object.values(PRODAVCI).find((p) => p.id === id)?.ime;
+  const red = (tip, x, opis) => `<li class="admin-item"><div class="ai-main">
+      <div class="ai-top"><span class="badge ${tip === "serija" ? "b-trade" : "b-auction"}">${tip === "serija" ? "Serija" : "Predmet"}</span><span class="badge">${esc(kat(x.kat).naziv)}</span>
+        <span class="muted small">${autor(x.autor) ? "predložio @" + esc(autor(x.autor)) : ""}</span></div>
+      <p><b>${esc(x.naziv)}</b></p><p class="small muted">${opis}</p>${x.opis ? `<p class="small">${esc(x.opis.slice(0, 240))}</p>` : ""}</div>
+    <div class="ai-actions">${x.status === "predlog" ? `<button class="btn btn-primary btn-sm" data-mod-kat="${tip}:${esc(x.id)}:odobri">${ikona("check", "sm")}Odobri</button>` : ""}
+      <a class="btn btn-sm" href="/${tip === "serija" ? "serije/nova" : "katalog/novi"}?uredi=${encodeURIComponent(x.id)}">Uredi</a>
+      ${x.status === "predlog" ? `<button class="btn-sm-o" data-mod-kat="${tip}:${esc(x.id)}:odbij">Odbij</button>` : `<button class="btn-sm-o" data-mod-kat="${tip}:${esc(x.id)}:obrisi">${ikona("trash", "sm")}Obriši</button>`}</div></li>`;
+  const opisPredmeta = (x) => [x.brend, x.godina, x.broj && "broj " + x.broj].filter(Boolean).map(esc).join(" · ") || "bez dodatnih podataka";
+  const opisSerije = (x) => `${x.stavke ? `${x.stavke.length} stavki (spisak)` : `brojevi ${x.od}–${x.do}`} · ključna reč „${esc(x.kljuc)}“`;
+  const pred = [...KATALOG.filter((x) => x.status === "predlog").map((x) => red("predmet", x, opisPredmeta(x))), ...SERIJE.filter((x) => x.status === "predlog").map((x) => red("serija", x, opisSerije(x)))];
+  const obj = [...SERIJE.filter((x) => x.status === "odobren").map((x) => red("serija", x, opisSerije(x))), ...KATALOG.filter((x) => x.status === "odobren").map((x) => red("predmet", x, opisPredmeta(x)))];
+  return `<h2 style="font-size:22px;margin:8px 0 12px">Čeka odobrenje (${pred.length})</h2>
+    ${pred.length ? `<ul class="admin-list">${pred.join("")}</ul>` : `<p class="muted">Nema predloga.</p>`}
+    <h2 style="font-size:22px;margin:28px 0 12px">Objavljeno (${obj.length})</h2>
+    ${obj.length ? `<ul class="admin-list">${obj.slice(0, 200).join("")}</ul>` : `<p class="muted">Još ništa nije objavljeno.</p>`}`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-mod-kat]");
+  if (!b) return;
+  const [tip, id, akcija] = b.dataset.modKat.split(":");
+  let razlog = null;
+  if (akcija === "odbij") {
+    const d = await pitaj({ naslov: tip === "serija" ? "Odbij seriju" : "Odbij predmet", polja: [{ ime: "razlog", oznaka: "Razlog (vidi ga autor)", placeholder: "npr. Već postoji u katalogu" }], dugme: "Odbij", opasno: true });
+    if (!d) return; razlog = d.razlog.trim() || null;
+  }
+  if (akcija === "obrisi" && !confirm(tip === "serija" ? "Obrisati seriju? Briše se i napredak svih kolekcionara u njoj." : "Obrisati predmet iz kataloga? Oglasi ostaju, samo se odvezuju od predmeta.")) return;
+  try {
+    await SERVER.rpc("mod_katalog", { p_tip: tip, p_id: id, p_akcija: akcija, p_razlog: razlog });
+    toast({ odobri: "Objavljeno", odbij: "Predlog je odbijen", obrisi: "Obrisano" }[akcija], "check");
     osveziAdmin();
   } catch (err) { toast(porukaGreske(err), "close"); }
 });

@@ -121,10 +121,5 @@ const PRODAJU_NA = [
 ];
 
 // Kolekcionarske serije: šta korisnik ima i šta mu fali
-const SERIJE = [
-  { id: "zagor-lmx", naziv: "Zagor – Lunov magnus strip", kat: "stripovi", kljuc: "zagor", od: 1, do: 100, opis: "Brojevi 1–100." },
-  { id: "dylan-dog", naziv: "Dylan Dog – prva serija", kat: "stripovi", kljuc: "dylan dog", od: 1, do: 50, opis: "Brojevi 1–50." },
-  { id: "alan-ford", naziv: "Alan Ford – Super strip", kat: "stripovi", kljuc: "alan ford", od: 1, do: 75, opis: "Brojevi 1–75." },
-  { id: "lego-ucs", naziv: "LEGO Star Wars UCS", kat: "lego", kljuc: "lego", stavke: ["75192 Millennium Falcon", "75252 Imperial Star Destroyer", "75313 AT-AT", "75309 Republic Gunship", "75275 A-wing", "75181 Y-wing", "75144 Snowspeeder", "75159 Death Star", "10221 Super Star Destroyer", "75331 Razor Crest"] },
-  { id: "pokemon-base", naziv: "Pokémon Base Set – holo kartice", kat: "kartice", kljuc: "pokemon", stavke: ["Alakazam", "Blastoise", "Chansey", "Charizard", "Clefairy", "Gyarados", "Hitmonchan", "Machamp", "Magneton", "Mewtwo", "Nidoking", "Ninetales", "Poliwrath", "Raichu", "Venusaur", "Zapdos"] },
-];
+// Kolekcionarske serije prave korisnici (predlog → odobrenje); api.js ih puni iz baze
+const SERIJE = [];

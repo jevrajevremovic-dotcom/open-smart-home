@@ -74,11 +74,26 @@ class Server {
   /* ---------- učitavanje svega, u što manje talasa zahteva ---------- */
   async pokreni() {
     // 1. talas: ko sam (2 zahteva) i svi javni podaci, istovremeno
-    await Promise.all([this.prijavaIzSesije(), this.ucitajOglase(), this.ucitajProdavce(), CENE_UKLJUCENE ? this.ucitajCene() : null, this.ucitajZajednicu()]);
+    await Promise.all([this.prijavaIzSesije(), this.ucitajOglase(), this.ucitajProdavce(), CENE_UKLJUCENE ? this.ucitajCene() : null, this.ucitajZajednicu(), this.ucitajKatalog()]);
     DOGADJAJI.forEach((d) => (d.mojPredlog = !!this.korisnik && d.autor === this.korisnik.id));
     // 2. talas: podaci prijavljenog korisnika (liste želja, praćenja, nepročitane poruke…)
     await this.osveziKorisnika();
     this.sacuvajKes();
+  }
+
+  // Katalog i serije koje su predložili korisnici (RLS: odobreno, plus moje i, za moderatore, sve)
+  async ucitajKatalog() {
+    const [{ data: ki }, { data: se }] = await Promise.all([
+      this.sb.from("catalog_items").select("*").order("name"),
+      this.sb.from("series").select("*").order("name"),
+    ]);
+    isprazni(KATALOG);
+    KATALOG.push(...(ki || []).map((k) => ({ id: k.id, naziv: k.name, kat: k.category, brend: k.brand || undefined, godina: k.year || undefined, broj: k.number || undefined,
+      opis: k.description, status: k.status, autor: k.created_by, napomena: k.review_note })));
+    isprazni(SERIJE);
+    SERIJE.push(...(se || []).map((s) => ({ id: s.id, naziv: s.name, kat: s.category, opis: s.description, kljuc: s.keyword, od: s.num_from ?? undefined, do: s.num_to ?? undefined,
+      stavke: s.items || undefined, status: s.status, autor: s.created_by, napomena: s.review_note })));
+    osveziKatalog();
   }
 
   // Poslednji učitani podaci u pregledaču: sledeće otvaranje sajta je trenutno, bez „Učitavam…“
@@ -88,7 +103,7 @@ class Server {
       localStorage.setItem(Server.KES, JSON.stringify({
         t: Date.now(), korisnikId: this.korisnik?.id ?? null, korisnik: this.korisnik, stanje: this.stanje,
         neprocitano: this.neprocitano, obavNeprocitano: this.obavNeprocitano, cuvanja: this.cuvanja, katalogBrojevi: this.katalogBrojevi, dolasci: this.dolasci,
-        oglasi: OGLASI_DEMO, prodato: PRODATO_DEMO, prodavci: PRODAVCI, profili: PROFILI, dogadjaji: DOGADJAJI, prodajuNa: PRODAJU_NA, trazeno: TRAZENO_DEMO,
+        katalog: KATALOG, serije: SERIJE, oglasi: OGLASI_DEMO, prodato: PRODATO_DEMO, prodavci: PRODAVCI, profili: PROFILI, dogadjaji: DOGADJAJI, prodajuNa: PRODAJU_NA, trazeno: TRAZENO_DEMO,
       }));
     } catch { /* pun ili zabranjen localStorage: sledeći put se samo učitava duže */ }
   }
@@ -104,6 +119,7 @@ class Server {
     const zameni = (cilj, izvor) => { isprazni(cilj); Array.isArray(cilj) ? cilj.push(...(izvor || [])) : Object.assign(cilj, izvor || {}); };
     zameni(OGLASI_DEMO, k.oglasi); zameni(PRODATO_DEMO, k.prodato); zameni(PRODAVCI, k.prodavci); zameni(PROFILI, k.profili);
     zameni(DOGADJAJI, k.dogadjaji); zameni(PRODAJU_NA, k.prodajuNa); zameni(TRAZENO_DEMO, k.trazeno);
+    zameni(KATALOG, k.katalog); zameni(SERIJE, k.serije); osveziKatalog();
     Object.values(PROFILI).forEach((p) => (p.ucitan = false)); // recenzije i police se uvek učitavaju sveže
     this.cuvanja = k.cuvanja || {}; this.katalogBrojevi = k.katalogBrojevi || {}; this.dolasci = k.dolasci || {};
     this.korisnik = k.korisnik || null;
@@ -263,7 +279,7 @@ class Server {
       this.sb.from("saved_searches").select("*").order("created_at", { ascending: false }),
       this.sb.from("event_attendees").select("event_id,day"),
       this.sb.from("follows").select("seller:profiles!follows_seller_id_fkey(username)"),
-      this.sb.from("series_progress").select("series_id,have"),
+      this.sb.from("series_progress").select("series_id,have,dupes,public"),
       this.sb.from("blocks").select("blocked:profiles!blocks_blocked_id_fkey(username)"),
       this.sb.from("catalog_marks").select("catalog_id,kind"),
     ]);
@@ -273,7 +289,7 @@ class Server {
       potrage: (pot || []).map((t) => ({ id: t.id, pojam: t.term, kat: t.category || "", maxCena: t.max_price, prodavnice: t.include_shops, javno: t.public, vidjeno: t.seen || [] })),
       idem: (idem || []).map((x) => (x.day ? `${x.event_id}~${x.day}` : x.event_id)),
       pratim: (prat || []).map((x) => x.seller?.username).filter(Boolean),
-      serije: Object.fromEntries((ser || []).map((x) => [x.series_id, x.have])),
+      serije: Object.fromEntries((ser || []).map((x) => [x.series_id, { have: x.have, dupes: x.dupes || [], javno: x.public }])),
       blokirani: (blk || []).map((x) => x.blocked?.username).filter(Boolean),
       katalog: { imam: (kat_ || []).filter((x) => x.kind === "imam").map((x) => x.catalog_id), zelim: (kat_ || []).filter((x) => x.kind === "zelim").map((x) => x.catalog_id) },
     };
@@ -307,8 +323,9 @@ class Server {
       return;
     }
     if (key === "serije") {
-      for (const [sid, have] of Object.entries(novo)) {
-        if (JSON.stringify(staro[sid] || []) !== JSON.stringify(have)) ok(await sb.from("series_progress").upsert({ user_id: uid, series_id: sid, have, updated_at: new Date().toISOString() }));
+      for (const [sid, v] of Object.entries(novo)) {
+        const st = Array.isArray(v) ? { have: v, dupes: [], javno: true } : v;
+        if (JSON.stringify(staro[sid] || null) !== JSON.stringify(v)) ok(await sb.from("series_progress").upsert({ user_id: uid, series_id: sid, have: st.have || [], dupes: st.dupes || [], public: st.javno !== false, updated_at: new Date().toISOString() }));
       }
       return;
     }

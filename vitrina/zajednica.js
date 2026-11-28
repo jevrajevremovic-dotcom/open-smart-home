@@ -53,6 +53,7 @@ RUTE.prodavac = ([ime]) => {
       </div>
     </section>
     ${dolazakProdavcaHtml(ime)}
+    ${serijeNaProfilu(ime)}
     <section class="section"><div class="section-head"><div><span class="eyebrow">Na prodaju</span><h2>Oglasi</h2></div></div>
       ${oglasi.length ? mreža(oglasi) : prazno("tag", "Trenutno nema aktivnih oglasa.", "/oglasi", "Pregledaj sve oglase")}</section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Nije na prodaju</span><h2>Polica</h2></div>

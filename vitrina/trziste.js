@@ -289,45 +289,26 @@ function paketPanel(o) {
   </div>`;
 }
 
-/* ---------- 8. katalog predmeta (imam / želim) ---------- */
-// Uvezeni katalog (LEGO iz Rebrickable-a, klasične Pokémon karte) učitava se tek kad zatreba, jer ima ~2.800 predmeta
-let KATALOG_UVOZ = [], katalogSvi = KATALOG, katalogMapa = new Map(KATALOG.map((k) => [k.id, k])), katalogUcitava = null, KATALOG_IZVORI = "";
+/* ---------- 8. katalog predmeta: prave ga korisnici (predlog → odobrenje), imam / želim ---------- */
+// KATALOG puni api.js iz baze (odobreni predmeti, plus sopstveni predlozi i, za moderatore, svi predlozi)
+let katalogMapa = new Map();
 const katalogKes = new Map();
-function ucitajKatalogUvoz() {
-  katalogUcitava ||= fetch("/katalog-uvoz.json?v=" + (mojaVerzija() || "1")).then((r) => r.json()).then((d) => {
-    const rucni = new Set(KATALOG.map((k) => k.id)), rucniBroj = new Set(KATALOG.filter((k) => k.kat === "lego" && k.broj).map((k) => k.broj));
-    KATALOG_UVOZ = [
-      ...d.lego.filter((x) => !rucni.has(x[0]) && !rucniBroj.has(x[3])).map(([id, naziv, godina, broj, serija, delova]) => ({ id, naziv, kat: "lego", brend: "LEGO", godina, broj, serija, delova, uvoz: true })),
-      ...d.pokemon.filter((x) => !rucni.has(x[0]) && x[0] !== "pkmn-base1-4").map(([id, naziv, godina, broj, serija]) => ({ id, naziv, kat: "kartice", brend: "Pokémon", godina, broj, serija, uvoz: true })),
-    ];
-    katalogSvi = [...KATALOG, ...KATALOG_UVOZ];
-    katalogMapa = new Map(katalogSvi.map((k) => [k.id, k]));
-    KATALOG_IZVORI = d.izvori || "";
-    katalogKes.clear();
-    // Strane kojima je katalog bitan crtaju se ponovo (osim ako korisnik kuca)
-    const a = document.activeElement;
-    if (/^\/(katalog|oglas\/|dodaj)/.test(trenutna()) && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && $("#modal").hidden) { const y = scrollY; ruta(); scrollTo(0, y); }
-  }).catch((e) => { console.warn("Katalog:", e); katalogUcitava = null; });
-  return katalogUcitava;
-}
-setTimeout(ucitajKatalogUvoz, 2500);
+const odobreniKatalog = () => KATALOG.filter((k) => !k.status || k.status === "odobren");
+function osveziKatalog() { katalogMapa = new Map(KATALOG.map((k) => [k.id, k])); katalogKes.clear(); }
 const katalogStavka = (id) => katalogMapa.get(id);
+const bezBroja = (t) => bezKvacica(t).replace(/[^a-z0-9 ]+/g, " ");
 function katalogZa(o) {
-  const kljuc = `${o.id}|${o.naslov}|${o.katalog || ""}`;
+  const kljuc = `${o.id}|${o.naslov}|${o.katalog || ""}|${KATALOG.length}`;
   if (katalogKes.has(kljuc)) return katalogKes.get(kljuc);
   let r = null;
   if (o.katalog) r = katalogStavka(o.katalog) || null;
-  if (!r && o.gtin) r = KATALOG.find((k) => k.gtin === o.gtin) || null;
-  // LEGO: broj seta u naslovu („75192“, „LEGO 10294 Titanic“), ali ne godina
-  if (!r && o.kat === "lego" && KATALOG_UVOZ.length) {
-    for (const m of o.naslov.matchAll(/\b(\d{4,6})\b/g)) { const n = +m[1]; if (m[1].length === 4 && n >= 1950 && n <= 2035) continue; r = katalogMapa.get("lego-" + m[1]) || null; if (r) break; }
-  }
   if (!r) {
-    const t = bezKvacica(o.naslov);
+    const t = ` ${bezBroja(o.naslov)} `;
     let s = 0;
-    for (const k of o.kat === "kartice" ? katalogSvi : KATALOG) {
+    for (const k of odobreniKatalog()) {
       if (k.kat !== o.kat) continue;
-      const sl = Math.max(slicnost(k.naziv, o.naslov), k.reci?.length && k.reci.every((x) => t.includes(bezKvacica(x))) ? 0.8 : 0);
+      // Oznaka iz kataloga u naslovu („75192“, „LOB-001“) je jak znak; inače sličnost naziva
+      const sl = k.broj && k.broj.length >= 3 && t.includes(` ${bezBroja(k.broj).trim()} `) ? 0.9 : slicnost(k.naziv, o.naslov);
       if (sl > s) { s = sl; r = k; }
     }
     if (s < 0.75) r = null;
@@ -343,7 +324,6 @@ function brojeviKataloga(id) {
   return { imam: b.imam + o.imam.includes(id), zelim: b.zelim + o.zelim.includes(id) };
 }
 const oglasiZaKatalog = (id) => sviOglasi().filter((o) => katalogZa(o)?.id === id);
-// Jednom po crtanju: koji predmet iz kataloga ima koje oglase
 function ponudaPoKatalogu() {
   const m = new Map();
   for (const o of sviOglasi()) { const k = katalogZa(o); if (k) m.set(k.id, [...(m.get(k.id) || []), o]); }
@@ -357,27 +337,34 @@ function katalogArt(k, klasa = "thumb") {
 function katalogKartica(k, ponuda) {
   const l = (ponuda ? ponuda.get(k.id) : oglasiZaKatalog(k.id)) || [], b = brojeviKataloga(k.id), min = l.length ? Math.min(...l.map(trenutnaCena)) : null;
   return `<a class="cat-entry" href="/katalog/${k.id}">${katalogArt(k)}
-    <span class="ce-main"><b>${esc(k.naziv)}</b><span class="small muted">${[k.serija || k.brend, k.godina, k.delova && `${k.delova} delova`].filter(Boolean).map(esc).join(" · ")}</span>
+    <span class="ce-main"><b>${esc(k.naziv)}</b><span class="small muted">${[k.brend, k.godina, k.broj].filter(Boolean).map(esc).join(" · ")}</span>
     <span class="small">${l.length ? `<b>${oglasaTekst(l.length)}</b> od ${rsd(min)}` : `<span class="muted">Trenutno nije u ponudi</span>`}</span></span>
     <span class="ce-counts small muted"><span title="Imaju">${ikona("shelf", "sm")}${b.imam}</span><span title="Žele">${ikona("heart", "sm")}${b.zelim}</span></span></a>`;
 }
+const STATUS_PREDLOGA = { predlog: "Čeka odobrenje", odbijen: "Odbijen" };
+const mojiPredlozi = (lista, link) => {
+  const moji = SERVER?.korisnik ? lista.filter((x) => x.autor === SERVER.korisnik.id && x.status !== "odobren") : [];
+  return moji.length ? `<div class="panel"><b>Tvoji predlozi</b><ul class="sales-list">${moji.map((x) => `<li><span>${esc(x.naziv)}</span>
+    <span class="small ${x.status === "odbijen" ? "danger-t" : "muted"}">${STATUS_PREDLOGA[x.status]}${x.napomena ? ": " + esc(x.napomena) : ""}</span></li>`).join("")}</ul></div>` : "";
+};
 RUTE.katalog = ([id], params) => {
-  if (!KATALOG_UVOZ.length) ucitajKatalogUvoz();
+  if (id === "novi") return formaPredmeta(params);
   if (id) return katalogStrana(decodeURIComponent(id));
   const q = (params.get("q") || "").trim(), k = params.get("kat") || "", n = Math.max(60, +params.get("n") || 60);
   const ponuda = ponudaPoKatalogu(), reci = bezKvacica(q).split(/\s+/).filter(Boolean);
-  const sve = katalogSvi.filter((x) => (!k || x.kat === k) && reci.every((r) => bezKvacica(`${x.naziv} ${x.brend || ""} ${x.broj || ""} ${x.serija || ""}`).includes(r)))
-    .sort((a, b) => (ponuda.get(b.id)?.length || 0) - (ponuda.get(a.id)?.length || 0) || (a.uvoz ? 1 : 0) - (b.uvoz ? 1 : 0) || (b.godina || 0) - (a.godina || 0) || a.naziv.localeCompare(b.naziv));
+  const sve = odobreniKatalog().filter((x) => (!k || x.kat === k) && reci.every((r) => bezKvacica(`${x.naziv} ${x.brend || ""} ${x.broj || ""}`).includes(r)))
+    .sort((a, b) => (ponuda.get(b.id)?.length || 0) - (ponuda.get(a.id)?.length || 0) || a.naziv.localeCompare(b.naziv));
   const lista = sve.slice(0, n);
   const veza = (kk) => `/katalog${kk || q ? "?" + new URLSearchParams({ ...(q && { q }), ...(kk && { kat: kk }) }) : ""}`;
-  return { naslov: "Katalog", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Svaki predmet na jednom mestu</span><h1>Katalog</h1>
-      <p class="muted" style="max-width:640px">Otvori predmet i vidi sve oglase za njega, po čemu se ranije prodavao i koliko kolekcionara ga ima ili traži. Klikni „Želim“ i javićemo ti čim se pojavi.</p></div>
-      <form class="cene-search" id="katalogForm" role="search"><input name="q" type="search" value="${esc(q)}" placeholder="Naziv, broj seta, izdavač…" aria-label="Pretraga kataloga"><button class="btn btn-primary">${ikona("search")}Traži</button></form></div>
+  return { naslov: "Katalog", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Katalog koji pravimo zajedno</span><h1>Katalog</h1>
+      <p class="muted" style="max-width:640px">Svaki predmet ima svoju stranu sa svim oglasima, ranijim prodajama i brojem kolekcionara koji ga imaju ili traže. Predmete dodaju kolekcionari, a pre objave ih pregleda moderator.</p></div>
+      <div class="row"><a class="btn btn-primary" href="/katalog/novi${q ? "?naziv=" + encodeURIComponent(q) : ""}">${ikona("plus")}Predloži predmet</a></div></div>
+    ${mojiPredlozi(KATALOG, "/katalog")}
+    <form class="cene-search" id="katalogForm" role="search" style="margin-top:18px"><input name="q" type="search" value="${esc(q)}" placeholder="Naziv, broj, izdavač…" aria-label="Pretraga kataloga"><button class="btn btn-primary">${ikona("search")}Traži</button></form>
     <div class="chips" style="margin:18px 0 22px"><a class="chip ${!k ? "on" : ""}" href="${veza("")}">Sve</a>${KATEGORIJE.map((x) => `<a class="chip ${k === x.id ? "on" : ""}" href="${veza(x.id)}"><span class="dot" style="background:${x.boja}">${ikona(x.ikona)}</span>${x.naziv}</a>`).join("")}</div>
-    <p class="small muted" style="margin:-8px 0 14px">${sve.length} ${sve.length === 1 ? "predmet" : "predmeta"}${katalogUcitava && !KATALOG_UVOZ.length ? " · učitavam ceo katalog…" : ""}</p>
-    ${lista.length ? `<div class="catalog-grid">${lista.map((x) => katalogKartica(x, ponuda)).join("")}</div>` : prazno("search", "Nema tog predmeta u katalogu.", "/katalog", "Ceo katalog")}
-    ${sve.length > n ? `<p style="text-align:center;margin-top:18px"><a class="btn" href="/katalog?${new URLSearchParams({ ...(q && { q }), ...(k && { kat: k }), n: n + 60 })}">Prikaži još (${sve.length - n})</a></p>` : ""}
-    ${KATALOG_IZVORI ? `<p class="small muted" style="margin-top:22px">Podaci o predmetima: ${esc(KATALOG_IZVORI)}. Nazivi su vlasništvo njihovih nosilaca prava.</p>` : ""}</section>` };
+    ${lista.length ? `<p class="small muted" style="margin:-8px 0 14px">${sve.length} ${sve.length === 1 ? "predmet" : "predmeta"}</p><div class="catalog-grid">${lista.map((x) => katalogKartica(x, ponuda)).join("")}</div>`
+      : prazno("shelf", q || k ? "Toga još nema u katalogu. Predloži ga i biće prvi." : "Katalog je tek počeo. Predloži prvi predmet iz svoje kolekcije.", `/katalog/novi${q ? "?naziv=" + encodeURIComponent(q) : ""}`, "Predloži predmet")}
+    ${sve.length > n ? `<p style="text-align:center;margin-top:18px"><a class="btn" href="/katalog?${new URLSearchParams({ ...(q && { q }), ...(k && { kat: k }), n: n + 60 })}">Prikaži još (${sve.length - n})</a></p>` : ""}</section>` };
 };
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "katalogForm") return;
@@ -387,24 +374,24 @@ document.addEventListener("submit", (e) => {
 });
 function katalogStrana(id) {
   const k = katalogStavka(id);
-  if (!k && !KATALOG_UVOZ.length) return { naslov: "Katalog", html: `<p class="muted" style="padding:48px 0">Učitavam katalog…</p>` };
   if (!k) return { naslov: "Katalog", html: `<div class="section">${prazno("shelf", "Taj predmet ne postoji u katalogu.", "/katalog", "Ceo katalog")}</div>` };
   const kk = kat(k.kat), l = oglasiZaKatalog(id).filter((o) => !blokiran(o.prodavac)), prod = prodatoZaKatalog(id), b = brojeviKataloga(id), mo = oznake();
-  const pr = k.gtin && proizvod(k.gtin), nova = pr && najnizaPonuda(pr);
   const cene = prod.map((p) => p.cena), med = cene.length ? medijana(cene) : null;
-  const dugme = (vrsta, ik, tekst, n) => { const on = mo[vrsta].includes(id); return `<button type="button" class="btn ${on ? "btn-primary" : ""}" data-oznaka="${vrsta}:${id}" aria-pressed="${on}">${ikona(on ? "check" : ik)}${tekst} <span class="ce-n">${n}</span></button>`; };
+  const ceka = k.status && k.status !== "odobren";
+  const dugme = (vrsta, ik, tekst, n) => { const on = mo[vrsta].includes(id); return `<button type="button" class="btn ${on ? "btn-primary" : ""}" data-oznaka="${vrsta}:${id}" aria-pressed="${on}" ${ceka ? "disabled" : ""}>${ikona(on ? "check" : ik)}${tekst} <span class="ce-n">${n}</span></button>`; };
   return { naslov: k.naziv, html: `<nav class="crumbs" aria-label="Putanja"><a href="/katalog">Katalog</a><span aria-hidden="true">/</span><a href="/katalog?kat=${kk.id}">${kk.naziv}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(k.naziv)}</span></nav>
+    ${ceka ? `<div class="panel">${ikona("clock", "sm")} <b>${STATUS_PREDLOGA[k.status]}</b>${k.napomena ? `: ${esc(k.napomena)}` : ""}. Predmet vidiš samo ti i moderatori dok ga ne odobre.</div>` : ""}
     <section class="catalog-head">${katalogArt(k, "ch-art")}
       <div><span class="eyebrow">${ikona(kk.ikona, "sm")}${kk.naziv}</span><h1>${esc(k.naziv)}</h1>
-        <dl class="facts">${k.brend ? `<dt>Proizvođač</dt><dd>${esc(k.brend)}</dd>` : ""}${k.godina ? `<dt>Godina</dt><dd>${k.godina}</dd>` : ""}${k.broj ? `<dt>Broj</dt><dd>${esc(k.broj)}</dd>` : ""}${k.serija ? `<dt>Serija</dt><dd>${esc(k.serija)}</dd>` : ""}${k.delova ? `<dt>Delova</dt><dd>${k.delova}</dd>` : ""}</dl>
+        <dl class="facts">${k.brend ? `<dt>Proizvođač</dt><dd>${esc(k.brend)}</dd>` : ""}${k.godina ? `<dt>Godina</dt><dd>${k.godina}</dd>` : ""}${k.broj ? `<dt>Broj</dt><dd>${esc(k.broj)}</dd>` : ""}</dl>
         ${k.opis ? `<p class="muted" style="margin-top:10px">${esc(k.opis)}</p>` : ""}
-        <div class="row" style="margin-top:16px">${dugme("imam", "shelf", "Imam", b.imam)}${dugme("zelim", "heart", "Želim", b.zelim)}<a class="btn btn-ghost" href="/dodaj?katalog=${id}">${ikona("plus")}Prodaj svoj</a></div>
+        <div class="row" style="margin-top:16px">${dugme("imam", "shelf", "Imam", b.imam)}${dugme("zelim", "heart", "Želim", b.zelim)}<a class="btn btn-ghost" href="/dodaj?katalog=${id}">${ikona("plus")}Prodaj svoj</a>
+          ${SERVER?.moderator ? `<a class="btn btn-ghost" href="/katalog/novi?uredi=${encodeURIComponent(id)}">Uredi</a>` : ""}</div>
         ${mo.zelim.includes(id) ? `<p class="small muted" style="margin-top:8px">${ikona("bell", "sm")} Javićemo ti kad se pojavi novi oglas.</p>` : ""}
       </div>
       <div class="catalog-stats">
         <div><b class="num">${l.length ? rsd(Math.min(...l.map(trenutnaCena))) : "–"}</b><span>${l.length ? `najniže od ${oglasaTekst(l.length)}` : "nije u ponudi"}</span></div>
         <div><b class="num">${med ? rsd(med) : "–"}</b><span>${cene.length ? `srednja cena, ${cene.length}× prodato` : "još nije prodavano"}</span></div>
-        ${nova ? `<a href="/cena/${encodeURIComponent(pr.id)}"><b class="num">${rsd(nova.cena)}</b><span>novo u prodavnicama ${ikona("arrow", "sm")}</span></a>` : ""}
       </div></section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">Na prodaju</span><h2>Oglasi za ovaj predmet</h2></div></div>
       ${l.length ? mreža([...l].sort((a, c) => trenutnaCena(a) - trenutnaCena(c))) : `<div class="banner" style="margin:0"><div><h2>Niko ga trenutno ne prodaje</h2><p>Klikni „Želim“ i dobićeš obaveštenje čim se pojavi.</p></div><a class="btn" href="/dodaj?katalog=${id}">${ikona("plus")}Imaš ga? Prodaj</a></div>`}</section>
@@ -421,6 +408,49 @@ document.addEventListener("click", (e) => {
   toast(i >= 0 ? "Oznaka je uklonjena" : vrsta === "imam" ? "Označeno: imaš ovo" : "Javićemo ti kad se pojavi oglas", vrsta === "imam" ? "shelf" : "bell");
   const y = scrollY; ruta(); scrollTo(0, y);
 });
+
+// Predlog predmeta (i izmena za moderatora)
+function formaPredmeta(params) {
+  if (SERVER && !SERVER.korisnik) { setTimeout(traziPrijavu); return { naslov: "Predloži predmet", html: "" }; }
+  const u = params.get("uredi") && katalogStavka(params.get("uredi"));
+  const v = { naziv: u?.naziv || params.get("naziv") || "", kat: u?.kat || params.get("kat") || "", brend: u?.brend || "", godina: u?.godina || "", broj: u?.broj || "", opis: u?.opis || "" };
+  return { naslov: u ? "Uredi predmet" : "Predloži predmet", html: `<form class="form" id="predmetForm" ${u ? `data-uredi="${esc(u.id)}"` : ""} novalidate>
+    <span class="eyebrow">${ikona("shelf", "sm")} Katalog</span><h1>${u ? "Uredi predmet" : "Predloži predmet"}</h1>
+    <p class="muted">${u ? "Izmene se odmah objavljuju." : SERVER?.moderator ? "Ti si moderator: predmet se objavljuje odmah." : "Jedan predmet, kako ga kolekcionari znaju. Pre objave ga pregleda moderator."}</p>
+    <div class="form-card">
+      <label class="field"><span>Naziv</span><input name="naziv" required minlength="2" maxlength="120" value="${esc(v.naziv)}" placeholder="npr. Zagor – Lunov magnus strip br. 37, ili Funko Pop! Geralt #1192"></label>
+      <div class="two">
+        <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
+        <label class="field"><span>Proizvođač / izdavač <span class="muted small">(nije obavezno)</span></span><input name="brend" maxlength="80" value="${esc(v.brend)}" placeholder="Dnevnik, LEGO, Funko…"></label>
+      </div>
+      <div class="two">
+        <label class="field"><span>Godina <span class="muted small">(nije obavezno)</span></span><input name="godina" type="number" min="1850" max="2100" value="${esc(v.godina)}"></label>
+        <label class="field"><span>Broj ili oznaka <span class="muted small">(nije obavezno)</span></span><input name="broj" maxlength="40" value="${esc(v.broj)}" placeholder="75192, LOB-001, br. 37"><span class="help">Ako je u naslovu oglasa, oglas se sam poveže sa predmetom.</span></label>
+      </div>
+      <label class="field"><span>Opis <span class="muted small">(nije obavezno)</span></span><textarea name="opis" rows="3" maxlength="1000" placeholder="Izdanje, jezik, šta je u kompletu…">${esc(v.opis)}</textarea></label>
+      <p class="form-msg" id="predmetMsg" role="alert"></p>
+      <button class="btn btn-primary btn-block" style="margin-top:18px" type="submit">${ikona(u ? "check" : "plus")}${u ? "Sačuvaj" : "Pošalji predlog"}</button>
+    </div></form>` };
+}
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "predmetForm") return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("predmetMsg");
+  if (d.naziv.trim().length < 2) { msg.textContent = "Upiši naziv predmeta."; f.naziv.focus(); return; }
+  if (!SERVER) { toast("Predlozi rade kada je sajt povezan sa serverom", "shelf"); return; }
+  const p = { naziv: d.naziv.trim(), kat: d.kat, brend: d.brend.trim(), godina: d.godina, broj: d.broj.trim(), opis: d.opis.trim() };
+  const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
+  try {
+    let id = f.dataset.uredi;
+    if (id) await SERVER.rpc("mod_katalog", { p_tip: "predmet", p_id: id, p_akcija: "izmeni", p_polja: p });
+    else id = await SERVER.rpc("predlozi_predmet", { p });
+    await SERVER.ucitajKatalog();
+    toast(f.dataset.uredi || SERVER.moderator ? "Predmet je u katalogu" : "Hvala! Predmet čeka odobrenje moderatora.", "shelf");
+    idiNa(f.dataset.uredi || SERVER.moderator ? "/katalog/" + id : "/katalog");
+  } catch (err) { msg.textContent = porukaGreske(err); dugme.disabled = false; }
+});
+
 function katalogPanel(o) {
   const k = katalogZa(o);
   if (!k) return "";
@@ -432,14 +462,20 @@ function katalogPanel(o) {
 function poljeKataloga(id = "") {
   const k = id && katalogStavka(id);
   return `<label class="field"><span>Predmet iz kataloga <span class="muted small">(nije obavezno)</span></span>
-    <input name="katalogNaziv" list="katalogLista" placeholder="Počni da kucaš: Wingspan, 75192, Charizard…" value="${k ? esc(k.naziv) : ""}" autocomplete="off">
+    <input name="katalogNaziv" list="katalogLista" placeholder="Počni da kucaš naziv ili broj…" value="${k ? esc(k.naziv) : ""}" autocomplete="off">
     <input type="hidden" name="katalog" value="${k ? k.id : ""}">
-    <datalist id="katalogLista">${katalogSvi.map((x) => `<option value="${esc(x.naziv)}">`).join("")}</datalist>
-    <span class="help">Oglas se pojavljuje na strani predmeta, a javljamo onima koji ga traže.</span></label>`;
+    <datalist id="katalogLista">${odobreniKatalog().map((x) => `<option value="${esc(x.naziv)}">`).join("")}</datalist>
+    <span class="help">Oglas se pojavljuje na strani predmeta, a javljamo onima koji ga traže. Nema ga? <a class="link" href="/katalog/novi" data-predlozi-iz-oglasa>Predloži ga za katalog</a>.</span></label>`;
 }
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-predlozi-iz-oglasa]");
+  if (!a) return;
+  const f = document.getElementById("addForm");
+  if (f) a.setAttribute("href", `/katalog/novi?${new URLSearchParams({ naziv: f.katalogNaziv.value.trim() || f.naslov.value.trim(), kat: f.kat.value })}`);
+}, true);
 document.addEventListener("input", (e) => {
   if (e.target.name !== "katalogNaziv") return;
-  const f = e.target.form, k = katalogSvi.find((x) => x.naziv === e.target.value.trim());
+  const f = e.target.form, k = odobreniKatalog().find((x) => x.naziv === e.target.value.trim());
   f.katalog.value = k ? k.id : "";
   if (!k) return;
   if (!f.naslov.value.trim()) f.naslov.value = k.naziv;

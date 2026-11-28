@@ -65,56 +65,7 @@ document.addEventListener("click", (e) => {
   const y = scrollY; ruta(); scrollTo(0, y);
 });
 
-/* ---------- 3. kolekcionarske serije ---------- */
-const serijeStanje = () => store.get("serije", {});
-const stavkeSerije = (s) => s.stavke || Array.from({ length: s.do - s.od + 1 }, (_, i) => String(s.od + i));
-// Oglasi koji sadrže stavku serije: broj („Zagor 37“, „br. 37“, „1–50“ opsezi) ili naziv
-function oglasiZaStavku(s, st) {
-  return sviOglasi().filter((o) => {
-    const t = bezKvacica(o.naslov);
-    if (!t.includes(bezKvacica(s.kljuc))) return false;
-    if (s.stavke) return t.includes(bezKvacica(st).split(" ")[0]);
-    const n = +st;
-    const opseg = t.match(/(\d+)\s*[–-]\s*(\d+)/);
-    if (opseg) return n >= +opseg[1] && n <= +opseg[2];
-    return new RegExp(`(br\\.?|#|\\s)${n}(\\b|$)`).test(t);
-  });
-}
-RUTE.serije = ([id]) => {
-  const stanje = serijeStanje();
-  if (!id) {
-    return { naslov: "Kolekcionarske serije", html: `<section class="section"><div class="cene-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Skupljaj komplet</span><h1>Serije</h1>
-      <p class="muted">Označi šta imaš, a mi ti pokažemo šta fali i gde da to nađeš na Geek Srbiji.</p></div></div>
-      <div class="series-grid">${SERIJE.map((s) => { const sve = stavkeSerije(s), imam = (stanje[s.id] || []).length, k = kat(s.kat);
-        return `<a class="series-card" href="/serije/${s.id}"><span class="thumb" style="background:${k.boja}">${ikona(k.ikona)}</span>
-          <span><b>${esc(s.naziv)}</b><span class="small muted">${imam} od ${sve.length}</span>
-          <span class="bar"><span style="width:${(imam / sve.length) * 100}%"></span></span></span></a>`; }).join("")}</div></section>` };
-  }
-  const s = SERIJE.find((x) => x.id === id);
-  if (!s) return { naslov: "Serija", html: prazno("shelf", "Serija ne postoji.", "/serije", "Sve serije") };
-  const sve = stavkeSerije(s), imam = new Set(stanje[s.id] || []), fale = sve.filter((x) => !imam.has(x));
-  const ponuda = fale.map((st) => [st, oglasiZaStavku(s, st)]).filter(([, l]) => l.length);
-  return { naslov: s.naziv, html: `<nav class="crumbs"><a href="/serije">Serije</a><span aria-hidden="true">/</span><span>${esc(s.naziv)}</span></nav>
-    <section class="section" style="padding-top:8px"><span class="eyebrow">${ikona(kat(s.kat).ikona, "sm")} ${esc(kat(s.kat).naziv)}</span><h1 style="font-size:clamp(28px,4vw,42px)">${esc(s.naziv)}</h1>
-      <p class="muted">Imaš ${imam.size} od ${sve.length}. Klikni na broj da ga označiš. ${SERVER?.korisnik || !SERVER ? "" : "Prijavi se da bi se izbor sačuvao."}</p>
-      <div class="bar big"><span style="width:${(imam.size / sve.length) * 100}%"></span></div>
-      <div class="series-items ${s.stavke ? "named" : ""}">${sve.map((st) => `<button type="button" class="si-item ${imam.has(st) ? "on" : ""} ${!imam.has(st) && oglasiZaStavku(s, st).length ? "avail" : ""}" data-serija="${s.id}" data-stavka="${esc(st)}" aria-pressed="${imam.has(st)}">${esc(st)}</button>`).join("")}</div>
-      <p class="small muted" style="margin-top:8px"><span class="legend on"></span> imam <span class="legend avail"></span> fali, a ima u oglasima</p>
-    </section>
-    ${ponuda.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Fali ti</span><h2>U ponudi na Geek Srbiji</h2></div></div>
-      ${mreža([...new Map(ponuda.flatMap(([, l]) => l).map((o) => [o.id, o])).values()])}</section>`
-      : `<section class="section"><div class="banner" style="margin:0"><div><h2>Ništa od onoga što ti fali trenutno nije u ponudi</h2><p>Sačuvaj potragu i javićemo ti čim se pojavi.</p></div><a class="btn" href="/trazim">${ikona("bell")}Tražim</a></div></section>`}` };
-};
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-serija]");
-  if (!b) return;
-  const st = serijeStanje(), lista = new Set(st[b.dataset.serija] || []);
-  lista.has(b.dataset.stavka) ? lista.delete(b.dataset.stavka) : lista.add(b.dataset.stavka);
-  st[b.dataset.serija] = [...lista];
-  store.set("serije", st);
-  if (SERVER && !SERVER.korisnik) return;
-  const y = scrollY; ruta(); scrollTo(0, y);
-});
+/* ---------- 3. kolekcionarske serije: vidi serije.js ---------- */
 
 /* ---------- 4. istorija prodaja ---------- */
 function istorijaProdaja(o) {

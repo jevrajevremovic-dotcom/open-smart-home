@@ -76,12 +76,29 @@ document.addEventListener("click", (e) => {
 /* ---------- 3. kolekcionarske serije: vidi serije.js ---------- */
 
 /* ---------- 4. istorija prodaja ---------- */
+// Grafikon „za koliko se ovo prodavalo“: tačke su stvarne prodaje (od najstarije ka najnovijoj), isprekidana linija je prosek
+function grafikonCena(lista) {
+  const p = [...lista].filter((x) => x.cena > 0).sort((a, b) => (b.dana ?? 0) - (a.dana ?? 0));
+  if (p.length < 2) return "";
+  const cene = p.map((x) => x.cena), min = Math.min(...cene), max = Math.max(...cene), pros = cene.reduce((a, b) => a + b, 0) / cene.length;
+  const W = 600, H = 200, L = 14, R = 14, T = 18, B = 42, raspon = max - min || max * 0.2 || 1;
+  const x = (i) => L + (p.length === 1 ? 0 : (i / (p.length - 1)) * (W - L - R));
+  const y = (c) => T + (1 - (c - (min - raspon * 0.15)) / (raspon * 1.3)) * (H - T - B);
+  const tacke = p.map((q, i) => `${x(i).toFixed(1)},${y(q.cena).toFixed(1)}`).join(" ");
+  return `<figure class="grafikon-cena"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Prodajne cene: prosek ${rsd(Math.round(pros))}, od ${rsd(min)} do ${rsd(max)}">
+    <line x1="${L}" x2="${W - R}" y1="${y(pros).toFixed(1)}" y2="${y(pros).toFixed(1)}" class="gc-prosek"/>
+    <polyline points="${tacke}" class="gc-linija"/>
+    ${p.map((q, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(q.cena).toFixed(1)}" r="${i === p.length - 1 ? 8 : 6}" class="gc-tacka"><title>${esc(q.naslov || "")} · ${rsd(q.cena)} · ${pre(q.dana ?? 0)}</title></circle>`).join("")}
+    <text x="${L}" y="${H - 8}" class="gc-osa">${pre(p[0].dana ?? 0)}</text><text x="${W - R}" y="${H - 8}" class="gc-osa" text-anchor="end">${pre(p[p.length - 1].dana ?? 0)}</text></svg>
+    <figcaption><span>Prosek <b>${rsd(Math.round(pros / 100) * 100)}</b></span><span>Najniže <b>${rsd(min)}</b></span><span>Najviše <b>${rsd(max)}</b></span></figcaption></figure>`;
+}
 function istorijaProdaja(o) {
   const slicni = PRODATO_DEMO.filter((p) => p.kat === o.kat && slicnost(p.naslov, o.naslov) >= 0.6);
   if (!slicni.length) return "";
   const cene = slicni.map((p) => p.cena), pros = Math.round(cene.reduce((a, b) => a + b, 0) / cene.length / 100) * 100;
   return `<div class="panel sales"><span class="eyebrow">${ikona("chart", "sm")} Ranije prodato na Geek Srbiji</span>
     <p><b>${slicni.length}×</b>, prosečno <b>${rsd(pros)}</b> <span class="muted small">(od ${rsd(Math.min(...cene))} do ${rsd(Math.max(...cene))})</span></p>
+    ${grafikonCena(slicni)}
     <ul class="sales-list">${slicni.slice(0, 4).map((p) => `<li><span>${esc(p.naslov)} <span class="muted small">· ${esc(p.stanje)} · ${pre(p.dana)}</span></span><b class="num">${rsd(p.cena)}</b></li>`).join("")}</ul></div>`;
 }
 

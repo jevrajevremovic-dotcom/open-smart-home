@@ -426,7 +426,8 @@ function katalogStrana(id) {
       </div></section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">Na prodaju</span><h2>Oglasi za ovaj predmet</h2></div></div>
       ${l.length ? mreža([...l].sort((a, c) => trenutnaCena(a) - trenutnaCena(c))) : `<div class="banner" style="margin:0"><div><h2>Niko ga trenutno ne prodaje</h2><p>Klikni „Želim“ i dobićeš obaveštenje čim se pojavi.</p></div><a class="btn" href="/dodaj?katalog=${id}">${ikona("plus")}Imaš ga? Prodaj</a></div>`}</section>
-    ${prod.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("chart", "sm")} Istorija</span><h2>Ranije prodato</h2></div></div>
+    ${prod.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("chart", "sm")} Istorija</span><h2>Za koliko se ovo prodavalo</h2></div></div>
+      ${grafikonCena(prod)}
       <ul class="sales-list panel">${prod.sort((a, c) => a.dana - c.dana).map((p) => `<li><span>${esc(p.naslov)} <span class="muted small">· ${esc(p.stanje)} · ${pre(p.dana)}</span></span><b class="num">${rsd(p.cena)}</b></li>`).join("")}</ul></section>` : ""}` };
 }
 document.addEventListener("click", (e) => {

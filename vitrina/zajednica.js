@@ -44,7 +44,7 @@ RUTE.prodavac = ([ime]) => {
         <span class="eyebrow">Profil kolekcionara</span>
         <h1>@${esc(ime)}</h1>
         <p class="muted">${[proverenBedz(p, "Proveren prodavac"), p.grad && `${ikona("pin", "sm")} ${gradLink(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
-        ${bedzeviHtml(ime)}
+        ${bedzeviHtml(ime, true)}
         ${p.paketPopust ? `<p class="deal" style="margin-top:8px">${ikona("tag", "sm")}<b>${p.paketPopust.od}+ stvari = −${p.paketPopust.pct}%</b> <span class="muted small">Dodaj oglase u paket i pošalji jednu ponudu.</span></p>` : ""}
         ${p.opis ? `<p style="margin-top:8px;max-width:620px">${esc(p.opis)}</p>` : ""}
         ${PRODAVCI[ime] && !blokiran(ime) ? `<div class="row" style="margin-top:10px;gap:8px">${dugmePrati(ime)}${dugmePisi(ime)}</div>` : ""}
@@ -64,7 +64,8 @@ RUTE.prodavac = ([ime]) => {
       ${oglasi.length ? mreža(oglasi) : prazno("tag", "Trenutno nema aktivnih oglasa.", "/oglasi", "Pregledaj sve oglase")}</section>
     <section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("shelf", "sm")} Nije na prodaju</span><h2>Polica</h2></div>
       ${ime === ja() ? `<a href="/kolekcija">Uredi kolekciju ${ikona("arrow", "sm")}</a>` : ""}</div>
-      ${p.polica.length ? `<div class="shelf">${p.polica.map(policaStavka).join("")}</div>` : `<p class="muted">Polica je prazna.</p>`}</section>
+      ${p.polica.length ? `<div class="daska" role="list">${p.polica.map(policaKnjiga).join("")}</div>`
+        : ime === ja() ? prazno("shelf", "Dodaj predmete iz kolekcije, i one koji nisu na prodaju.", "/kolekcija", "Dodaj na policu") : `<p class="muted">Polica je prazna.</p>`}</section>
     ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel"><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
       <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px">
         <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
@@ -76,6 +77,12 @@ RUTE.prodavac = ([ime]) => {
   return { html, naslov: `@${ime}` };
 };
 
+// Profil: predmet stoji na drvenoj polici (visina i nagib se menjaju da izgleda prirodno)
+function policaKnjiga(s, i) {
+  const k = kat(s.kat), visine = [168, 196, 150, 184, 160, 204], nagibi = [-2, 1.5, 0, -1, 2.5, -.5];
+  return `<div class="knjiga" role="listitem" style="--b:${k.boja};--h:${visine[i % 6]}px;--r:${nagibi[i % 6]}deg" title="${esc(s.naziv)} · ${esc(s.stanje)}">
+    ${s.slika ? `<img src="${s.slika}" alt="" loading="lazy" decoding="async">` : ikona(k.ikona)}<span>${esc(s.naziv)}</span></div>`;
+}
 function policaStavka(s) {
   const k = kat(s.kat);
   return `<div class="shelf-item"><span class="thumb" style="background:${k.boja}">${s.slika ? `<img src="${s.slika}" alt="" loading="lazy" decoding="async">` : ikona(k.ikona)}</span>
@@ -137,7 +144,7 @@ RUTE.kolekcija = () => {
           <button type="button" class="btn btn-sm-o" data-kol-del="${s.id}" aria-label="Ukloni ${esc(s.naziv)} sa police">${ikona("trash", "sm")}</button>
         </span></li>`;
     }).join("")}</ul>`
-      : `<div class="empty"><div class="ei">${ikona("shelf", "lg")}</div><p>Polica je prazna. Dodaj predmete iz svoje kolekcije ili učitaj primere.</p><button class="btn" type="button" data-kol-primeri>Učitaj primere</button></div>`}
+      : `<div class="empty kadar"><p class="oblacic" aria-hidden="true">Polica je prazna. Pokaži šta imaš!</p><div class="ei">${ikona("shelf", "lg")}</div><p>Polica je prazna. Dodaj predmete iz svoje kolekcije ili učitaj primere.</p><button class="btn" type="button" data-kol-primeri>Učitaj primere</button></div>`}
     <p class="muted small" style="margin-top:16px">Procena je okvirna: medijana sličnih oglasa na Geek Srbiji, a ako ih nema, cena novog proizvoda u prodavnicama umanjena prema stanju.</p>
   </section>`;
   return { html, naslov: "Moja kolekcija" };
@@ -161,14 +168,18 @@ document.addEventListener("click", (e) => {
 function ponudiRazmenu(oglasId) {
   const o = nadjiOglas(oglasId);
   const moje = [
-    ...kolekcija().map((s) => ({ id: s.id, naziv: s.naziv, opis: `${kat(s.kat).naziv} · ${s.stanje}`, vrednost: proceni(s)?.vrednost })),
-    ...mojiOglasi().map((m) => ({ id: m.id, naziv: m.naslov, opis: "tvoj oglas", vrednost: trenutnaCena(m) })),
+    ...kolekcija().map((s) => ({ id: s.id, naziv: s.naziv, opis: `${kat(s.kat).naziv} · ${s.stanje}`, vrednost: proceni(s)?.vrednost, slika: s.slika, boja: kat(s.kat).boja, ik: kat(s.kat).ikona })),
+    ...mojiOglasi().map((m) => ({ id: m.id, naziv: m.naslov, opis: "tvoj oglas", vrednost: trenutnaCena(m), slika: m.mala || m.slike?.[0], boja: kat(m.kat).boja, ik: kat(m.kat).ikona })),
   ];
   prikaziModal(`<form class="modal-box wide" id="razmenaForm" data-oglas="${esc(String(o.id))}" role="dialog" aria-modal="true" aria-labelledby="rzTitle">
     <h3 id="rzTitle">Ponudi razmenu</h3>
-    <p class="muted small">Za: <b>${esc(o.naslov)}</b> (${rsd(trenutnaCena(o))})</p>
+    <div class="razmena-vaga" aria-hidden="true">
+      <div class="rv-strana"><div class="rv-kup" id="rvMoje"><span class="rv-prazno">?</span></div><b>Ti nudiš</b></div>
+      <span class="rv-znak">⇄</span>
+      <div class="rv-strana"><div class="rv-kup">${razmenaSlicica({ slika: o.mala || o.slike?.[0], boja: kat(o.kat).boja, ik: kat(o.kat).ikona })}</div><b>${esc(o.naslov)}</b><span class="small muted">${rsd(trenutnaCena(o))}</span></div>
+    </div>
     ${moje.length ? `<fieldset class="trade-list"><legend class="small muted">Izaberi šta nudiš</legend>
-      ${moje.map((m) => `<label class="trade-item"><input type="checkbox" name="predmet" value="${esc(m.id)}" data-v="${m.vrednost || 0}">
+      ${moje.map((m) => `<label class="trade-item"><input type="checkbox" name="predmet" value="${esc(m.id)}" data-v="${m.vrednost || 0}">${razmenaSlicica(m)}
         <span><b>${esc(m.naziv)}</b><span class="small muted">${esc(m.opis)}</span></span>
         <span class="num small">${m.vrednost ? "≈ " + rsd(m.vrednost) : ""}</span></label>`).join("")}</fieldset>`
       : `<p class="trade-empty">Na polici još nemaš predmete. <a class="link" href="/kolekcija" data-close>Dodaj ih u kolekciju</a> da bi ih nudio jednim klikom, ili opiši ponudu ispod.</p>`}
@@ -179,9 +190,13 @@ function ponudiRazmenu(oglasId) {
   </form>`);
   osveziZbirRazmene();
 }
+const razmenaSlicica = (m) => `<span class="rv-slika" style="background:${m.boja}">${m.slika ? `<img src="${m.slika}" alt="" loading="lazy">` : ikona(m.ik)}</span>`;
 function osveziZbirRazmene() {
   const f = document.getElementById("razmenaForm");
   if (!f) return;
+  const izabrano = [...f.querySelectorAll("input[name=predmet]:checked")].map((c) => c.closest(".trade-item").querySelector(".rv-slika")?.outerHTML || "");
+  const dop = +f.doplata.value || 0, kup = document.getElementById("rvMoje");
+  if (kup) kup.innerHTML = (izabrano.slice(0, 3).join("") || `<span class="rv-prazno">${dop ? "RSD" : "?"}</span>`) + (dop ? `<span class="rv-doplata">+ ${rsd(dop)}</span>` : "");
   const o = nadjiOglas(f.dataset.oglas);
   const zbir = [...f.querySelectorAll("input[name=predmet]:checked")].reduce((z, c) => z + +c.dataset.v, 0) + (+f.doplata.value || 0);
   const razlika = zbir - trenutnaCena(o);

@@ -117,10 +117,82 @@ async function posaljiPush(): Promise<{ poslato: number; greske: number }> {
   return { poslato, greske };
 }
 
+/* ---------- nedeljni pregled (petkom; samo za one koji ga uključe) ---------- */
+type Pregled = {
+  user_id: string; username: string; email: string;
+  oglasi: { id: number; naslov: string; cena: number; grad: string; licitacija: boolean; slika: string | null }[];
+  licitacije: { id: number; naslov: string; kraj: string; iznos: number }[];
+  dogadjaji: { id: string; naslov: string; grad: string; pocetak: string }[];
+};
+const slikaUrl = (put: string | null) => (put ? `${SUPABASE_URL}/storage/v1/object/public/oglasi/${put.split("/").map(encodeURIComponent).join("/")}` : "");
+const datum = (iso: string) => new Date(iso).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Belgrade" });
+const DN = "font-family:Impact,'Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.5px";
+
+function nedeljniMejl(p: Pregled) {
+  const n = p.oglasi.length;
+  const tema = n ? `${n} ${n === 1 ? "nov oglas" : n < 5 ? "nova oglasa" : "novih oglasa"} za tebe – Geek Srbija` : "Ove nedelje na Geek Srbiji";
+  const kartica = (o: Pregled["oglasi"][number]) => `<td width="33%" valign="top" style="padding:6px">
+      <a href="${SITE}/oglas/${o.id}" style="text-decoration:none;color:#0f0f0f">
+      <div style="border:3px solid #0f0f0f;height:150px;background:#1a1a1a ${o.slika ? `url('${esc(slikaUrl(o.slika))}') center/cover` : ""};"></div>
+      <div style="font-size:13px;font-weight:bold;line-height:1.3;margin-top:6px">${esc(o.naslov)}</div>
+      <div style="${DN};font-size:17px;margin-top:2px">${o.licitacija ? "Licitacija od " : ""}${rsd(o.cena)}</div>
+      <div style="font-size:12px;color:#666">${esc(o.grad)}</div></a></td>`;
+  const redovi: string[] = [];
+  for (let i = 0; i < p.oglasi.length; i += 3) redovi.push(`<tr>${p.oglasi.slice(i, i + 3).map(kartica).join("")}${"<td></td>".repeat(Math.max(0, 3 - p.oglasi.slice(i, i + 3).length))}</tr>`);
+  const html = `<!doctype html><html lang="sr"><body style="margin:0;background:#e9e9e9;font-family:Arial,Helvetica,sans-serif;color:#0f0f0f">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 10px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff">
+    <tr><td style="background:#0f0f0f;padding:16px 22px;color:#fff"><span style="background:#fd4b22;color:#0f0f0f;border:2px solid #fff;padding:2px 6px;${DN};font-size:15px">GS</span>
+      <span style="${DN};font-size:20px;margin-left:8px">Geek Srbija · petak</span></td></tr>
+    <tr><td style="padding:20px 22px 6px"><div style="${DN};font-size:32px;line-height:1">${n ? `${n} ${n === 1 ? "nov oglas" : n < 5 ? "nova oglasa" : "novih oglasa"}` : "Ove nedelje"}</div>
+      <div style="${DN};font-size:24px;color:#fd4b22;line-height:1.1">${n ? "u kategorijama koje te zanimaju" : "na pijaci za kolekcionare"}</div>
+      <p style="font-size:14px;color:#444;margin:10px 0 0">Zdravo @${esc(p.username)}, evo šta je novo od prošlog petka.</p></td></tr>
+    ${n ? `<tr><td style="padding:6px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${redovi.join("")}</table></td></tr>` : ""}
+    ${p.licitacije.length ? `<tr><td style="padding:14px 22px"><div style="background:#fd4b22;padding:12px 14px">
+      <div style="${DN};font-size:20px">Licitacije koje pratiš uskoro ističu</div>
+      ${p.licitacije.map((l) => `<div style="margin-top:8px;font-size:14px"><a href="${SITE}/oglas/${l.id}" style="color:#0f0f0f;font-weight:bold">${esc(l.naslov)}</a> · ${rsd(l.iznos)} · ističe ${esc(datum(l.kraj))}</div>`).join("")}
+    </div></td></tr>` : ""}
+    ${p.dogadjaji.length ? `<tr><td style="padding:10px 22px"><div style="${DN};font-size:20px">Sledeći sajmovi i događaji</div>
+      ${p.dogadjaji.map((d) => `<div style="margin-top:6px;font-size:14px"><a href="${SITE}/dogadjaj/${encodeURIComponent(d.id)}" style="color:#0f0f0f;font-weight:bold">${esc(d.naslov)}</a> · ${esc(d.grad)} · ${esc(datum(d.pocetak))}</div>`).join("")}</td></tr>` : ""}
+    <tr><td align="center" style="padding:18px 22px 24px"><a href="${SITE}/oglasi" style="display:inline-block;background:#0f0f0f;color:#fff;text-decoration:none;padding:12px 26px;border-radius:10px;${DN};font-size:18px">Pogledaj sve oglase</a></td></tr>
+    <tr><td style="padding:14px 22px;background:#f3f3f1;font-size:12px;color:#555">Ovaj pregled dobijaš jer si ga uključio u nalogu. Isključuješ ga jednim klikom u <a href="${SITE}/prijava" style="color:#c2410c">podešavanjima naloga</a>.</td></tr>
+  </table></td></tr></table></body></html>`;
+  const text = `Zdravo @${p.username},\n\nNovo na Geek Srbiji ove nedelje:\n` +
+    p.oglasi.map((o) => `- ${o.naslov}, ${rsd(o.cena)}, ${o.grad}: ${SITE}/oglas/${o.id}`).join("\n") +
+    (p.licitacije.length ? `\n\nLicitacije koje pratiš uskoro ističu:\n` + p.licitacije.map((l) => `- ${l.naslov}, ${rsd(l.iznos)}: ${SITE}/oglas/${l.id}`).join("\n") : "") +
+    (p.dogadjaji.length ? `\n\nSledeći događaji:\n` + p.dogadjaji.map((d) => `- ${d.naslov}, ${d.grad}, ${datum(d.pocetak)}`).join("\n") : "") +
+    `\n\nPregled isključuješ u podešavanjima naloga: ${SITE}/prijava\n`;
+  return { tema, html, text };
+}
+
+async function posaljiNedeljni() {
+  if (!env("SMTP_HOST")) return { poslato: 0 };
+  const lista: Pregled[] = (await rpc("nedeljni_pregled_za_slanje", {})) ?? [];
+  const zaSlanje = lista.filter((p) => p.oglasi.length || p.licitacije.length);
+  if (!zaSlanje.length) return { poslato: 0 };
+  const sifrovano = env("SMTP_SECURE", "true") === "true";
+  const posta = new SMTPClient({
+    connection: { hostname: env("SMTP_HOST"), port: Number(env("SMTP_PORT", "465")), tls: sifrovano,
+      auth: env("SMTP_USER") ? { username: env("SMTP_USER"), password: env("SMTP_PASS") } : undefined },
+    debug: sifrovano ? undefined : { allowUnsecure: true, noStartTLS: true },
+  });
+  const uspeli: string[] = []; let greske = 0;
+  for (const p of zaSlanje) {
+    const { tema, html, text } = nedeljniMejl(p);
+    try { await posta.send({ from: env("SMTP_FROM"), to: p.email, subject: tema, content: text, html }); uspeli.push(p.user_id); }
+    catch (e) { greske++; console.error("Nedeljni pregled nije poslat:", p.username, (e as Error).message); }
+  }
+  try { await posta.close(); } catch { /* */ }
+  if (uspeli.length) await rpc("oznaci_nedeljni_poslat", { p_ids: uspeli });
+  return { poslato: uspeli.length, greske };
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get("Authorization") !== `Bearer ${env("CRON_SECRET")}` || !env("CRON_SECRET")) {
     return new Response("Zabranjeno", { status: 401 });
   }
+  const telo = await req.json().catch(() => ({})) as { nedeljni?: boolean };
+  if (telo?.nedeljni) return Response.json({ nedeljni: await posaljiNedeljni() });
   const push = await posaljiPush().catch((e) => { console.error("Push:", e); return { poslato: 0, greske: 1 }; });
   const sve: Obavestenje[] = await rpc("obavestenja_za_slanje", {});
   if (!sve.length || !env("SMTP_HOST")) return Response.json({ poslato: 0, push });

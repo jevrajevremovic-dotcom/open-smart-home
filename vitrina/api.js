@@ -133,12 +133,13 @@ class Server {
     const { data } = await this.sb.auth.getSession();
     const u = data.session?.user;
     if (!u) { this.korisnik = null; return; }
-    const [{ data: p }, { data: st }] = await Promise.all([
+    const [{ data: p }, { data: st }, { data: nedeljni }] = await Promise.all([
       this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct").eq("id", u.id).single(),
       this.sb.rpc("moj_status"),
+      this.sb.rpc("moj_nedeljni_pregled").then((r) => r, () => ({ data: false })),
     ]);
     this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
-      emailObavestenja: st?.[0]?.email_notifications !== false,
+      emailObavestenja: st?.[0]?.email_notifications !== false, nedeljniPregled: nedeljni === true,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };
   }
 
@@ -514,9 +515,10 @@ class Server {
     await this.ucitajProdavce();
   }
 
-  async sacuvajProfil(polja) {
+  async sacuvajProfil(polja, nedeljni) {
     const { error } = await this.sb.from("profiles").update(polja).eq("id", this.korisnik.id);
     if (error) throw error;
+    if (typeof nedeljni === "boolean") { const r = await this.sb.rpc("postavi_nedeljni_pregled", { p_ukljuci: nedeljni }); if (r.error) throw r.error; }
     await this.prijavaIzSesije();
     await this.ucitajProdavce();
   }

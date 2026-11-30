@@ -131,7 +131,12 @@ function sekcija(eyebrow, naslov, link, lista, klasa = "grid") {
     <a href="${link}">Vidi sve ${ikona("arrow", "sm")}</a></div><div class="${klasa}">${lista.map(kartica).join("")}</div></section>`;
 }
 
-const prazno = (ik, tekst, link, dugme) => `<div class="empty kadar"><p class="oblacic" aria-hidden="true">Hmm… ovde još nema ničeg!</p><div class="ei">${ikona(ik, "lg")}</div><p>${tekst}</p><a class="btn" href="${link}">${dugme}</a></div>`;
+// Prazne strane: stripski kadar, oblačić i znak zavise od vrste strane (ikonice)
+const OBLACICI = { heart: "Lista želja je prazna. Vreme je za lov!", message: "Tišina… niko ti još nije pisao.", search: "Hmm… ništa se ne poklapa!",
+  bell: "Mirno je. Nema novih vesti.", shelf: "Polica je prazna. Pokaži šta imaš!", calendar: "Kalendar zvrji prazan!", tag: "Ovde još nema oglasa!",
+  package: "Ups! Ovoga više nema.", pin: "Ovaj grad još spava!", user: "Stani malo!", shield: "Stoj! Samo za moderatore.", check: "Sve čisto!" };
+const ZNACI = { message: "Z z z…", search: "?!", package: "!?", calendar: "…" };
+const prazno = (ik, tekst, link, dugme) => `<div class="empty kadar"><p class="oblacic" aria-hidden="true">${OBLACICI[ik] || "Hmm… ovde još nema ničeg!"}</p>${ZNACI[ik] ? `<div class="kadar-znak" aria-hidden="true">${ZNACI[ik]}</div>` : `<div class="ei">${ikona(ik, "lg")}</div>`}<p>${tekst}</p><a class="btn" href="${link}">${dugme}</a></div>`;
 
 // Pocepana ivica između dve sekcije naslovne (od boje gore do boje dole)
 const GS_IVICE = ["M0 40 L0 18 L44 27 L90 12 L133 24 L181 14 L224 26 L270 11 L318 22 L362 15 L409 27 L452 13 L499 23 L545 10 L591 25 L636 16 L681 24 L728 12 L772 26 L818 14 L864 22 L910 9 L955 24 L1001 16 L1046 26 L1093 13 L1139 23 L1184 11 L1230 25 L1277 15 L1322 24 L1369 12 L1440 21 L1440 40 Z",
@@ -426,7 +431,8 @@ function oglas(id) {
 
   return `<nav class="crumbs" aria-label="Putanja"><a href="/">Početna</a><span aria-hidden="true">/</span><a href="/oglasi?kat=${k.id}">${k.naziv}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(o.naslov)}</span></nav>
   <div class="detail">
-    <div class="gallery">${bedževi(o)}${galerijaHtml(o)}</div>
+    <div class="gallery izlog ${o.slike?.length > 1 ? "vise" : ""}">${bedževi(o)}${galerijaHtml(o)}
+      <span class="nalepnica velika" aria-hidden="true">${o.licitacija ? rsd(trenutnaCena(o)) : `${o.staraCena ? `<s>${rsd(o.staraCena)}</s>` : ""}${rsd(o.cena)}`}</span></div>
     <div>
       <span class="eyebrow">${ikona(k.ikona, "sm")}${k.naziv}</span>
       <h1>${esc(o.naslov)}</h1>
@@ -446,7 +452,7 @@ function oglas(id) {
           <span style="flex:1"><b>Novo u prodavnicama od ${rsd(n.cena)}</b>
           <span class="small muted" style="display:block">${prodavnicaTekst(pr.ponude.length)}${razlika > 0 ? ` · ovaj oglas je ${rsd(razlika)} jeftiniji` : ""}</span></span>
           ${ikona("arrow")}</a>`; })()}
-      <div class="panel">
+      <div class="panel papir"><h2 class="papir-naslov">Podaci o predmetu</h2>
         <dl class="facts">
           <dt>Stanje</dt><dd>${esc(o.stanje)}${ocenaStanjaOpis(o)}</dd>
           <dt>Lokacija</dt><dd>${gradLink(grad(o))}</dd>
@@ -988,7 +994,9 @@ primeniTemu(store.get("izgled", "auto"));
 $("#addBtn").innerHTML = ikona("plus") + `<span class="lbl">Dodaj oglas</span>`;
 $("#addBtn").setAttribute("aria-label", "Dodaj oglas");
 
-$("#app").innerHTML = `<p class="muted" style="padding:48px 0">Učitavam…</p>`;
+// Dok stižu podaci: sive naslovnice istog oblika kao prave (strana ne skače kad se oglasi pojave)
+const skeletKartice = (n = 8) => `<div class="grid skelet-grid" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<div class="sk-karta" style="--d:${i * -.15}s"><div class="sk sk-slika"></div><div class="sk sk-red"></div><div class="sk sk-red kratak"></div></div>`).join("")}</div>`;
+$("#app").innerHTML = `<div class="section" aria-busy="true" aria-label="Učitavam"><div class="sk sk-naslov"></div>${skeletKartice(8)}</div>`;
 serverInit()
   .catch((e) => { console.error(e); SERVER = null; window.VITRINA_SERVER_GRESKA = true; })
   .finally(() => {

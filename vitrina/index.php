@@ -131,7 +131,8 @@ if ($prvi === '') {
     $s['kanon'] = GS_BAZA . '/oglas/' . (int)$o['id'];
     $s['tip'] = 'product';
     $slike = array_map('slika', $o['photos'] ?: []);
-    if ($slike) $s['slika'] = $slike[0];
+    // Slika za deljenje: fotografija oglasa sa cenom i logom (pravi je og-slika.php); v= menja adresu kad se oglas promeni
+    $s['slika'] = GS_BAZA . '/og-slika.php?id=' . (int)$o['id'] . '&v=' . substr(md5($o['title'] . $cena . ($o['photos'][0] ?? '') . $o['status']), 0, 8);
     $novo = in_array($o['condition'], ['Novo neotvoreno', 'Mint'], true);
     $proizvod = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $o['title'],
       'description' => kratko($o['description'] ?: $o['title'], 500), 'category' => $k['naziv'] ?? null,
@@ -250,7 +251,7 @@ $zameni('#<meta property="og:type" content="[^"]*">#', '<meta property="og:type"
 $zameni('#<meta property="og:title" content="[^"]*">#', '<meta property="og:title" content="' . h(preg_replace('/ \| Geek Srbija$/', '', $s['naslov'])) . '">');
 $zameni('#<meta property="og:description" content="[^"]*">#', '<meta property="og:description" content="' . h($s['opis']) . '">');
 $zameni('#<meta property="og:image" content="[^"]*">#', '<meta property="og:image" content="' . h($s['slika']) . '">');
-if ($s['slika'] !== GS_BAZA . '/og.png') $html = preg_replace('#\s*<meta property="og:image:(width|height)" content="\d+">#', '', $html);
+if ($s['slika'] !== GS_BAZA . '/og.png' && strpos($s['slika'], '/og-slika.php') === false) $html = preg_replace('#\s*<meta property="og:image:(width|height)" content="\d+">#', '', $html);
 
 $glava = '  <link rel="canonical" href="' . h($s['kanon']) . "\">\n"
   . '  <meta property="og:url" content="' . h($s['kanon']) . "\">\n"

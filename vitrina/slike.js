@@ -119,3 +119,15 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") pomeriLightbox(-1);
   if (e.key === "ArrowRight") pomeriLightbox(1);
 });
+
+// Prevlačenje prstom preko velike fotografije menja sliku (kao listanje na tezgi)
+let galDodir = null;
+document.addEventListener("touchstart", (e) => { if (e.target.closest(".gal-main")) galDodir = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchend", (e) => {
+  if (galDodir === null) return;
+  const dx = e.changedTouches[0].clientX - galDodir; galDodir = null;
+  if (Math.abs(dx) < 45) return;
+  const sve = [...document.querySelectorAll("[data-thumb]")], i = sve.findIndex((b) => b.classList.contains("on"));
+  const sledeca = sve[(i + (dx < 0 ? 1 : -1) + sve.length) % sve.length];
+  sledeca?.click();
+}, { passive: true });

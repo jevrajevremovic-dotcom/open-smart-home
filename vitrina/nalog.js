@@ -21,6 +21,7 @@ RUTE.prijava = (_, params) => {
           <label class="field" style="margin:0"><span class="small">Popust (%)</span><input name="bundle_pct" type="number" min="1" max="50" step="1" value="${k.paketPct || ""}" placeholder="npr. 10"></label></div>
           <span class="help">Kupci vide popust na tvojim oglasima i mogu da pošalju jednu ponudu za više stvari.</span></fieldset>
         <label class="field check-inline" style="margin-top:16px"><input type="checkbox" name="email_notifications" ${k.emailObavestenja ? "checked" : ""}> Šalji mi obaveštenja e-mailom (poruke, ponude, kraj licitacija, „Tražim“)</label>
+        <label class="field check-inline" style="margin-top:8px"><input type="checkbox" name="nedeljni_pregled" ${k.nedeljniPregled ? "checked" : ""}> Nedeljni pregled petkom: novi oglasi u kategorijama koje te zanimaju, licitacije koje ističu i sledeći sajmovi</label>
         <p class="form-msg" id="profilMsg" role="alert"></p>
         <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Sačuvaj</button><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button><a class="btn btn-ghost" href="/nova-lozinka">Promeni lozinku</a></div>
       </form>
@@ -83,7 +84,7 @@ document.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("profilMsg");
     try { await SERVER.sacuvajProfil({ username: d.username, city: d.city || null, bio: d.bio || null, email_notifications: !!d.email_notifications,
-      bundle_min: d.bundle_min && d.bundle_pct ? +d.bundle_min : null, bundle_pct: d.bundle_min && d.bundle_pct ? +d.bundle_pct : null }); toast("Profil je sačuvan", "check"); ruta(); }
+      bundle_min: d.bundle_min && d.bundle_pct ? +d.bundle_min : null, bundle_pct: d.bundle_min && d.bundle_pct ? +d.bundle_pct : null }, !!d.nedeljni_pregled); toast("Profil je sačuvan", "check"); ruta(); }
     catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); }
   } else if (f.id === "odgovorForm") {
     e.preventDefault();

@@ -51,9 +51,11 @@ function bedzeviZa(ime) {
 const bedzIkona = (b, klasa = "") => `<span class="bedz-ikona ${klasa}" style="--bedz:${b.boja}" aria-hidden="true">${ikona(b.ikona, "sm")}</span>`;
 
 // Profil: čipovi sa nazivom
-function bedzeviHtml(ime) {
+function bedzeviHtml(ime, pinovi = false) {
   const lista = bedzeviZa(ime);
   if (!lista.length) return "";
+  // Profil: bedževi kao značke zakačene na teksas jaknu
+  if (pinovi) return `<ul class="jakna" aria-label="Bedževi">${lista.map((b, i) => `<li style="--i:${i};--r:${[-8, 6, -3, 9, -5, 4][i % 6]}deg"><a class="pin" href="/bedzevi#${b.id}" title="${esc(b.opis)}" style="--bedz:${b.boja}">${ikona(b.ikona, "sm")}<span>${esc(b.naziv)}</span></a></li>`).join("")}</ul>`;
   return `<ul class="bedzevi" aria-label="Bedževi">${lista.map((b, i) => `<li style="--i:${i}"><a class="bedz" href="/bedzevi#${b.id}" title="${esc(b.opis)}">${bedzIkona(b)}<span>${esc(b.naziv)}</span></a></li>`).join("")}</ul>`;
 }
 // Oglas i kartice prodavaca: samo ikonice (najviše 3)

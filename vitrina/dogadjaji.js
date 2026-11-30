@@ -72,26 +72,38 @@ function icsFajl(d) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// „Dodaj u kalendar“: Google i Outlook otvaraju svoj obrazac, Apple (iPhone, Mac) otvara .ics sa servera
+// „Dodaj u kalendar“: na telefonu se otvara aplikacija kalendara, ne sajt.
+// Android: intent sa ACTION_INSERT otvara Google kalendar, Samsung kalendar ili Outlook sa popunjenim događajem
+// (ako aplikacije nema, Chrome otvara rezervni link). iPhone: .ics sa servera otvara Apple kalendar.
 function izborKalendara(d) {
   if (!d) return;
+  const ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const gg = (x) => x.replace(/[-:]/g, "").slice(0, 13) + "00";
-  const mesto = `${d.mesto}, ${d.grad}`, link = `${location.origin}/dogadjaj/${d.kljuc || d.id}`, opis = `${(d.opis || "").trim()}\n\n${link}`.trim();
+  const kljuc = d.kljuc || d.id, mesto = `${d.mesto}, ${d.grad}`, link = `${location.origin}/dogadjaj/${kljuc}`, opis = `${(d.opis || "").trim()}\n\n${link}`.trim();
   const google = "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: d.naziv, dates: `${gg(d.pocetak)}/${gg(d.kraj)}`, ctz: "Europe/Belgrade", location: mesto, details: opis });
   const outlook = "https://outlook.live.com/calendar/0/deeplink/compose?" + new URLSearchParams({ path: "/calendar/action/compose", rru: "addevent", subject: d.naziv, startdt: d.pocetak + ":00", enddt: d.kraj + ":00", location: mesto, body: opis });
-  const ics = `/kalendar.php?d=${encodeURIComponent(d.kljuc || d.id)}`;
-  const stavka = (href, ik, naslov, opisStavke, cilj = true) => `<a class="kal-izbor" href="${href}" ${cilj ? 'target="_blank" rel="noopener"' : ""}><span class="kal-ik">${ik}</span><span><b>${naslov}</b><span class="small muted">${opisStavke}</span></span>${ikona("arrow", "sm")}</a>`;
+  const ics = `/kalendar.php?d=${encodeURIComponent(kljuc)}`;
+  const e = encodeURIComponent;
+  const intent = (paket, rezerva) => `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/event;${paket ? `package=${paket};` : ""}`
+    + `S.title=${e(d.naziv)};l.beginTime=${new Date(d.pocetak).getTime()};l.endTime=${new Date(d.kraj).getTime()};S.eventLocation=${e(mesto)};S.description=${e(opis)};`
+    + `${rezerva ? `S.browser_fallback_url=${e(rezerva)};` : ""}end`;
+  const stavka = (href, ik, naslov, opisStavke, noviProzor) => `<a class="kal-izbor" href="${esc(href)}" ${noviProzor ? 'target="_blank" rel="noopener"' : ""}><span class="kal-ik">${ik}</span><span><b>${naslov}</b><span class="small muted">${opisStavke}</span></span>${ikona("arrow", "sm")}</a>`;
+  const icsDugme = (ik, naslov, opisStavke) => `<button type="button" class="kal-izbor" data-ics-fajl="${esc(kljuc)}"><span class="kal-ik">${ik}</span><span><b>${naslov}</b><span class="small muted">${opisStavke}</span></span></button>`;
+  const apple = SERVER ? stavka(ics, "A", "Apple kalendar", ios ? "Otvara aplikaciju Kalendar" : "iPhone, iPad i Mac") : icsDugme("A", "Apple kalendar", "iPhone, iPad i Mac");
+  const fajl = SERVER ? stavka(ics + "&preuzmi=1", "↓", "Preuzmi .ics fajl", "Za ostale kalendare (Thunderbird…)") : icsDugme("↓", "Preuzmi .ics fajl", "Za ostale kalendare");
+  let lista;
+  if (android) lista = [
+    stavka(intent("com.google.android.calendar", google), "G", "Google kalendar", "Otvara aplikaciju na telefonu"),
+    stavka(intent("", google), "📅", "Kalendar telefona", "Samsung, Xiaomi i drugi: biraš aplikaciju"),
+    stavka(intent("com.microsoft.office.outlook", outlook), "O", "Outlook", "Otvara aplikaciju Outlook"),
+    fajl];
+  else if (ios) lista = [apple, stavka(google, "G", "Google kalendar", "Otvara se u pregledaču", true), stavka(outlook, "O", "Outlook", "Otvara se u pregledaču", true), fajl];
+  else lista = [stavka(google, "G", "Google kalendar", "Gmail nalog", true), apple, stavka(outlook, "O", "Outlook", "Outlook.com, Hotmail, Microsoft nalog", true), fajl];
   prikaziModal(`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="kalNaslov">
     <h3 id="kalNaslov">Dodaj u kalendar</h3>
     <p class="muted small" style="margin:-4px 0 14px">${esc(d.naziv)} · ${esc(new Date(d.pocetak).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "long" }))} u ${esc(d.pocetak.slice(11, 16))}</p>
-    <div class="kal-lista">
-      ${stavka(google, "G", "Google kalendar", "Android telefoni i Gmail nalog")}
-      ${SERVER ? stavka(ics, "A", "Apple kalendar", "iPhone, iPad i Mac", false)
-        : `<button type="button" class="kal-izbor" data-ics-fajl="${esc(d.kljuc || d.id)}"><span class="kal-ik">A</span><span><b>Apple kalendar</b><span class="small muted">iPhone, iPad i Mac</span></span></button>`}
-      ${stavka(outlook, "O", "Outlook", "Outlook.com, Hotmail, Microsoft nalog")}
-      ${SERVER ? stavka(ics + "&preuzmi=1", "↓", "Preuzmi .ics fajl", "Za ostale kalendare (Samsung, Thunderbird…)", false) : `<button type="button" class="kal-izbor" data-ics-fajl="${esc(d.kljuc || d.id)}"><span class="kal-ik">↓</span><span><b>Preuzmi .ics fajl</b><span class="small muted">Za ostale kalendare</span></span></button>`}
-    </div>
-    <p class="small muted" style="margin-top:12px">${ikona("bell", "sm")} Kalendar te podseća 2 sata pre početka.</p>
+    <div class="kal-lista">${lista.join("")}</div>
+    <p class="small muted" style="margin-top:12px">${ikona("bell", "sm")} ${android ? "Podseti se u aplikaciji kalendara posle čuvanja." : "Kalendar te podseća 2 sata pre početka."}</p>
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-ghost" data-close>Zatvori</button></div></div>`);
 }
 

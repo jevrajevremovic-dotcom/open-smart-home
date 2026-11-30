@@ -556,3 +556,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .rv-slika img { width: 100%; height: 100%; object-fit: cover; }
 .rv-slika .ico { width: 50%; height: auto; }
 .trade-item { gap: 12px; }
+
+/* „Na listi želja“: napomena ispod dugmeta ne sme da se podvuče pod njega */
+.detail .title-row { margin-bottom: 14px; row-gap: 8px; }
+.detail .title-row + p.small { margin: 0 0 14px !important; display: flex; align-items: center; gap: 6px; }
+.btn[data-wish][aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }

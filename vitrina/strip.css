@@ -457,3 +457,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .nalepnica { font-size: 19px; padding: 6px 10px 6px 19px; right: -8px; bottom: 12px; }
   .nalepnica s { font-size: 12px; }
 }
+
+/* dugme „Instaliraj aplikaciju“ u podnožju se jasno vidi */
+.foot .foot-btn[data-instaliraj] { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #0F0F0F; color: #FFFFFF; text-decoration: none; }
+.foot .foot-btn[data-instaliraj]::before { content: "↓"; font-weight: 900; }
+.foot .foot-btn[data-instaliraj]:hover { color: #FFE14D; text-decoration: none; }
+.foot .foot-btn[data-instaliraj][hidden] { display: none; }

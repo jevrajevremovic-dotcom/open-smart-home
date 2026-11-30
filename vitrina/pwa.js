@@ -48,14 +48,51 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (!e.target.closest("[data-instaliraj]")) return;
-  if (!instalacija) return toast("U meniju pregledača izaberi „Instaliraj aplikaciju“ ili „Dodaj na početni ekran“", "upload");
+  if (!instalacija) return uputstvoInstalacije();
   instalacija.prompt();
   const { outcome } = await instalacija.userChoice;
   if (outcome !== "accepted") try { localStorage.setItem(PWA_ODBIJENO, Date.now()); } catch { /* */ }
   instalacija = null;
   document.getElementById("pwaPonuda")?.remove();
 });
-const dugmeInstaliraj = (klasa = "btn") => `<button type="button" class="${klasa}" data-instaliraj ${instalacija ? "" : "hidden"}>${ikona("upload")}Instaliraj aplikaciju</button>`;
+// Dugme se vidi svuda osim u već instaliranoj aplikaciji; bez sistemske ponude (Samsung, Safari, Firefox…) otvara uputstvo
+document.addEventListener("DOMContentLoaded", () => { if (!instaliranaAplikacija()) document.querySelectorAll("[data-instaliraj]").forEach((b) => (b.hidden = false)); });
+function uputstvoInstalacije() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const uAplikaciji = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/.test(ua);
+  let naslov = "Dodaj Geek Srbiju na telefon", koraci;
+  if (uAplikaciji) {
+    naslov = "Prvo otvori sajt u pregledaču";
+    koraci = ["Ovaj prozor je pregledač unutar Facebook-a, Instagrama ili Messenger-a i ne može da instalira aplikaciju.",
+      "Dodirni tri tačke (⋮ ili …) gore desno i izaberi <b>Otvori u pregledaču</b> (ili „Open in Chrome / Safari“).",
+      "U pregledaču ponovo dodirni <b>Instaliraj aplikaciju</b> u podnožju sajta."];
+  } else if (ios) {
+    koraci = ["Otvori sajt u <b>Safari</b>-ju (na novijim iPhone-ima radi i u Chrome-u).",
+      "Dodirni dugme <b>Podeli</b> (kvadrat sa strelicom nagore), dole na sredini ili gore desno.",
+      "Spusti se i izaberi <b>Dodaj na početni ekran</b> (Add to Home Screen), pa <b>Dodaj</b>."];
+  } else if (/SamsungBrowser/.test(ua)) {
+    koraci = ["Dodirni ikonicu za instalaciju u adresnoj traci (strelica nadole u kvadratu), ako je vidiš.",
+      "Ako je nema: dodirni meni <b>☰</b> dole desno, pa <b>Dodaj stranicu u</b> → <b>Početni ekran</b>.",
+      "Potvrdi sa <b>Dodaj</b>. Ikonica Geek Srbije se pojavljuje na početnom ekranu."];
+  } else if (/Firefox|FxiOS/.test(ua)) {
+    koraci = ["Dodirni meni <b>⋮</b> (tri tačke).", "Izaberi <b>Instaliraj</b> ili <b>Dodaj na početni ekran</b>.", "Potvrdi sa <b>Dodaj</b>."];
+  } else if (/Android/.test(ua)) {
+    koraci = ["Dodirni meni <b>⋮</b> (tri tačke) gore desno u pregledaču.", "Izaberi <b>Instaliraj aplikaciju</b> ili <b>Dodaj na početni ekran</b>.",
+      "Potvrdi. Ako opcije nema, otvori sajt u <b>Chrome</b>-u i probaj tamo."];
+  } else {
+    naslov = "Instaliraj Geek Srbiju na računar";
+    koraci = ["U Chrome-u ili Edge-u klikni ikonicu za instalaciju na desnom kraju adresne trake (monitor sa strelicom).",
+      "Ili otvori meni pregledača i izaberi <b>Instaliraj Geek Srbija</b> / <b>Aplikacije → Instaliraj ovaj sajt</b>.",
+      "Na telefonu: otvori sajt i dodirni <b>Instaliraj aplikaciju</b> u podnožju."];
+  }
+  prikaziModal(`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="instNaslov">
+    <h3 id="instNaslov">${naslov}</h3>
+    <ol class="pomoc-koraci">${koraci.map((k) => `<li>${k}</li>`).join("")}</ol>
+    <p class="small muted">Aplikacija se otvara brže, bez adresne trake, i može da šalje obaveštenja o porukama i licitacijama.</p>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-primary" data-close>U redu</button></div></div>`);
+}
+const dugmeInstaliraj = (klasa = "btn") => `<button type="button" class="${klasa}" data-instaliraj ${instaliranaAplikacija() ? "hidden" : ""}>${ikona("upload")}Instaliraj aplikaciju</button>`;
 
 /* ---------- push obaveštenja ---------- */
 const pushPodrzan = () => !!(window.VITRINA_SUPABASE?.vapidPublicKey && "PushManager" in window && "Notification" in window && "serviceWorker" in navigator);

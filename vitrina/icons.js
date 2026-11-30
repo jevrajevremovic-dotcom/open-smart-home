@@ -8,6 +8,8 @@ const IKONE = {
   gamepad: '<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
   cassette: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><circle cx="8" cy="11.5" r="2"/><circle cx="16" cy="11.5" r="2"/><path d="M10 11.5h4M6.5 18.5l1.5-3h8l1.5 3"/>',
   vinyl: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>',
+  shirt: '<path d="M8 3.5 3.5 5.8 2 10.5l3.2 1.3v8.7h13.6v-8.7l3.2-1.3-1.5-4.7L16 3.5c-.7 1.6-2.2 2.6-4 2.6s-3.3-1-4-2.6z"/>',
+  plate: '<rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M5.5 9.8v4.4M8.5 9.8h2.3v2.2H8.5v2.2h2.3M13.5 9.8l1.6 4.4 1.6-4.4M18.5 9.8v4.4"/>',
   coins: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   brick: '<rect x="2.5" y="9" width="19" height="11" rx="1.5"/><rect x="5" y="5.5" width="4" height="3.5" rx=".8"/><rect x="10" y="5.5" width="4" height="3.5" rx=".8"/><rect x="15" y="5.5" width="4" height="3.5" rx=".8"/>',
   screen: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M10 8.2l4.2 2.3-4.2 2.3z"/>',

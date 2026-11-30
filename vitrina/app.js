@@ -193,7 +193,7 @@ function početna() {
   <div class="gs-traka puna" aria-hidden="true"><div class="t2"><span>${nRadnje}${nRadnje}</span></div><div class="t1"><span>${nTraka}${nTraka}${nTraka}${nTraka}</span></div></div>
 
   <section class="gs-bela gs-sek puna"><div class="wrap">
-    <div class="gs-kat-head"><h2 class="gs-naslov">Šta sakupljaš?</h2><p>Trinaest kategorija, od stripova i kartica do ploča i minijatura. Prvi oglasi u kategoriji se najviše vide.</p></div>
+    <div class="gs-kat-head"><h2 class="gs-naslov">Šta sakupljaš?</h2><p>Od stripova i kartica do ploča, odeće i starih tablica. Prvi oglasi u kategoriji se najviše vide.</p></div>
     <div class="cats">${KATEGORIJE.map((k) => {
       const n = svi.filter((o) => o.kat === k.id).length;
       return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small class="${n ? "" : "prvi"}">${n ? oglasaTekst(n) : "Budi prvi"}</small></div></a>`;

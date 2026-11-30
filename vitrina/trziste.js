@@ -11,6 +11,18 @@ const KUTIJA = { naziv: "Kutija i kompletnost", lista: [
   ["NEK", "Nekompletno", "Fali deo, dodatak ili uputstvo (piše u opisu)."],
 ] };
 const OCENE_STANJA = {
+  odeca: { naziv: "Stanje odeće", lista: [
+    ["NWT", "Novo sa etiketom", "Nikad nošeno, originalna etiketa je na mestu."],
+    ["NWOT", "Novo bez etikete", "Nije nošeno, ali etiketa je skinuta."],
+    ["ONO", "Nošeno, odlično", "Nošeno par puta, bez fleka, rupa i izbledele štampe."],
+    ["NOŠ", "Nošeno, vidljivi tragovi", "Izbledela štampa, malo istegnuto ili sitne fleke (piše u opisu)."],
+  ] },
+  tablice: { naziv: "Stanje tablica", lista: [
+    ["ORG", "Originalna, očuvana", "Originalna boja i slova, bez rđe i savijanja."],
+    ["TRG", "Tragovi korišćenja", "Ogrebotine, malo izbledela boja ili sitna rđa oko rupa."],
+    ["OŠT", "Oštećena", "Savijena, jače zarđala ili fali deo boje."],
+    ["REST", "Restaurirana", "Ponovo farbana ili ispravljena (piše u opisu šta je rađeno)."],
+  ] },
   kartice: { naziv: "Ocena karte (skala kao na Cardmarket-u)", lista: [
     ["M", "Mint", "Savršena, kao iz zatvorenog paketa."],
     ["NM", "Near Mint", "Gotovo savršena, najviše sitan trag na ivici."],
@@ -91,7 +103,7 @@ RUTE["vodic-stanja"] = () => {
       <p class="muted" style="max-width:640px">Svaki oglas ima osnovno stanje. Za kartice, stripove, ploče, novac i predmete u kutiji prodavac može da doda i precizniju ocenu po skalama koje kolekcionari već koriste.</p></div></div>
       <dl class="grade-list">${STANJA.map((s) => `<div><dt><span class="badge">${esc(s)}</span></dt><dd>${esc(OPIS_STANJA[s])}</dd></div>`).join("")}</dl></section>
     ${skala("kartice", OCENE_STANJA.kartice, "Kartice")}${skala("stripovi", OCENE_STANJA.stripovi, "Stripovi i manga")}${skala("muzika", OCENE_STANJA.muzika, "Muzika: ploče, CD, kasete")}
-    ${skala("numizmatika", OCENE_STANJA.numizmatika, "Novac, marke i razglednice")}${skala("slicice", OCENE_STANJA.slicice, "Sličice i albumi")}${skala("figure", KUTIJA, "Figure, LEGO, igre i konzole, modeli, igračke, minijature i filmovi")}`,
+    ${skala("numizmatika", OCENE_STANJA.numizmatika, "Novac, marke i razglednice")}${skala("slicice", OCENE_STANJA.slicice, "Sličice i albumi")}${skala("odeca", OCENE_STANJA.odeca, "Odeća")}${skala("tablice", OCENE_STANJA.tablice, "Stare tablice")}${skala("figure", KUTIJA, "Figure, LEGO, igre i konzole, modeli, igračke, minijature i filmovi")}`,
     posle: () => { const h = location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView(); } };
 };
 

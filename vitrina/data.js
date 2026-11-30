@@ -13,6 +13,8 @@ const KATEGORIJE = [
   { id: "minijature", naziv: "Minijature i wargaming", ikona: "sword", boja: "#374151" },
   { id: "igracke", naziv: "Igračke", ikona: "robot", boja: "#0369A1" },
   { id: "film", naziv: "Filmovi i serije", ikona: "film", boja: "#7F1D1D" },
+  { id: "odeca", naziv: "Odeća", ikona: "shirt", boja: "#86198F" },
+  { id: "tablice", naziv: "Stare tablice", ikona: "plate", boja: "#1E3A8A" },
 ];
 // Spojene kategorije (stari linkovi, keš u pregledaču, stari oglasi): stari id → novi
 const STARE_KATEGORIJE = { retro: "videoigre", vinil: "muzika", cd: "muzika", manga: "stripovi", marke: "numizmatika" };

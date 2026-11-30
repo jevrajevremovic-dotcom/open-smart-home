@@ -4,7 +4,7 @@
 
 /* ---------- 1. uvoz oglasa iz nalepljenog teksta (npr. sa Facebooka) ---------- */
 const KAT_RECI = [
-  ["lego", /\blego\b/], ["stripovi", /manga|anime|one piece|naruto|dragon ball|berserk/],
+  ["lego", /\blego\b/], ["tablice", /tablic|registarsk/], ["odeca", /majic|duks|hoodie|jakn|kacket|odec|t-?shirt|dres\b/], ["stripovi", /manga|anime|one piece|naruto|dragon ball|berserk/],
   ["stripovi", /strip|zagor|dylan|alan ford|tex\b|mister no|marti/],
   ["slicice", /slicic|panini|\balbum/], ["kartice", /kart|tcg|pokemon|magic|mtg|booster|yu-?gi/],
   ["minijature", /warhammer|minijatur|wargam|age of sigmar|kill team|\bd&d\b/],

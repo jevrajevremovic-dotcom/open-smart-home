@@ -145,7 +145,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .gs-ivica { display: block; width: 100vw; max-width: none; height: 40px; }
 .gs-ivica + .gs-sek { padding-top: 40px; }
 
-.gs-hero { background: #0F0F0F radial-gradient(ellipse at 20% 30%, rgba(255,255,255,.05), transparent 55%), radial-gradient(ellipse at 80% 70%, rgba(255,255,255,.04), transparent 50%); color: #FFFFFF; }
+.gs-hero { background: radial-gradient(ellipse at 20% 30%, rgba(255,255,255,.05), transparent 55%), radial-gradient(ellipse at 80% 70%, rgba(255,255,255,.04), transparent 50%), #0F0F0F; color: #FFFFFF; }
 .gs-hero-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: center; padding-top: 64px; padding-bottom: 72px; }
 .gs-hero h1 { font-size: clamp(60px, 8.2vw, 118px); line-height: .84; position: relative; z-index: 2; }
 .gs-hero h1 span { display: block; }

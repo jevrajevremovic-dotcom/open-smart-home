@@ -12,7 +12,7 @@ const PREVARA_RE = [
   [/(uplat\w*|plac\w*|plat\w*)\s+(\w+\s+)?unapred|avans/, "Traži plaćanje unapred. Plaćaj tek kada vidiš predmet ili pouzećem."],
   [/western\s*union|moneygram|paysafe|ria\s+money/, "Traži slanje novca preko doznaka ili vaučera. Taj novac se ne može vratiti."],
   [/kripto|crypto|bitcoin|\busdt\b|binance/, "Traži plaćanje kriptovalutom. Takva uplata se ne može vratiti."],
-  [/whats\s*app|wa\.me|telegram|t\.me\//, "Želi da pređete na drugu aplikaciju. Ostani u porukama na sajtu, tu moderator može da pomogne."],
+  [/whats\s*app|wa\.me|telegram|t\.me\//, "Želi da pređete na drugu aplikaciju. Koristi samo broj koji stoji na profilu prodavca; ako ga tamo nema, ostani u porukama na sajtu, gde moderator može da pomogne."],
   [/(posalji|daj|prosledi)\s+(mi\s+)?(taj\s+)?kod|kod\s+(iz|sa|koji)\s+(poruke|sms)|verifikacion\w*\s+kod/, "Traži kod iz poruke. Nikome ne šalji kodove, tako se kradu nalozi."],
   [/broj\w*\s+kartic|podat\w*\s+(sa\s+)?kartic|\bcvv\b|\bcvc\b/, "Traži podatke kartice. Za primanje novca nisu potrebni podaci kartice."],
   [/link\s+za\s+(placanje|uplatu|preuzimanje|potvrdu)|kurirsk\w*\s+sluzb\w*\s+(je\s+)?(uplatil|platil)/, "Šalje link za plaćanje ili „preuzimanje novca“. To su lažne stranice."],
@@ -25,7 +25,7 @@ function upozorenjePrevare(tekst) {
 }
 
 // Kratki saveti kod dugmeta za poruku
-const SAVETI_KRATKO = `<p class="safe-tips small muted">${ikona("shield", "sm")}<span>Ne plaćaj unapred nepoznatima, ne šalji kodove iz SMS poruka i ostani u porukama na sajtu. <a class="link" href="/bezbedna-kupovina">Saveti za bezbednu kupovinu</a></span></p>`;
+const SAVETI_KRATKO = `<p class="safe-tips small muted">${ikona("shield", "sm")}<span>Ne plaćaj unapred nepoznatima i ne šalji kodove iz SMS poruka. Viber i WhatsApp koristi samo na broju sa profila prodavca. <a class="link" href="/bezbedna-kupovina">Saveti za bezbednu kupovinu</a></span></p>`;
 
 // Sumnjivo niska cena: poređenje sa sličnim oglasima (na serveru medijana iz baze)
 const CENA_POREDJENJE = {};
@@ -90,7 +90,7 @@ RUTE["bezbedna-kupovina"] = () => ({ naslov: "Kako da kupuješ bezbedno", html: 
     <li><b>Plaćanje unapred za predmet koji ne postoji.</b> Prodavac traži uplatu na račun ili doznaku, a predmet nikad ne stigne. Kod nepoznatih prodavaca biraj lično preuzimanje ili slanje pouzećem (plaćaš kad paket stigne).</li>
     <li><b>„Kurirska služba je već uplatila, samo potvrdi“.</b> Lažni kupac šalje link ka stranici koja liči na poštu ili banku i traži podatke kartice. Za primanje novca nikad ne treba broj kartice, CVV ni PIN.</li>
     <li><b>„Pošalji mi kod koji ti je stigao“.</b> Kod iz SMS poruke ili mejla služi za prijavu na tvoj nalog (Viber, WhatsApp, mejl, banka). Ko ga traži, želi da ti ukrade nalog.</li>
-    <li><b>Prelazak na WhatsApp ili Telegram.</b> Prevaranti žele da razgovor bude van sajta, gde ga moderatori ne vide. Ostani u porukama na sajtu.</li>
+    <li><b>Nepoznat broj ili Telegram iz poruke.</b> Prevarant u poruci pošalje neki broj ili link ka Telegramu i traži da tamo nastavite, gde ga moderatori ne vide. Ako prodavac želi da ga zoveš ili mu pišeš na Viber ili WhatsApp, njegov broj stoji na oglasu i profilu, ispod imena: koristi samo taj broj. Broj koji ti neko pošalje u poruci, a ne poklapa se sa onim na profilu, je znak upozorenja. Dogovor i dalje možeš voditi u porukama na sajtu: tu moderator može da pomogne ako nešto krene po zlu.</li>
     <li><b>Kriptovalute, Western Union, vaučeri.</b> Taj novac se ne može vratiti ni pratiti.</li>
     <li><b>Ukradene slike i preniska cena.</b> Retki predmet mnogo jeftiniji od uobičajenog, sa slikama sa interneta. Traži da prodavac slika predmet sa papirom na kom je njegovo korisničko ime i današnji datum.</li>
   </ul></section>

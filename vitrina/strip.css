@@ -647,3 +647,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 @media (max-width: 560px) { .moji-oglasi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } .mo-dugmad { flex-wrap: wrap; } .mo-dugmad .btn-sm-o { flex: 1; } .mo-dugmad .btn-sm-o:last-child { margin-left: 0; flex: none; } }
 .nalog-oglasi { margin-top: 26px; } .nalog-oglasi .section-head h2 { font-size: 34px; } .nalog-oglasi .skelet-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .form.nalog-strana { max-width: 1000px; } .form.nalog-strana > .form-card, .form.nalog-strana > .panel, .form.nalog-strana > details { max-width: 680px; }
+
+/* svetla tema: brojke ispod vrha naslovne (vrh je uvek crn) i dugme za razgovor u prijavama */
+.gs-hero .trust span { color: #BDBDBD; }
+.gs-hero .trust b { color: #FFFFFF; }
+[data-razgovor-prijave] { align-self: flex-start; width: auto; }

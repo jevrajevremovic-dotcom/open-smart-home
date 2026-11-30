@@ -16,6 +16,16 @@ const KATEGORIJE = [
   { id: "odeca", naziv: "Odeća", ikona: "shirt", boja: "#86198F" },
   { id: "tablice", naziv: "Stare tablice", ikona: "plate", boja: "#1E3A8A" },
 ];
+// Vrste stripova (podkategorije kategorije „stripovi“) i prepoznavanje iz naslova
+const PODKATEGORIJE = { stripovi: [
+  { id: "manga", naziv: "Manga", opis: "One Piece, Naruto, Berserk…", re: /manga|one piece|naruto|dragon ball|berserk|attack on titan|death note|bleach|jojo|chainsaw|demon slayer|my hero|tokyo ghoul|vagabond/ },
+  { id: "bonelli", naziv: "Bonelli", opis: "Zagor, Tex, Dylan Dog, Mister No…", re: /zagor|\btex\b|dylan dog|dilan dog|mister no|martin myst|nathan never|julia|dampyr|ken parker|komandant mark|kapetan mark|bonelli|magi[cč]ni vetar/ },
+  { id: "americki", naziv: "Američki", opis: "Marvel, DC, Image…", re: /batman|superman|spider|spajder|x-men|marvel|avengers|osvetnici|flash|hulk|wolverine|daredevil|wonder woman|watchmen|walking dead|sandman|\bsaga\b|hellboy|deadpool|justice league|dc comics|image comics/ },
+  { id: "evropski", naziv: "Evropski", opis: "Asterix, Alan Ford, Thorgal…", re: /asterix|asteriks|tintin|lucky luke|tali[cč]ni tom|blueberry|thorgal|alan ford|corto maltese|spirou|largo winch|[sš]trumpf|smurf|valerian|\bblek\b|mirko i slavko|diabolik/ },
+  { id: "ostalo", naziv: "Ostalo", opis: "Domaći, albumi, fanzini…" },
+] };
+const podkategorija = (k, id) => (PODKATEGORIJE[k] || []).find((p) => p.id === id);
+const prepoznajPodkategoriju = (k, tekst) => (PODKATEGORIJE[k] || []).find((p) => p.re && p.re.test(String(tekst).toLowerCase()))?.id || "";
 // Spojene kategorije (stari linkovi, keš u pregledaču, stari oglasi): stari id → novi
 const STARE_KATEGORIJE = { retro: "videoigre", vinil: "muzika", cd: "muzika", manga: "stripovi", marke: "numizmatika" };
 const novaKategorija = (id) => STARE_KATEGORIJE[id] || id;

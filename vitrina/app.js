@@ -270,6 +270,7 @@ function oglasi(params) {
   const f = {
     q: (params.get("q") || "").trim(),
     kat: novaKategorija(params.get("kat") || ""),
+    pod: PODKATEGORIJE[novaKategorija(params.get("kat") || "")] ? params.get("pod") || "" : "",
     stanje: params.getAll("stanje"),
     grad: params.get("grad") || "",
     od: params.get("od") || "",
@@ -282,6 +283,7 @@ function oglasi(params) {
     const c = trenutnaCena(o);
     if (f.q && !(o.naslov + " " + (o.opis || "")).toLowerCase().includes(f.q.toLowerCase())) return false;
     if (f.kat && o.kat !== f.kat) return false;
+    if (f.pod && (f.pod === "ostalo" ? o.pod && o.pod !== "ostalo" : o.pod !== f.pod)) return false;
     if (f.stanje.length && !f.stanje.includes(o.stanje)) return false;
     if (f.grad && grad(o) !== f.grad) return false;
     if (f.od && c < +f.od) return false;
@@ -302,7 +304,7 @@ function oglasi(params) {
   };
   lista.sort(sorteri[f.sort] || sorteri.novo);
 
-  const naslov = f.q ? `„${esc(f.q)}”` : f.kat ? kat(f.kat).naziv : NASLOVI_TIPA[f.tip] || "Svi oglasi";
+  const naslov = f.q ? `„${esc(f.q)}”` : f.kat ? (podkategorija(f.kat, f.pod) ? `${kat(f.kat).naziv}: ${podkategorija(f.kat, f.pod).naziv}` : kat(f.kat).naziv) : NASLOVI_TIPA[f.tip] || "Svi oglasi";
   const radio = (value, label) => `<label><input type="radio" name="tip" value="${value}" ${f.tip === value ? "checked" : ""}> ${label}</label>`;
 
   // Aktivni filteri kao čipovi koji se uklanjaju klikom
@@ -315,6 +317,7 @@ function oglasi(params) {
   const aktivni = [];
   if (f.q) aktivni.push([`„${esc(f.q)}”`, bez("q")]);
   if (f.kat) aktivni.push([kat(f.kat).naziv, bez("kat")]);
+  if (podkategorija(f.kat, f.pod)) aktivni.push([podkategorija(f.kat, f.pod).naziv, bez("pod")]);
   if (f.tip) aktivni.push([NASLOVI_TIPA[f.tip], bez("tip")]);
   f.stanje.forEach((s) => aktivni.push([esc(s), bez("stanje", s)]));
   if (f.grad) aktivni.push([esc(f.grad), bez("grad")]);
@@ -327,6 +330,8 @@ function oglasi(params) {
       <input type="hidden" name="q" value="${esc(f.q)}">
       <label class="f-row"><span class="lg">Kategorija</span>
         <select name="kat"><option value="">Sve kategorije</option>${KATEGORIJE.map((k) => `<option value="${k.id}" ${f.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
+      ${PODKATEGORIJE[f.kat] ? `<label class="f-row"><span class="lg">Vrsta</span>
+        <select name="pod"><option value="">Sve vrste</option>${PODKATEGORIJE[f.kat].map((p) => `<option value="${p.id}" ${f.pod === p.id ? "selected" : ""}>${p.naziv}</option>`).join("")}</select></label>` : ""}
       <label class="f-row"><span class="lg">Tip oglasa</span>
         <select name="tip">${[["", "Svi tipovi"], ["fiksna", "Fiksna cena"], ["licitacija", "Licitacija"], ["razmena", "Moguća razmena"], ["paket", "Paket"], ["snizeno", "Sniženo"]]
           .map(([v, t]) => `<option value="${v}" ${f.tip === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -434,10 +439,10 @@ function oglas(id) {
     <div class="gallery izlog ${o.slike?.length > 1 ? "vise" : ""}">${bedževi(o)}${galerijaHtml(o)}
       <span class="nalepnica velika" aria-hidden="true">${o.licitacija ? rsd(trenutnaCena(o)) : `${o.staraCena ? `<s>${rsd(o.staraCena)}</s>` : ""}${rsd(o.cena)}`}</span></div>
     <div>
-      <span class="eyebrow">${ikona(k.ikona, "sm")}${k.naziv}</span>
+      <span class="eyebrow">${ikona(k.ikona, "sm")}${k.naziv}${podkategorija(o.kat, o.pod) ? ` · <a href="/oglasi?kat=${k.id}&pod=${o.pod}">${podkategorija(o.kat, o.pod).naziv}</a>` : ""}</span>
       <h1>${esc(o.naslov)}</h1>
       <div class="title-row"><button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Na listi želja" : "Sačuvaj"}</button>
-        <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}</span></div>
+        <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${o.izmenjeno ? ` · <span class="izmenjeno" title="${esc(new Date(o.izmenjeno).toLocaleString("sr-Latn-RS"))}">${ikona("clock", "sm")}izmenjeno ${esc(kadIzmenjeno(o.izmenjeno))}</span>` : ""}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}</span></div>
       ${on && !o.licitacija ? `<p class="small muted" style="margin:-6px 0 12px">${ikona("bell", "sm")} Pratiš oglas: javićemo ti ako pojeftini.</p>` : ""}
       ${cenaBlok}
       ${o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : ""}
@@ -495,6 +500,7 @@ function dodaj(params = new URLSearchParams()) {
         <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
         <label class="field"><span>Stanje</span><select name="stanje">${STANJA.map((s) => `<option ${v.stanje === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
       </div>
+      ${poljePodkategorije(v.kat || KATEGORIJE[0].id, prepoznajPodkategoriju(v.kat || KATEGORIJE[0].id, v.naslov))}
       ${poljeOceneStanja(v.kat || KATEGORIJE[0].id)}
       <div class="field"><span id="nacinLbl">Način prodaje</span>
         <div class="seg" role="radiogroup" aria-labelledby="nacinLbl">
@@ -538,7 +544,8 @@ function ishodLicitacije(o) {
 function vlasnikDugmad(o) {
   const cena = o.licitacija ? "" : `<button class="btn" data-nova-cena="${o.id}">${ikona("tag")}Promeni cenu</button>`;
   if (!SERVER) return `<span class="muted small">Ovo je tvoj oglas.</span>${cena}`;
-  return `<button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>${cena}
+  return `<button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
+    ${o.status === "active" || !o.status ? `<button class="btn" data-izmeni-oglas="${o.id}">${ikona("tag")}Izmeni oglas</button>` : ""}${cena}
     <button class="btn btn-ghost" data-status="${o.id}:removed">${ikona("trash")}Ukloni oglas</button>`;
 }
 
@@ -877,7 +884,7 @@ document.addEventListener("submit", (e) => {
     if (+d.cena > CENA_ZA_SLIKU && !SLIKE_FORMA.length) { toast(`Za oglase preko ${rsd(CENA_ZA_SLIKU)} dodaj bar jednu svoju fotografiju predmeta`, "camera"); f.querySelector("[type=file]")?.closest("label,div")?.scrollIntoView({ block: "center" }); return; }
     const novi = {
       id: "m" + Date.now(), naslov: d.naslov.trim(), kat: d.kat, stanje: d.stanje, cena: +d.cena,
-      prodavac: ja(), grad: d.grad, razmena: !!d.razmena, paket: !!d.paket, dana: 0, opis: d.opis.trim(),
+      prodavac: ja(), grad: d.grad, razmena: !!d.razmena, paket: !!d.paket, dana: 0, opis: d.opis.trim(), pod: d.kat === "stripovi" ? d.pod || undefined : undefined,
       slike: [...SLIKE_FORMA],
       ...dodaciIzForme(f),
       ...trzisteIzForme(f),
@@ -1017,3 +1024,72 @@ serverInit()
   postavi();
   if ("ResizeObserver" in window) new ResizeObserver(postavi).observe(top); else addEventListener("resize", postavi);
 })();
+
+// Polje „Vrsta stripa“ u formi za oglas (samo za stripove)
+function poljePodkategorije(k, izabrano = "") {
+  const lista = PODKATEGORIJE[k];
+  if (!lista) return `<div id="podField" hidden></div>`;
+  return `<label class="field" id="podField"><span>Vrsta stripa</span><select name="pod"><option value="">Izaberi…</option>${lista.map((p) => `<option value="${p.id}" ${izabrano === p.id ? "selected" : ""}>${p.naziv} (${p.opis})</option>`).join("")}</select>
+    <span class="help">Kupci filtriraju stripove po vrsti.</span></label>`;
+}
+document.addEventListener("change", (e) => {
+  if (e.target.name !== "kat" || !e.target.closest("#addForm, #izmenaForm")) return;
+  const f = e.target.form, polje = f.querySelector("#podField");
+  if (polje) polje.outerHTML = poljePodkategorije(e.target.value, prepoznajPodkategoriju(e.target.value, f.naslov?.value || ""));
+});
+// Dok se kuca naslov stripa, vrsta se bira sama (dok je korisnik nije izabrao ručno)
+document.addEventListener("input", (e) => {
+  if (e.target.name !== "naslov" || !e.target.closest("#addForm")) return;
+  const f = e.target.form, s = f.pod;
+  if (!s || s.dataset.rucno) return;
+  const p = prepoznajPodkategoriju(f.kat.value, e.target.value);
+  if (p) s.value = p;
+});
+document.addEventListener("change", (e) => { if (e.target.name === "pod" && e.target.closest("#addForm")) e.target.dataset.rucno = "1"; });
+
+// „izmenjeno danas u 14:20“, „izmenjeno juče u 9:05“, „izmenjeno 28. nov“
+function kadIzmenjeno(t) {
+  const d = new Date(t), danas = new Date(); danas.setHours(0, 0, 0, 0);
+  const sat = d.toLocaleTimeString("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
+  if (d >= danas) return `danas u ${sat}`;
+  if (d >= danas - 864e5) return `juče u ${sat}`;
+  return d.toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "short", year: d.getFullYear() === danas.getFullYear() ? undefined : "numeric" });
+}
+
+// Izmena sopstvenog oglasa: naslov, opis, stanje, grad, razmena, vrsta stripa i cena (cena ne kod licitacije)
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-izmeni-oglas]");
+  if (!b || !SERVER) return;
+  const o = nadjiOglas(b.dataset.izmeniOglas);
+  if (!o) return;
+  prikaziModal(`<form class="modal-box wide" id="izmenaForm" data-id="${o.id}" role="dialog" aria-modal="true" aria-labelledby="izmenaNaslov">
+    <h3 id="izmenaNaslov">Izmeni oglas</h3>
+    <p class="muted small" style="margin-top:-4px">Ispod naslova oglasa piše kada je poslednji put izmenjen.</p>
+    <input type="hidden" name="kat" value="${esc(o.kat)}">
+    <label class="field"><span>Naslov</span><input name="naslov" required minlength="3" maxlength="120" value="${esc(o.naslov)}"></label>
+    ${PODKATEGORIJE[o.kat] ? poljePodkategorije(o.kat, o.pod || "") : ""}
+    <div class="two">
+      <label class="field"><span>Stanje</span><select name="stanje">${STANJA.map((s) => `<option ${o.stanje === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label class="field"><span>Grad</span><select name="grad">${[...new Set([grad(o), ...GRADOVI].filter(Boolean))].map((g) => `<option ${grad(o) === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+    </div>
+    ${o.licitacija ? "" : `<label class="field"><span>Cena (RSD)</span><input name="cena" type="number" min="100" step="1" required inputmode="numeric" value="${o.cena}">
+      <span class="help">Ako spustiš cenu, stara ostaje precrtana, a ko prati oglas dobija obaveštenje.</span></label>`}
+    <label class="field"><span>Opis</span><textarea name="opis" rows="5" maxlength="2000">${esc(o.opis || "")}</textarea></label>
+    <label class="field check-inline"><input type="checkbox" name="razmena" ${o.razmena ? "checked" : ""}> Prihvatam i razmenu</label>
+    <p class="form-msg" id="izmenaMsg" role="alert"></p>
+    <div class="row" style="margin-top:14px"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("check")}Sačuvaj izmene</button></div></form>`, "modal-wide");
+});
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "izmenaForm") return;
+  e.preventDefault();
+  const o = nadjiOglas(f.dataset.id), d = Object.fromEntries(new FormData(f)), dugme = f.querySelector("[type=submit]");
+  const polja = { title: d.naslov.trim(), condition: d.stanje, city: d.grad, description: (d.opis || "").trim(), trade: !!d.razmena };
+  if (PODKATEGORIJE[o.kat]) polja.subcategory = d.pod || null;
+  if (!o.licitacija && +d.cena && +d.cena !== o.cena) polja.price = +d.cena;
+  dugme.disabled = true;
+  try {
+    await SERVER.izmeniOglas(o.id, polja);
+    zatvoriModal(); toast("Oglas je izmenjen", "check"); prerender();
+  } catch (err) { document.getElementById("izmenaMsg").textContent = porukaGreske(err); dugme.disabled = false; }
+});

@@ -596,3 +596,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .nalog-polica { margin-top: 22px; }
 .nalog-polica .section-head h2 { font-size: 34px; }
 @media (max-width: 560px) { .nalog-precice { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .nalog-precice a { padding: 12px 10px; column-gap: 8px; } .nalog-precice b { font-size: 16px; } }
+
+/* datum izmene oglasa i vrsta stripa */
+.izmenjeno { display: inline-flex; align-items: center; gap: 4px; color: var(--cijan, var(--primary)); font-weight: 600; }
+:root[data-theme="light"] .izmenjeno { color: #0E7C86; }
+.eyebrow a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

@@ -154,6 +154,7 @@ class Server {
       pobednik: l.winner?.username, konacnaCena: l.final_price ?? undefined,
       stavke: l.items || [], dostava: l.shipping || [],
       katalog: l.catalog_id ?? undefined, ocenaStanja: l.grade ?? undefined, ponude: l.accepts_offers !== false,
+      pod: l.subcategory ?? undefined, izmenjeno: l.edited_at ? Date.parse(l.edited_at) : undefined,
     };
     if (l.is_auction) {
       o.licitacija = {
@@ -163,7 +164,7 @@ class Server {
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,edited_at,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
     const [{ data, error }, { data: cuv }, { data: kb }, { data: prodato }] = await Promise.all([
@@ -372,6 +373,7 @@ class Server {
       city: o.grad, description: o.opis, trade: o.razmena, bundle: o.paket, is_auction: !!o.licitacija,
       items: o.stavke || [], shipping: o.dostava || [],
       catalog_id: o.katalog || null, grade: o.ocenaStanja || null, accepts_offers: o.ponude !== false,
+      subcategory: o.kat === "stripovi" ? o.pod || null : null,
       ends_at: o.licitacija ? new Date(o.licitacija.kraj).toISOString() : null,
     };
     const { data, error } = await this.sb.from("listings").insert(red).select("id").single();
@@ -513,6 +515,13 @@ class Server {
     if (error) throw error;
     delete this.profili[prodavacIme];
     await this.ucitajProdavce();
+  }
+
+  // Izmena sopstvenog oglasa (baza beleži datum izmene)
+  async izmeniOglas(id, polja) {
+    const { error } = await this.sb.from("listings").update(polja).eq("id", id);
+    if (error) throw error;
+    await this.osveziOglas(id);
   }
 
   async sacuvajProfil(polja, nedeljni) {

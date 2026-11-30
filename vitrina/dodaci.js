@@ -47,6 +47,7 @@ document.addEventListener("click", (e) => {
   const postavi = (ime, v, opis) => { if (v === undefined || v === "" || !f[ime]) return; f[ime].value = v; popunjeno.push(opis); };
   postavi("naslov", r.naslov, "naslov"); postavi("cena", r.cena, "cena"); postavi("grad", r.grad, "grad");
   postavi("stanje", r.stanje, "stanje"); postavi("kat", r.kat, "kategorija"); postavi("opis", r.opis, "opis");
+  if (r.kat) f.kat.dispatchEvent(new Event("change", { bubbles: true }));
   if (r.razmena) { f.razmena.checked = true; popunjeno.push("razmena"); }
   if (r.paket) { f.paket.checked = true; f.paket.dispatchEvent(new Event("change", { bubbles: true })); popunjeno.push("paket"); }
   f.querySelectorAll("[name=dostava]").forEach((c) => { if (r.dostava.includes(c.value)) c.checked = true; });

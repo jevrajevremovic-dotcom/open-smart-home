@@ -441,3 +441,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .gs-hero-in > div:first-child::before { content: none; }
 }
 @media (max-width: 360px) { .top .logo { font-size: 21px; } .top .logo-img { width: 28px; height: 28px; } }
+@media (max-width: 560px) {
+  .top-row > .logo { flex: 0 1 auto; min-width: 0; }
+  .top .nav { gap: 0; }
+  .top .nav > a:not(.btn) { padding: 8px 6px; }
+  .top .icon-link { min-width: 38px; }
+}

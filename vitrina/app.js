@@ -966,3 +966,12 @@ serverInit()
     ruta();
     if (window.VITRINA_SERVER_GRESKA) toast("Server nije dostupan. Prikazujem demo podatke.", "close");
   });
+
+// Visina zaglavlja za lepljive delove (filteri, galerija), da ne odu ispod zaglavlja
+(() => {
+  const top = document.querySelector(".top");
+  if (!top) return;
+  const postavi = () => document.documentElement.style.setProperty("--vrh", top.offsetHeight + "px");
+  postavi();
+  if ("ResizeObserver" in window) new ResizeObserver(postavi).observe(top); else addEventListener("resize", postavi);
+})();

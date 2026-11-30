@@ -48,7 +48,7 @@ window.VITRINA_SUPABASE = { url: "${VITRINA_SUPABASE_URL}", anonKey: "${VITRINA_
 EOF
 
 # Verzija u ?v= se menja pri svakoj objavi, da pregledači ne drže stare fajlove
-VERZIJA="$(date +%Y%m%d%H%M)"
+VERZIJA="$(date +%Y%m%d%H%M%S)"
 sed -i -E "s/\?v=[0-9]+/?v=${VERZIJA}/g" "$IZLAZ/index.html"
 # Pregledač se odmah povezuje sa bazom, dok još učitava skripte (štedi jedan krug na mobilnoj mreži)
 sed -i "0,/  <link rel=\"preload\" href=\"\/fonts\//s##  <link rel=\"preconnect\" href=\"${VITRINA_SUPABASE_URL}\" crossorigin>\n&#" "$IZLAZ/index.html"

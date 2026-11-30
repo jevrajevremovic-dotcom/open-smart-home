@@ -264,6 +264,32 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 }
 .gs-crna .banner:not(.series-banner) { background: #6FE0E9; color: #0F0F0F; --ink: #0F0F0F; --muted: #0F0F0F; border-color: #6FE0E9; }
 /* filteri i galerija se lepe tačno ispod zaglavlja (visinu zaglavlja meri app.js u --vrh) */
-.filters { top: calc(var(--vrh, 124px) + 14px); max-height: calc(100vh - var(--vrh, 124px) - 28px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.gallery { top: calc(var(--vrh, 124px) + 14px); }
+@media (min-width: 901px) {
+  .filters { top: calc(var(--vrh, 124px) + 14px); max-height: calc(100vh - var(--vrh, 124px) - 28px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .gallery { top: calc(var(--vrh, 124px) + 14px); }
+}
 .gs-crna .banner .btn { background: #0F0F0F; color: #FFFFFF; border-color: #0F0F0F; }
+
+/* razgovor: zaglavlje se lomi u dva reda umesto da iseče dugme „Blokiraj“ */
+.thread-head { flex-wrap: wrap; row-gap: 8px; }
+.thread-head > div { min-width: 0; align-items: flex-start; }
+.thread-head > div b { overflow-wrap: anywhere; }
+.thread-head .back-btn { width: 44px; min-width: 44px; padding: 0; }
+
+/* telefon: manji razmaci između sekcija, vidljiva plava traka, naslovi u dva reda */
+@media (max-width: 560px) {
+  .gs-sek { padding: 22px 0 30px; }
+  .gs-ivica + .gs-sek { padding-top: 22px; }
+  .gs-sek .section { padding: 14px 0; }
+  .gs-hero-in { padding-bottom: 24px; }
+  .gs-izjava { padding: 0 0 28px; }
+  .gs-izjava p { font-size: 25px; }
+  .gs-traka { height: 112px; }
+  .gs-traka .t1 { top: 26px; }
+  .gs-traka .t2 { top: 66px; transform: rotate(3deg); }
+  .gs-kat-head { margin-bottom: 22px; gap: 12px; }
+  .gs-sek .section-head h2, .gs-naslov { font-size: clamp(34px, 11.5vw, 56px); }
+  .section-head .eyebrow { margin-bottom: 8px; }
+  .cats-vise { margin-top: 18px; }
+  .gs-bela .cond-row { margin-top: 20px; }
+}

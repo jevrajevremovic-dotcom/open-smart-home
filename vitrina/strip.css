@@ -584,3 +584,15 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 #galMain.menja { opacity: .35; }
 @media (max-width: 900px) { .gallery { --gal-gore: 12px; } .gallery .gal-strelica { width: 42px; height: 42px; top: calc(var(--gal-gore) + var(--gal-v) / 2 - 21px); } .gallery .gal-strelica.levo { left: -2px; } .gallery .gal-strelica.desno { right: 0; } }
 @media (max-width: 560px) { .gallery { --gal-v: 75cqw; } }
+
+/* Moj nalog: prečice do mojih strana i polica */
+.nalog-precice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 8px; }
+.nalog-precice a { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 14px; border: 2px solid var(--line); border-radius: 10px;
+  background: var(--surface); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.nalog-precice a:hover { border-color: var(--primary); transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--primary); }
+.nalog-precice .ico { grid-row: span 2; width: 26px; height: 26px; color: var(--primary); }
+.nalog-precice b { font: 900 19px/1 var(--font-d); text-transform: uppercase; }
+.nalog-precice span { font-size: 13px; color: var(--muted); }
+.nalog-polica { margin-top: 22px; }
+.nalog-polica .section-head h2 { font-size: 34px; }
+@media (max-width: 560px) { .nalog-precice { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .nalog-precice a { padding: 12px 10px; column-gap: 8px; } .nalog-precice b { font-size: 16px; } }

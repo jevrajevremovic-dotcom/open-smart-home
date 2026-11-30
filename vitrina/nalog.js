@@ -11,6 +11,19 @@ RUTE.prijava = (_, params) => {
       <span class="eyebrow">${ikona("user", "sm")} Moj nalog</span>
       <h1>@${esc(k.ime)}</h1>
       <p class="muted">${esc(k.email)}${k.proveren ? ` · <span class="verified">${ikona("verified", "sm")} Proveren prodavac</span>` : ""}</p>
+      <nav class="nalog-precice" aria-label="Moje strane">
+        <a href="/kolekcija">${ikona("shelf")}<b>Moja polica</b><span>${kolekcija().length ? `${kolekcija().length} na polici` : "kolekcija"}</span></a>
+        <a href="/prodavac/${encodeURIComponent(k.ime)}">${ikona("user")}<b>Javni profil</b><span>kako te drugi vide</span></a>
+        <a href="/zelje">${ikona("heart")}<b>Lista želja</b><span>sačuvani oglasi</span></a>
+        <a href="/serijali">${ikona("tag")}<b>Serijali</b><span>šta ti fali</span></a>
+        <a href="/trazim">${ikona("bell")}<b>Tražim</b><span>obaveštenja o novom</span></a>
+        <a href="/poruke">${ikona("message")}<b>Poruke</b><span>razgovori</span></a>
+      </nav>
+      <section class="nalog-polica"><div class="section-head"><div><h2>Moja polica</h2></div><a href="/kolekcija">${kolekcija().length ? "Uredi policu" : "Dodaj na policu"} ${ikona("arrow", "sm")}</a></div>
+        ${kolekcija().length ? `<div class="daska" role="list">${kolekcija().slice(0, 8).map(policaKnjiga).join("")}</div>
+          <p class="small muted">Predmeti sa police se vide na tvom javnom profilu. Nabavne cene vidiš samo ti.</p>`
+          : prazno("shelf", "Dodaj predmete koje imaš, i one koji nisu na prodaju. Vide se na tvom profilu.", "/kolekcija", "Dodaj na policu")}</section>
+      <h2 style="margin:28px 0 12px;font-size:30px">Podešavanja naloga</h2>
       <form class="form-card" id="profilForm">
         <label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" value="${esc(k.ime)}" autocomplete="username">
           <span class="help">3–24 znaka: mala slova, brojevi i donja crta.</span></label>

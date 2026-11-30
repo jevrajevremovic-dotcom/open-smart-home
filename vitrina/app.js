@@ -84,9 +84,15 @@ function kartica(o) {
     if (o.razmena) cenaRed += `<span class="trade" style="width:100%">${ikona("swap", "sm")}ili razmena</span>`;
   }
   const skriven = zamucen(o);
+  // Cena kao nalepnica sa tezge, „BAM!“ oznaka za jednu važnu stvar, holo sjaj za Mint/neotvoreno
+  const nalepnica = o.licitacija ? `<span class="nalepnica lic">${rsd(trenutnaCena(o))}</span>`
+    : `<span class="nalepnica">${o.staraCena ? `<s>${rsd(o.staraCena)}</s>` : ""}${rsd(o.cena)}</span>`;
+  const istice = o.licitacija && o.licitacija.kraj > Date.now() && vruce(o.licitacija.kraj);
+  const prasak = istice ? ["istice", "Ističe<br>danas"] : o.staraCena ? ["popust", `-${popust(o)}%`] : (o.dana ?? 9) === 0 ? ["novo", "Novo!"] : null;
+  const holo = ["Mint", "Novo neotvoreno"].includes(o.stanje);
   return `<article class="card ${skriven ? "is-blocked" : ""}">
     ${skriven ? `<span class="blocked-tag">${ikona("ban", "sm")}Blokiran prodavac</span>` : ""}${bedževi(o)}${srce(o)}
-    ${art(o)}
+    <div class="kart-slika ${holo ? "holo" : ""}">${art(o)}${nalepnica}${prasak ? `<span class="prasak p-${prasak[0]}" aria-hidden="true">${prasak[1]}</span>` : ""}</div>
     <div class="info">
       <h3><a class="stretched" href="/oglas/${o.id}">${esc(o.naslov)}</a></h3>
       <div class="meta">${p.proveren ? `<span class="verified">${ikona("verified", "sm")}Proveren</span>` : ""}${ocenaHtml(p)}<span>${ikona("pin", "sm")}${esc(grad(o))}</span>${dostavaHtml(o)}${pratiociKartica(o)}</div>
@@ -125,7 +131,7 @@ function sekcija(eyebrow, naslov, link, lista, klasa = "grid") {
     <a href="${link}">Vidi sve ${ikona("arrow", "sm")}</a></div><div class="${klasa}">${lista.map(kartica).join("")}</div></section>`;
 }
 
-const prazno = (ik, tekst, link, dugme) => `<div class="empty"><div class="ei">${ikona(ik, "lg")}</div><p>${tekst}</p><a class="btn" href="${link}">${dugme}</a></div>`;
+const prazno = (ik, tekst, link, dugme) => `<div class="empty kadar"><p class="oblacic" aria-hidden="true">Hmm… ovde još nema ničeg!</p><div class="ei">${ikona(ik, "lg")}</div><p>${tekst}</p><a class="btn" href="${link}">${dugme}</a></div>`;
 
 // Pocepana ivica između dve sekcije naslovne (od boje gore do boje dole)
 const GS_IVICE = ["M0 40 L0 18 L44 27 L90 12 L133 24 L181 14 L224 26 L270 11 L318 22 L362 15 L409 27 L452 13 L499 23 L545 10 L591 25 L636 16 L681 24 L728 12 L772 26 L818 14 L864 22 L910 9 L955 24 L1001 16 L1046 26 L1093 13 L1139 23 L1184 11 L1230 25 L1277 15 L1322 24 L1369 12 L1440 21 L1440 40 Z",
@@ -394,6 +400,7 @@ function oglas(id) {
     cenaBlok = `<div class="panel bidpanel">
       <span class="eyebrow">${o.status === "sold" ? "Konačna cena" : L.ponude.length ? "Trenutna ponuda" : "Početna cena"}</span>
       <div class="big-price bid">${rsd(cur)}</div>
+      ${zavrseno || o.status === "sold" || o.status === "ended" ? "" : `<div class="semafor" data-semafor="${L.kraj}" role="timer" aria-label="Ističe za ${preostalo(L.kraj)}">${semaforHtml(L.kraj)}</div>`}
       <div class="bid-stats">${tajmer(L.kraj)}<span class="muted">${ponudaTekst(L.ponude.length)}</span></div>
       ${zavrseno || o.status === "sold" || o.status === "ended" ? ishodLicitacije(o) : `<form id="bidForm" class="row">
         <input id="bidAmount" type="number" name="iznos" min="${min}" step="100" value="${min}" required aria-label="Iznos ponude u dinarima" aria-describedby="bidHelp">
@@ -795,6 +802,8 @@ document.addEventListener("change", (e) => {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest(".skip")) { e.preventDefault(); $("#app").focus(); return; }
+  const karta = e.target.closest("[data-okreni]");
+  if (karta) { karta.classList.toggle("okrenuta"); karta.setAttribute("aria-pressed", karta.classList.contains("okrenuta")); return; }
   const sveKat = e.target.closest("[data-sve-kategorije]");
   if (sveKat) { sveKat.previousElementSibling?.classList.add("otvoreno"); return; }
   const w = e.target.closest("[data-wish]");
@@ -806,6 +815,7 @@ document.addEventListener("click", (e) => {
     i >= 0 ? z.splice(i, 1) : z.push(id);
     store.set("zelje", z);
     if (SERVER?.korisnik) SERVER.cuvanja[id] = Math.max(0, (SERVER.cuvanja[id] || 0) + (i >= 0 ? -1 : 1));
+    if (i < 0) bam(w, "KLIK!");
     toast(i >= 0 ? "Uklonjeno sa liste želja" : "Sačuvano na listi želja", "heart");
     const y = window.scrollY; ruta(); window.scrollTo(0, y);
     return;
@@ -842,13 +852,14 @@ document.addEventListener("submit", (e) => {
       if (trebaPrijava()) return;
       const dugme = f.querySelector("button"); dugme.disabled = true;
       SERVER.licitiraj(id, iznos)
-        .then((r) => { toast(`Tvoja ponuda od ${rsd(iznos)} vodi`, "gavel"); if (Date.parse(r.kraj) - Date.now() <= 121e3) toast("Licitacija je produžena za 2 minuta", "clock"); const y = scrollY; ruta(); scrollTo(0, y); })
+        .then((r) => { bam(dugme, "BAM!"); toast(`Tvoja ponuda od ${rsd(iznos)} vodi`, "gavel"); if (Date.parse(r.kraj) - Date.now() <= 121e3) toast("Licitacija je produžena za 2 minuta", "clock"); const y = scrollY; ruta(); scrollTo(0, y); })
         .catch((err) => { toast(porukaGreske(err), "close"); dugme.disabled = false; SERVER.osveziOglas(id).then(prerender); });
       return;
     }
     const ponude = store.get("ponude", {});
     (ponude[id] ||= []).push({ ko: ja(), iznos });
     store.set("ponude", ponude);
+    bam(f.querySelector("button"), "BAM!");
     toast(`Tvoja ponuda od ${rsd(iznos)} vodi`, "gavel");
     const y = window.scrollY; ruta(); window.scrollTo(0, y);
   } else if (f.id === "addForm") {
@@ -939,6 +950,27 @@ function toast(msg, ik = "verified") {
   const t = $("#toast");
   t.innerHTML = ikona(ik) + `<span>${esc(msg)}</span>`; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2800);
+}
+
+// Semafor na stranici licitacije: dani, sati, minuti, sekunde
+function semaforHtml(kraj) {
+  let t = Math.max(0, Math.floor((kraj - Date.now()) / 1000));
+  const d = Math.floor(t / 86400); t -= d * 86400;
+  const h = Math.floor(t / 3600); t -= h * 3600;
+  const m = Math.floor(t / 60), sek = t - m * 60;
+  const pol = (n) => String(n).padStart(2, "0");
+  const kockica = (n, natpis, kl = "") => `<span class="sf-polje ${kl}"><b>${pol(n)}</b><small>${natpis}</small></span>`;
+  return `<span class="sf-natpis">Ističe za</span><span class="sf-red ${kraj - Date.now() < 36e5 ? "hot" : ""}">${kockica(d, "dan")}${kockica(h, "sati")}${kockica(m, "min")}${kockica(sek, "sek", "sf-sek")}</span>`;
+}
+setInterval(() => document.querySelectorAll("[data-semafor]").forEach((el) => (el.innerHTML = semaforHtml(+el.dataset.semafor))), 1000);
+
+// Mali stripski natpis („KLIK!“, „BAM!“) iskoči pored dugmeta posle uspešne radnje
+function bam(el, tekst = "KLIK!") {
+  if (!el || !el.isConnected || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = el.getBoundingClientRect(), b = document.createElement("span");
+  b.className = "bam"; b.textContent = tekst; b.setAttribute("aria-hidden", "true");
+  b.style.left = Math.min(innerWidth - 100, r.right - 24) + "px"; b.style.top = Math.max(8, r.top - 44) + "px";
+  document.body.appendChild(b); setTimeout(() => b.remove(), 950);
 }
 
 // Odbrojavanje licitacija

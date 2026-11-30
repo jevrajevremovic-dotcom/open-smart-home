@@ -257,7 +257,7 @@ document.addEventListener("submit", async (e) => {
       const conv = await SERVER.rpc("posalji_ponudu", { p_listing: ids[0], p_iznos: +f.iznos.value, p_oglasi: ids, p_poruka: f.poruka.value.trim() || null });
       const prod = nadjiOglas(ids[0])?.prodavac, sve = korpa();
       if (ids.length > 1 && prod) { delete sve[prod]; store.set("korpa", sve); }
-      zatvoriModal(); toast("Ponuda je poslata prodavcu", "tag"); idiNa("/poruke/" + conv);
+      bam(dugme, "BAM!"); zatvoriModal(); toast("Ponuda je poslata prodavcu", "tag"); idiNa("/poruke/" + conv);
     } catch (err) { toast(porukaGreske(err), "close"); dugme.disabled = false; }
   } else if (f.id === "kontraForm") {
     e.preventDefault();

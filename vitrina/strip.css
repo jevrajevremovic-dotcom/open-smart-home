@@ -318,3 +318,109 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .logo-img { width: 42px; height: 42px; }
 .logo:hover .logo-img { transform: rotate(4deg) scale(1.05); }
 .logo-img { transition: transform .25s var(--ease); }
+
+/* ===================== IDEJE 1–8 ===================== */
+/* 1. cena kao žuta nalepnica sa tezge (cena u tekstu ispod se ne ponavlja) */
+.kart-slika { position: relative; }
+.nalepnica { position: absolute; z-index: 2; right: -10px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end;
+  background: #FFE14D; color: #0F0F0F; padding: 7px 12px 7px 22px; font: 900 24px/1 var(--font-d); letter-spacing: .01em; white-space: nowrap;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); filter: drop-shadow(3px 3px 0 #0F0F0F); transform: rotate(4deg); transition: transform .25s var(--ease); pointer-events: none; }
+.nalepnica::before { content: ""; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #0F0F0F; }
+.nalepnica s { font-size: 14px; opacity: .6; font-weight: 800; }
+.nalepnica.lic { background: #6FE0E9; }
+.card:nth-child(even) .nalepnica { transform: rotate(-5deg); }
+.card:hover .nalepnica { transform: rotate(0deg) scale(1.06); }
+.card .price-row .price, .card .price-row .off, .card .price-row .old { display: none; }
+.card .price-row { min-height: 0; padding-top: 2px; }
+.card .price-row:empty { display: none; }
+
+/* 2. „BAM!“ prasak za novo, sniženo i licitaciju koja ističe danas */
+@keyframes gs-puls { 0%, 100% { transform: rotate(-12deg) scale(1); } 50% { transform: rotate(-12deg) scale(1.08); } }
+.prasak { position: absolute; z-index: 2; left: -14px; bottom: 10px; width: 74px; height: 74px; display: grid; place-items: center; text-align: center;
+  font: 900 19px/.9 var(--font-d); text-transform: uppercase; color: #0F0F0F; background: #FFE14D; pointer-events: none;
+  clip-path: polygon(50% 0, 61% 18%, 82% 7%, 79% 29%, 100% 35%, 84% 50%, 100% 65%, 79% 71%, 82% 93%, 61% 82%, 50% 100%, 39% 82%, 18% 93%, 21% 71%, 0 65%, 16% 50%, 0 35%, 21% 29%, 18% 7%, 39% 18%);
+  animation: gs-puls 1.6s ease-in-out infinite; }
+.prasak.p-popust { background: #FD4B22; font-size: 22px; }
+.prasak.p-istice { background: #6FE0E9; font-size: 14px; }
+.gs-nar .prasak.p-popust { background: #FFE14D; }
+
+/* 3. holo sjaj za Mint i neotvoreno */
+@keyframes gs-sjaj { 0% { transform: translateX(-160%) rotate(20deg); } 55%, 100% { transform: translateX(260%) rotate(20deg); } }
+.kart-slika.holo .art::after { content: ""; position: absolute; z-index: 1; top: -30%; bottom: -30%; left: 0; width: 45%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), rgba(111,224,233,.3), rgba(255,225,77,.25), transparent);
+  animation: gs-sjaj 4.5s ease-in-out infinite; mix-blend-mode: screen; }
+.grid > .card:nth-child(3n+2) .kart-slika.holo .art::after { animation-delay: -1.5s; }
+.grid > .card:nth-child(3n) .kart-slika.holo .art::after { animation-delay: -3s; }
+
+/* 4. prodavac kao sakupljačka karta */
+.seller-card { flex-direction: column; align-items: flex-start; gap: 10px; background: #FD4B22; color: #0F0F0F; border: 5px solid #FFE14D; border-radius: 10px;
+  padding: 14px; transform: rotate(-1deg); --muted: #3A1206; --ink: #0F0F0F; }
+.sellers > .seller-card:nth-child(even), li:nth-child(even) > .seller-card { transform: rotate(1deg); }
+.seller-card:hover { transform: rotate(0) translateY(-5px); box-shadow: 6px 6px 0 #0F0F0F; }
+.seller-card .avatar { width: 100%; height: 86px; border-radius: 6px; background: #0F0F0F; color: #FD4B22; border: 3px solid #FFFFFF; font: 900 52px var(--font-d); }
+.seller-card b { font: 900 22px/1 var(--font-d); text-transform: uppercase; }
+.seller-card .small, .seller-card .muted { color: #2A0F06; }
+.seller-card .rating .ico { color: #0F0F0F; fill: #0F0F0F; }
+.karta-prodavca { position: relative; width: 190px; height: 260px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; color: #0F0F0F; font: inherit; }
+.karta-prodavca > span { position: absolute; inset: 0; display: flex; flex-direction: column; border: 6px solid #FFE14D; border-radius: 12px; padding: 12px; box-sizing: border-box;
+  backface-visibility: hidden; transition: transform .6s var(--ease); box-shadow: 6px 6px 0 #000; }
+.kp-lice { background: #FD4B22; transform: rotate(-2deg); overflow: hidden; }
+.kp-lice::after { content: ""; position: absolute; top: -30%; bottom: -30%; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: gs-sjaj 4s ease-in-out infinite; pointer-events: none; }
+.kp-nalicje { background: #0F0F0F; align-items: center; justify-content: center; gap: 10px; transform: rotate(-2deg) rotateY(180deg); color: #FFFFFF; text-align: center; }
+.kp-nalicje b { font: 900 40px/.85 var(--font-d); text-transform: uppercase; color: #FD4B22; }
+.kp-nalicje small { font: 600 12px var(--font-b); color: #BDBDBD; }
+.karta-prodavca.okrenuta .kp-lice { transform: rotate(-2deg) rotateY(180deg); }
+.karta-prodavca.okrenuta .kp-nalicje { transform: rotate(-2deg) rotateY(360deg); }
+.kp-vrh { display: flex; justify-content: space-between; gap: 6px; font: 900 18px/1 var(--font-d); text-transform: uppercase; }
+.kp-vrh span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-slovo { flex: 1; margin: 10px 0; display: grid; place-items: center; background: #0F0F0F; border: 3px solid #FFFFFF; color: #FD4B22; font: 900 84px/1 var(--font-d); }
+.kp-info { font: 600 12px/1.45 var(--font-b); text-align: left; }
+.karta-prodavca:hover .kp-lice { transform: rotate(0deg) translateY(-4px); }
+.karta-prodavca.okrenuta:hover .kp-lice { transform: rotateY(180deg); }
+@media (max-width: 760px) { .karta-prodavca { width: 130px; height: 180px; } .kp-slovo { font-size: 56px; margin: 6px 0; } .kp-vrh { font-size: 14px; } .kp-info { font-size: 10.5px; } .kp-nalicje b { font-size: 28px; } }
+
+/* 5. semafor za licitaciju */
+.semafor { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 14px 0 6px; }
+.sf-natpis { font: 900 16px var(--font-d); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sf-red { display: flex; gap: 8px; }
+.sf-polje { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sf-polje b { min-width: 64px; text-align: center; background: #0F0F0F; color: #FFFFFF; font: 900 48px/1 var(--font-d); padding: 8px 8px 6px; border-radius: 10px; border: 2px solid #3A3A3A;
+  box-shadow: inset 0 -24px 0 rgba(255,255,255,.06); font-variant-numeric: tabular-nums; }
+.sf-polje small { font: 700 11px var(--font-b); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+@keyframes gs-tik { 0% { transform: translateY(-4px); } 100% { transform: none; } }
+.sf-sek b { background: #FFFFFF; color: #0F0F0F; animation: gs-tik .25s var(--ease); }
+.sf-red.hot .sf-polje b { background: #FF3B30; color: #FFFFFF; border-color: #FF3B30; }
+.sf-red.hot .sf-sek b { background: #FFFFFF; color: #FF3B30; }
+:root[data-theme="light"] .sf-polje b { border-color: #0F0F0F; }
+@media (max-width: 560px) { .sf-polje b { min-width: 52px; font-size: 38px; } }
+
+/* 6. prazne strane kao stripski kadar sa oblačićem */
+.empty { position: relative; border: 4px solid var(--ink); border-radius: 0; box-shadow: 8px 8px 0 var(--primary); color: var(--muted);
+  background: var(--surface) radial-gradient(circle, color-mix(in srgb, var(--ink) 12%, transparent) 1.6px, transparent 2px) 0 0 / 12px 12px; }
+.empty.kadar { padding-top: 92px; }
+.oblacic { position: absolute; left: 24px; top: 20px; max-width: calc(100% - 48px); margin: 0; background: #FFFFFF; color: #0F0F0F; border: 4px solid #0F0F0F; border-radius: 26px;
+  padding: 10px 18px; font: 900 24px/1.05 var(--font-d); text-transform: uppercase; text-align: left; transform: rotate(-1.5deg); }
+.oblacic::after { content: ""; position: absolute; left: 36px; bottom: -22px; width: 26px; height: 20px; background: #0F0F0F; clip-path: polygon(0 0, 100% 0, 10% 100%); }
+.empty .ei { background: var(--primary); color: #0F0F0F; border: 3px solid var(--ink); }
+.empty .btn { margin-top: 6px; }
+
+/* 7. štamparske raster tačke iza velikih naslova */
+.gs-sek .section-head, .gs-kat-head, .gs-hero-in > div:first-child, .cene-head, .list-top { position: relative; isolation: isolate; }
+.gs-sek .section-head::before, .gs-kat-head::before, .gs-hero-in > div:first-child::before, .cene-head::before {
+  content: ""; position: absolute; z-index: -1; left: -70px; top: -70px; width: 300px; height: 300px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--raster, rgba(253,75,34,.55)) 3px, transparent 3.6px) 0 0 / 13px 13px;
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); }
+.gs-bela { --raster: rgba(15,15,15,.16); }
+.gs-nar { --raster: rgba(15,15,15,.28); }
+.gs-hero-in > div:first-child::before { left: -120px; top: -60px; width: 460px; height: 460px; }
+:root[data-theme="light"] .cene-head { --raster: rgba(232,64,26,.35); }
+@media (max-width: 560px) { .gs-sek .section-head::before, .gs-kat-head::before, .cene-head::before { width: 200px; height: 200px; left: -50px; top: -50px; } }
+
+/* 8. „KLIK!“ / „BAM!“ posle radnje */
+@keyframes gs-bam { 0% { opacity: 0; transform: scale(.3) rotate(-20deg); } 25% { opacity: 1; transform: scale(1.15) rotate(-8deg); } 70% { opacity: 1; transform: scale(1) rotate(-8deg); } 100% { opacity: 0; transform: scale(1) translateY(-14px) rotate(-8deg); } }
+.bam { position: fixed; z-index: 200; display: grid; place-items: center; width: 96px; height: 78px; pointer-events: none;
+  font: 900 24px/1 var(--font-d); color: #0F0F0F; background: #FFE14D;
+  clip-path: polygon(50% 0, 62% 22%, 88% 8%, 80% 34%, 100% 46%, 78% 58%, 92% 88%, 62% 74%, 50% 100%, 38% 74%, 8% 88%, 22% 58%, 0 46%, 20% 34%, 12% 8%, 38% 22%);
+  animation: gs-bam .9s var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) { .prasak, .kart-slika.holo .art::after, .kp-lice::after, .sf-sek b { animation: none !important; } }

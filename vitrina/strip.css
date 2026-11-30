@@ -570,3 +570,17 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .kal-izbor > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .kal-izbor b { font: 900 19px/1 var(--font-d); text-transform: uppercase; }
 .kal-ik { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #FFFFFF; color: #0F0F0F; border: 2px solid #0F0F0F; font: 900 20px var(--font-d); }
+
+/* galerija oglasa: strelice preko glavne fotografije i brojač (mesto se računa iz širine galerije: slika je kvadrat, na telefonu 4:3) */
+.gallery { container-type: inline-size; --gal-v: 100cqw; --gal-gore: 16px; }
+.gallery .gal-strelica { position: absolute; z-index: 5; top: calc(var(--gal-gore) + var(--gal-v) / 2 - 26px); width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: #0F0F0F; color: #FFFFFF; border: 2px solid #FFFFFF; cursor: pointer; box-shadow: 3px 3px 0 #000; opacity: .9; transition: transform .15s var(--ease), opacity .15s; }
+.gallery .gal-strelica:hover { opacity: 1; transform: scale(1.08); background: var(--primary); color: #0F0F0F; }
+.gallery .gal-strelica .ico { width: 24px; height: 24px; }
+.gallery .gal-strelica.levo { left: 0; }
+.gallery .gal-strelica.desno { right: 4px; }
+.gal-broj { position: absolute; z-index: 5; left: 30px; top: calc(var(--gal-gore) + var(--gal-v) - 46px); background: #0F0F0F; color: #FFFFFF; font: 900 15px var(--font-d); letter-spacing: .06em; padding: 4px 10px; border-radius: 6px; border: 1.5px solid #FFFFFF; }
+#galMain { transition: opacity .18s; }
+#galMain.menja { opacity: .35; }
+@media (max-width: 900px) { .gallery { --gal-gore: 12px; } .gallery .gal-strelica { width: 42px; height: 42px; top: calc(var(--gal-gore) + var(--gal-v) / 2 - 21px); } .gallery .gal-strelica.levo { left: -2px; } .gallery .gal-strelica.desno { right: 0; } }
+@media (max-width: 560px) { .gallery { --gal-v: 75cqw; } }

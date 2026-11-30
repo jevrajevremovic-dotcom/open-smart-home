@@ -68,6 +68,9 @@ function galerijaHtml(o) {
   const s = o.slike;
   return `<button type="button" class="gal-main" data-lightbox="0" aria-label="Uvećaj fotografiju">
       <img id="galMain" src="${s[0]}" alt="${esc(o.naslov)}" fetchpriority="high" decoding="async"></button>
+    ${s.length > 1 ? `<button type="button" class="gal-strelica levo" data-gal-korak="-1" aria-label="Prethodna fotografija">${ikona("left")}</button>
+    <button type="button" class="gal-strelica desno" data-gal-korak="1" aria-label="Sledeća fotografija">${ikona("right")}</button>
+    <span class="gal-broj" id="galBroj" aria-live="polite">1 / ${s.length}</span>` : ""}
     ${s.length > 1 ? `<div class="gal-thumbs" role="list">${s.map((src, i) => `<button type="button" role="listitem" class="gal-thumb ${i === 0 ? "on" : ""}" data-thumb="${i}" aria-label="Fotografija ${i + 1} od ${s.length}"><img src="${src}" alt=""></button>`).join("")}</div>` : ""}`;
 }
 
@@ -102,15 +105,20 @@ document.addEventListener("click", (e) => {
   if (first) { const [s] = SLIKE_FORMA.splice(+first.dataset.photoFirst, 1); SLIKE_FORMA.unshift(s); crtajSlikeForme(); return; }
   const th = e.target.closest("[data-thumb]");
   if (th) {
-    const o = nadjiOglas(trenutna().split("/")[2]);
+    const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]);
     const i = +th.dataset.thumb;
-    document.getElementById("galMain").src = o.slike[i];
+    const img = document.getElementById("galMain");
+    img.classList.add("menja"); img.onload = () => img.classList.remove("menja"); img.src = o.slike[i];
     document.querySelector(".gal-main").dataset.lightbox = i;
     document.querySelectorAll("[data-thumb]").forEach((b) => b.classList.toggle("on", b === th));
+    th.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const broj = document.getElementById("galBroj"); if (broj) broj.textContent = `${i + 1} / ${o.slike.length}`;
     return;
   }
+  const korakGal = e.target.closest("[data-gal-korak]");
+  if (korakGal) { pomeriGaleriju(+korakGal.dataset.galKorak); return; }
   const lb = e.target.closest("[data-lightbox]");
-  if (lb) { const o = nadjiOglas(trenutna().split("/")[2]); return otvoriLightbox(o.slike, +lb.dataset.lightbox, o.naslov); }
+  if (lb) { const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]); return otvoriLightbox(o.slike, +lb.dataset.lightbox, o.naslov); }
   const korak = e.target.closest("[data-lb]");
   if (korak) pomeriLightbox(+korak.dataset.lb);
 });
@@ -131,3 +139,25 @@ document.addEventListener("touchend", (e) => {
   const sledeca = sve[(i + (dx < 0 ? 1 : -1) + sve.length) % sve.length];
   sledeca?.click();
 }, { passive: true });
+
+// Sledeća/prethodna fotografija na stranici oglasa: strelice na slici, tastatura (← →) i prevlačenje dva prsta po touchpad-u
+function pomeriGaleriju(korak) {
+  const sve = [...document.querySelectorAll("[data-thumb]")];
+  if (sve.length < 2) return false;
+  const i = sve.findIndex((b) => b.classList.contains("on"));
+  sve[(i + korak + sve.length) % sve.length].click();
+  return true;
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  if (!document.getElementById("galMain") || !$("#modal").hidden || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (pomeriGaleriju(e.key === "ArrowRight" ? 1 : -1)) e.preventDefault();
+});
+let galTockic = 0, galPauza = 0;
+document.addEventListener("wheel", (e) => {
+  if (!e.target.closest?.(".gal-main") || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  if (Date.now() < galPauza) return;
+  galTockic += e.deltaX;
+  if (Math.abs(galTockic) > 60) { pomeriGaleriju(galTockic > 0 ? 1 : -1); galTockic = 0; galPauza = Date.now() + 450; }
+}, { passive: false });

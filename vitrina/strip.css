@@ -433,3 +433,11 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 @media (max-width: 560px) { #katalogForm { gap: 10px; } #katalogForm .btn { padding: 0 16px; } }
 /* zaglavlja strana (Događaji, Katalog…) imaju filtere i tekst odmah ispod: bez rastera da ne smeta čitanju */
 .cene-head::before { content: none; display: none; }
+
+/* telefon: logo i ikonice staju u jedan red; raster iza naslovne ne ide preko teksta */
+@media (max-width: 560px) {
+  .top .logo { font-size: 24px; gap: 8px; }
+  .top .logo-img { width: 32px; height: 32px; }
+  .gs-hero-in > div:first-child::before { content: none; }
+}
+@media (max-width: 360px) { .top .logo { font-size: 21px; } .top .logo-img { width: 28px; height: 28px; } }

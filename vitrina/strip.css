@@ -304,3 +304,6 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .filters .f-chip { min-height: 44px; }
 }
 .filters fieldset.f-row > legend { margin-bottom: 8px; }
+
+/* cene u istom redu: red sa cenom je iste visine u svim karticama, cena je uvek na vrhu tog reda */
+.card .price-row { margin-top: auto; min-height: 76px; align-content: flex-start; row-gap: 4px; }

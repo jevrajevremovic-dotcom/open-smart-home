@@ -72,6 +72,29 @@ function icsFajl(d) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// „Dodaj u kalendar“: Google i Outlook otvaraju svoj obrazac, Apple (iPhone, Mac) otvara .ics sa servera
+function izborKalendara(d) {
+  if (!d) return;
+  const gg = (x) => x.replace(/[-:]/g, "").slice(0, 13) + "00";
+  const mesto = `${d.mesto}, ${d.grad}`, link = `${location.origin}/dogadjaj/${d.kljuc || d.id}`, opis = `${(d.opis || "").trim()}\n\n${link}`.trim();
+  const google = "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: d.naziv, dates: `${gg(d.pocetak)}/${gg(d.kraj)}`, ctz: "Europe/Belgrade", location: mesto, details: opis });
+  const outlook = "https://outlook.live.com/calendar/0/deeplink/compose?" + new URLSearchParams({ path: "/calendar/action/compose", rru: "addevent", subject: d.naziv, startdt: d.pocetak + ":00", enddt: d.kraj + ":00", location: mesto, body: opis });
+  const ics = `/kalendar.php?d=${encodeURIComponent(d.kljuc || d.id)}`;
+  const stavka = (href, ik, naslov, opisStavke, cilj = true) => `<a class="kal-izbor" href="${href}" ${cilj ? 'target="_blank" rel="noopener"' : ""}><span class="kal-ik">${ik}</span><span><b>${naslov}</b><span class="small muted">${opisStavke}</span></span>${ikona("arrow", "sm")}</a>`;
+  prikaziModal(`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="kalNaslov">
+    <h3 id="kalNaslov">Dodaj u kalendar</h3>
+    <p class="muted small" style="margin:-4px 0 14px">${esc(d.naziv)} · ${esc(new Date(d.pocetak).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "long" }))} u ${esc(d.pocetak.slice(11, 16))}</p>
+    <div class="kal-lista">
+      ${stavka(google, "G", "Google kalendar", "Android telefoni i Gmail nalog")}
+      ${SERVER ? stavka(ics, "A", "Apple kalendar", "iPhone, iPad i Mac", false)
+        : `<button type="button" class="kal-izbor" data-ics-fajl="${esc(d.kljuc || d.id)}"><span class="kal-ik">A</span><span><b>Apple kalendar</b><span class="small muted">iPhone, iPad i Mac</span></span></button>`}
+      ${stavka(outlook, "O", "Outlook", "Outlook.com, Hotmail, Microsoft nalog")}
+      ${SERVER ? stavka(ics + "&preuzmi=1", "↓", "Preuzmi .ics fajl", "Za ostale kalendare (Samsung, Thunderbird…)", false) : `<button type="button" class="kal-izbor" data-ics-fajl="${esc(d.kljuc || d.id)}"><span class="kal-ik">↓</span><span><b>Preuzmi .ics fajl</b><span class="small muted">Za ostale kalendare</span></span></button>`}
+    </div>
+    <p class="small muted" style="margin-top:12px">${ikona("bell", "sm")} Kalendar te podseća 2 sata pre početka.</p>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-ghost" data-close>Zatvori</button></div></div>`);
+}
+
 function dogadjajKartica(t) {
   const p = datumDogadjaja(t.pocetak), on = idem().includes(t.kljuc), pr = prodavciNa(t);
   return `<article class="event">
@@ -171,7 +194,9 @@ document.addEventListener("click", async (e) => {
   const i = e.target.closest("[data-idem]");
   if (i) { if (trebaPrijava()) return; return pitajDolazak(nadjiTermin(i.dataset.idem)); }
   const c = e.target.closest("[data-ics]");
-  if (c) { icsFajl(nadjiTermin(c.dataset.ics)); toast("Fajl za kalendar je preuzet", "calendar"); return; }
+  if (c) { izborKalendara(nadjiTermin(c.dataset.ics)); return; }
+  const f = e.target.closest("[data-ics-fajl]");
+  if (f) { icsFajl(nadjiTermin(f.dataset.icsFajl)); zatvoriModal(); toast("Fajl za kalendar je preuzet", "calendar"); return; }
   const sh = e.target.closest("[data-podeli]");
   if (sh) {
     const t = nadjiTermin(sh.dataset.podeli), url = `${location.origin}/dogadjaj/${t.kljuc}`;

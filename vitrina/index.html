@@ -24,11 +24,11 @@
     // Izabrana tema (svetla/tamna) se primenjuje pre crtanja strane, da ne bi trepnula
     try { var t = JSON.parse(localStorage.getItem("vitrina.izgled")); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-  <meta name="theme-color" content="#FAF7FF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0D0B17" media="(prefers-color-scheme: dark)">
-  <link rel="preload" href="/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=83">
+  <meta name="theme-color" content="#0F0F0F">
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=84">
+  <link rel="stylesheet" href="strip.css?v=85">
 </head>
 <body>
   <a class="skip" href="#app">Preskoči na sadržaj</a>
@@ -98,26 +98,26 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="vendor/supabase-2.45.4.js"></script>
-  <script src="config.js?v=83"></script>
-  <script src="ruter.js?v=83"></script>
-  <script src="icons.js?v=83"></script>
-  <script src="data.js?v=83"></script>
-  <script src="cene-data.js?v=83"></script>
-  <script src="slike.js?v=83"></script>
-  <script src="api.js?v=83"></script>
-  <script src="zajednica.js?v=83"></script>
-  <script src="nalog.js?v=83"></script>
-  <script src="admin.js?v=83"></script>
-  <script src="dodaci.js?v=83"></script>
-  <script src="katalog-data.js?v=83"></script>
-  <script src="serije.js?v=83"></script>
-  <script src="dogadjaji.js?v=83"></script>
-  <script src="trziste.js?v=83"></script>
-  <script src="pravno.js?v=83"></script>
-  <script src="bezbednost.js?v=83"></script>
-  <script src="bedzevi.js?v=83"></script>
-  <script src="zivo.js?v=83"></script>
-  <script src="pwa.js?v=83"></script>
-  <script src="app.js?v=83"></script>
+  <script src="config.js?v=84"></script>
+  <script src="ruter.js?v=84"></script>
+  <script src="icons.js?v=84"></script>
+  <script src="data.js?v=84"></script>
+  <script src="cene-data.js?v=84"></script>
+  <script src="slike.js?v=84"></script>
+  <script src="api.js?v=84"></script>
+  <script src="zajednica.js?v=84"></script>
+  <script src="nalog.js?v=84"></script>
+  <script src="admin.js?v=84"></script>
+  <script src="dodaci.js?v=84"></script>
+  <script src="katalog-data.js?v=84"></script>
+  <script src="serije.js?v=84"></script>
+  <script src="dogadjaji.js?v=84"></script>
+  <script src="trziste.js?v=84"></script>
+  <script src="pravno.js?v=84"></script>
+  <script src="bezbednost.js?v=84"></script>
+  <script src="bedzevi.js?v=84"></script>
+  <script src="zivo.js?v=84"></script>
+  <script src="pwa.js?v=84"></script>
+  <script src="app.js?v=84"></script>
 </body>
 </html>

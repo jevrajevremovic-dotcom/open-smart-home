@@ -127,6 +127,13 @@ function sekcija(eyebrow, naslov, link, lista, klasa = "grid") {
 
 const prazno = (ik, tekst, link, dugme) => `<div class="empty"><div class="ei">${ikona(ik, "lg")}</div><p>${tekst}</p><a class="btn" href="${link}">${dugme}</a></div>`;
 
+// Pocepana ivica između dve sekcije naslovne (od boje gore do boje dole)
+const GS_IVICE = ["M0 40 L0 18 L44 27 L90 12 L133 24 L181 14 L224 26 L270 11 L318 22 L362 15 L409 27 L452 13 L499 23 L545 10 L591 25 L636 16 L681 24 L728 12 L772 26 L818 14 L864 22 L910 9 L955 24 L1001 16 L1046 26 L1093 13 L1139 23 L1184 11 L1230 25 L1277 15 L1322 24 L1369 12 L1440 21 L1440 40 Z",
+  "M0 40 L0 20 L47 12 L92 25 L139 14 L183 23 L230 10 L276 26 L320 15 L367 24 L412 11 L458 22 L505 14 L551 27 L596 13 L642 23 L688 9 L733 24 L780 15 L826 26 L871 12 L917 21 L964 14 L1009 25 L1055 10 L1101 23 L1147 15 L1192 26 L1238 12 L1285 22 L1331 14 L1440 23 L1440 40 Z",
+  "M0 40 L0 24 L41 13 L88 25 L132 11 L179 22 L225 15 L270 27 L317 12 L362 23 L409 14 L454 26 L500 10 L547 24 L591 15 L638 25 L684 12 L729 22 L776 13 L822 27 L867 14 L913 23 L960 11 L1005 24 L1052 15 L1098 26 L1143 12 L1190 23 L1236 14 L1440 22 L1440 40 Z",
+  "M0 40 L0 16 L45 26 L91 13 L136 24 L182 11 L229 23 L275 14 L320 27 L366 12 L413 22 L458 15 L505 26 L551 11 L596 24 L642 14 L689 25 L734 12 L780 23 L826 10 L872 24 L918 15 L964 27 L1010 13 L1056 22 L1102 14 L1148 26 L1194 11 L1440 20 L1440 40 Z"];
+const gsIvica = (gore, dole, i) => `<svg class="gs-ivica puna" viewBox="0 0 1440 40" preserveAspectRatio="none" style="background:${gore}" aria-hidden="true"><path d="${GS_IVICE[i % GS_IVICE.length]}" fill="${dole}"/></svg>`;
+
 /* ---------- stranice ---------- */
 function početna() {
   const svi = sviOglasi();
@@ -144,14 +151,26 @@ function početna() {
       <span class="right"><span class="bidv">${rsd(trenutnaCena(o))}</span><br><span class="t ${vruce(o.licitacija.kraj) ? "hot" : ""}" data-end="${o.licitacija.kraj}"><span>${preostalo(o.licitacija.kraj)}</span></span></span>
     </a>`).join("");
 
-  return `
-  <section class="hero">
+  const naslovnice = najnoviji.slice(0, 3).map((o, i) => {
+    const k = kat(o.kat), slika = o.slike?.length ? (o.mala || o.slike[0]) : "";
+    return `<a class="gs-nasl n${i + 1} ${slika ? "slika" : ""}" href="/oglas/${o.id}" tabindex="-1"><span style="background:${slika ? "#1A1A1A" : k.boja}">
+      ${slika ? `<img src="${slika}" alt="" loading="eager" decoding="async">` : ikona(k.ikona)}<i>${esc(k.naziv)}</i><b>${esc(o.naslov)}</b></span></a>`;
+  }).join("");
+  const nTraka = KATEGORIJE.map((k) => k.naziv.split(/[:(]/)[0].trim().toUpperCase()).join(" ✦ ") + " ✦ ";
+  const nRadnje = "KUPI ✦ PRODAJ ✦ RAZMENI ✦ LICITIRAJ ✦ ".repeat(8);
+  const licKartice = licitacije.slice(0, 3).map((o) => `<a href="/oglas/${o.id}">${art(o)}
+    <span><b>${esc(o.naslov)}</b><span class="v">${rsd(trenutnaCena(o))}</span>
+    <span class="m">${ponudaTekst(o.licitacija.ponude.length)} · ističe za <span data-end="${o.licitacija.kraj}"><span>${preostalo(o.licitacija.kraj)}</span></span></span></span></a>`).join("");
+
+  return `<div class="gs-pocetna">
+  <section class="gs-hero puna"><div class="wrap gs-hero-in">
     <div>
-      <span class="eyebrow">Geek Srbija · pijaca za kolekcionare</span>
-      <h1>Nađi komad koji <mark>fali</mark> tvojoj kolekciji.</h1>
-      <p class="lead">Geek Srbija je besplatan oglasnik za kolekcionare: figure, kartice, stripovi, retro konzole, ploče i društvene igre. Kupuj, licitiraj ili menjaj direktno sa kolekcionarima iz cele Srbije.</p>
+      <h1><span>Pijaca za</span><span class="nar">kolekcionare</span></h1>
+      <p class="lead">Besplatni oglasi, licitacije i razmena za kolekcionare iz cele Srbije. Stripovi, kartice, figure, igre, ploče i sve što skupljaš, bez provizije.</p>
+      <form class="gs-trazim" id="heroPretraga" role="search"><label for="heroTrazi">Tražim:</label>
+        <input id="heroTrazi" name="q" type="search" placeholder="Zagor 100, Pikachu, Wingspan…" autocomplete="off"><button type="submit" class="btn">Traži</button></form>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="/oglasi">${ikona("search")}Pregledaj oglase</a>
+        <a class="btn btn-primary" href="/oglasi">${ikona("search")}Svi oglasi</a>
         <a class="btn" href="/dodaj">${ikona("plus")}Prodaj nešto</a>
       </div>
       ${svi.length >= 10 ? `<div class="trust">
@@ -160,27 +179,42 @@ function početna() {
         <div><b class="num">${new Set(svi.map(grad)).size}</b><span>gradova</span></div>
       </div>` : `<p class="launch-note">${ikona("flag", "sm")}<span><b>Sajt je tek pokrenut.</b> Objavi prve oglase i budi među prvim prodavcima: oglasi su besplatni, a prvi oglasi u kategoriji se najviše vide.</span></p>`}
     </div>
-    <aside class="feed" aria-label="Licitacije koje uskoro ističu">
-      <div class="feed-head"><h2><span class="pulse" aria-hidden="true"></span>Ističu uskoro</h2><a href="/oglasi?tip=licitacija&sort=kraj">Sve ${ikona("arrow", "sm")}</a></div>
-      ${feed || `<p class="muted">Još nema aktivnih licitacija. Pokreni prvu: pri objavi oglasa izaberi „Licitacija“ i trajanje.</p>
-        <a class="btn btn-sm" href="/dodaj" style="margin-top:10px">${ikona("gavel", "sm")}Pokreni licitaciju</a>`}
-    </aside>
-  </section>
+    <div class="gs-naslovnice" aria-hidden="true">${naslovnice}</div>
+  </div></section>
 
-  <section class="section">
-    <div class="section-head"><div><span class="eyebrow">Kategorije</span><h2>Šta skupljaš?</h2></div></div>
+  <section class="gs-izjava puna"><p class="wrap">Geek Srbija je pijaca za <em class="n">kolekcionare</em>. Ovde možeš da <em>kupiš</em>, <em>prodaš</em> i <em>razmeniš</em>, da vodiš svoje serijale i nađeš <em class="n">broj koji ti fali</em>.</p></section>
+
+  <div class="gs-traka puna" aria-hidden="true"><div class="t2"><span>${nRadnje}${nRadnje}</span></div><div class="t1"><span>${nTraka}${nTraka}${nTraka}${nTraka}</span></div></div>
+
+  <section class="gs-bela gs-sek puna"><div class="wrap">
+    <div class="gs-kat-head"><h2 class="gs-naslov">Šta sakupljaš?</h2><p>Trinaest kategorija, od stripova i kartica do ploča i minijatura. Prvi oglasi u kategoriji se najviše vide.</p></div>
     <div class="cats">${KATEGORIJE.map((k) => {
       const n = svi.filter((o) => o.kat === k.id).length;
-      return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small>${n ? oglasaTekst(n) : "Budi prvi"}</small></div></a>`;
-    }).join("")}</div>
+      return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small class="${n ? "" : "prvi"}">${n ? oglasaTekst(n) : "Budi prvi"}</small></div></a>`;
+    }).join("")}
+      <a class="cat cat-nav" href="/oglasi">${ikona("search")}<div><b>Svi oglasi →</b><small>${svi.length ? oglasaTekst(svi.length) : "pregledaj"}</small></div></a>
+      <a class="cat cat-nav bela" href="/katalog">${ikona("shelf")}<div><b>Katalog →</b><small>ko ima, ko traži</small></div></a>
+      <a class="cat cat-nav nar" href="/serijali">${ikona("tag")}<div><b>Serijali →</b><small>šta ti fali</small></div></a>
+    </div>
+    <button type="button" class="btn cats-vise" data-sve-kategorije>Sve kategorije (${KATEGORIJE.length})</button>
     <div class="cond-row">${!svi.length ? "" : `<span class="small muted">Po stanju</span>`}${!svi.length ? "" : STANJA.map((s) => `<a class="chip" href="/oglasi?stanje=${encodeURIComponent(s)}">${esc(s)}<span class="muted">${svi.filter((o) => o.stanje === s).length}</span></a>`).join("")}
-      <a class="chip" href="/katalog">${ikona("shelf", "sm")}Katalog</a><a class="chip" href="/gradovi">${ikona("pin", "sm")}Po gradovima</a></div>
-  </section>
+      <a class="chip" href="/gradovi">${ikona("pin", "sm")}Po gradovima</a></div>
+  </div></section>
+  ${gsIvica("#FFFFFF", "#0F0F0F", 0)}
 
-  ${traka("Sveže", "Novo na Geek Srbiji", "/oglasi", najnoviji)}
+  <section class="gs-crna gs-sek puna"><div class="wrap">
+  ${sekcija("Sveže", "Novo na pijaci", "/oglasi", najnoviji.slice(0, 8))}
+  ${!svi.length ? prazno("tag", "Još nema oglasa. Budi prvi koji će nešto objaviti.", "/dodaj", "Objavi oglas") : ""}
 
 
-  ${traka("Kuca sat", "Ističu uskoro", "/oglasi?tip=licitacija&sort=kraj", licitacije.slice(0, 10))}
+  </div></section>
+  ${licitacije.length ? `${gsIvica("#0F0F0F", "#FD4B22", 1)}
+  <section class="gs-nar gs-sek puna"><div class="wrap">
+    <div class="section-head"><div><h2>Licitacije u toku</h2></div><a href="/oglasi?tip=licitacija&sort=kraj">Sve licitacije ${ikona("arrow", "sm")}</a></div>
+    <div class="gs-lic">${licKartice}</div>
+  </div></section>
+  ${gsIvica("#FD4B22", "#FFFFFF", 2)}` : gsIvica("#0F0F0F", "#FFFFFF", 2)}
+  <section class="gs-bela gs-sek puna"><div class="wrap">
 
 
   ${imaCene() ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("tag", "sm")}Novo iz prodavnica</span><h2>Uporedi cene</h2></div>
@@ -188,6 +222,10 @@ function početna() {
     <p class="muted" style="margin:-8px 0 20px;max-width:640px">Isti proizvod, ${Object.keys(PRODAVNICE).length} prodavnice, različite cene. Pronađi najpovoljniju za par sekundi.</p>
     <div class="grid">${[...PROIZVODI].sort((a, b) => usteda(b) - usteda(a)).slice(0, 4).map(proizvodKartica).join("")}</div></section>` : ""}
 
+  ${pocetnaZajednica()}
+  </div></section>
+  ${gsIvica("#FFFFFF", "#0F0F0F", 3)}
+  <section class="gs-crna gs-sek puna"><div class="wrap">
   ${traka("Prilika", "Sniženo", "/oglasi?tip=snizeno", snizeno)}
   ${traka("Više za manje", "Paketi i kolekcije", "/oglasi?tip=paket", paketi)}
   <section class="section"><a class="banner series-banner" href="/serijali"><div><span class="eyebrow" style="color:inherit">Novo</span><h2>Skupljaš serijal?</h2><p>Označi brojeve koje imaš, a mi ti pokažemo gde da nađeš one koji fale.</p></div><span class="btn">${ikona("shelf")}Moji serijali</span></a></section>
@@ -207,12 +245,12 @@ function početna() {
     </div>
   </section>
 
-  ${pocetnaZajednica()}
-
   <section class="banner">
     <div><h2>Imaš stvari koje skupljaju prašinu?</h2><p>Neko baš to traži. Objavi oglas za minut.</p></div>
     <a class="btn" href="/dodaj">${ikona("plus")}Dodaj oglas</a>
-  </section>`;
+  </section>
+  </div></section>
+  </div>`;
 }
 
 const NASLOVI_TIPA = { licitacija: "Licitacije", razmena: "Za razmenu", paket: "Paketi", snizeno: "Sniženo", fiksna: "Fiksna cena" };
@@ -757,6 +795,8 @@ document.addEventListener("change", (e) => {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest(".skip")) { e.preventDefault(); $("#app").focus(); return; }
+  const sveKat = e.target.closest("[data-sve-kategorije]");
+  if (sveKat) { sveKat.previousElementSibling?.classList.add("otvoreno"); return; }
   const w = e.target.closest("[data-wish]");
   if (w) {
     e.preventDefault();
@@ -782,9 +822,9 @@ document.addEventListener("click", (e) => {
 
 document.addEventListener("submit", (e) => {
   const f = e.target;
-  if (f.id === "searchForm") {
+  if (f.id === "searchForm" || f.id === "heroPretraga") {
     e.preventDefault();
-    const q = $("#searchInput").value.trim();
+    const q = f.querySelector("input[type=search]").value.trim();
     idiNa("/oglasi" + (q ? "?q=" + encodeURIComponent(q) : ""));
   } else if (f.id === "ceneForm") {
     e.preventDefault();

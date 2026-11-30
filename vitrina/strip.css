@@ -652,3 +652,23 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .gs-hero .trust span { color: #BDBDBD; }
 .gs-hero .trust b { color: #FFFFFF; }
 [data-razgovor-prijave] { align-self: flex-start; width: auto; }
+
+/* istek i osvežavanje oglasa (vlasnik) */
+.istek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; margin-bottom: 12px; border: 1.5px dashed var(--line); border-radius: 10px; font-size: 14px; }
+.istek.uskoro { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.istek > span { flex: 1 1 220px; }
+.istek .btn-sm-o { min-height: 38px; }
+/* deljenje oglasa */
+#podeliTekst { width: 100%; font: 500 14px/1.5 var(--font-b); resize: vertical; }
+.podeli-dugmad { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* vreme odgovora prodavca */
+.odgovara { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--cijan, var(--bid)); font-weight: 600; margin-top: 4px; }
+:root[data-theme="light"] .odgovara { color: #0E7C86; }
+/* predlog cene pri objavi */
+.cena-savet:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; color: var(--ink); }
+.cena-savet .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--primary); cursor: pointer; text-decoration: underline; }
+/* fotografije u porukama */
+.poruka-slika { display: block; padding: 0; border: 3px solid #FFFFFF; background: var(--surface-2); cursor: zoom-in; max-width: 240px; min-height: 120px; border-radius: 6px; overflow: hidden; }
+.poruka-slika img { display: block; width: 100%; height: auto; }
+.poruka-foto { position: relative; width: 48px; min-width: 48px; padding: 0; align-self: flex-end; }
+.poruka-foto.salje { opacity: .5; pointer-events: none; }

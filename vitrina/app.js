@@ -149,7 +149,7 @@ const gsIvica = (gore, dole, i) => `<svg class="gs-ivica puna" viewBox="0 0 1440
 function početna() {
   const svi = sviOglasi();
   const istaknuti = [...svi.filter((o) => o.istaknuto), ...svi.filter((o) => !o.istaknuto && o.staraCena)].slice(0, 5);
-  const najnoviji = [...svi].sort((a, b) => (a.dana ?? 0) - (b.dana ?? 0)).slice(0, 12);
+  const najnoviji = [...svi].sort(poSvezini).slice(0, 12);
   const licitacije = svi.filter((o) => o.licitacija && o.licitacija.kraj > Date.now()).sort((a, b) => a.licitacija.kraj - b.licitacija.kraj);
   const snizeno = svi.filter((o) => o.staraCena).slice(0, 12);
   const paketi = svi.filter((o) => o.paket).slice(0, 12);
@@ -297,7 +297,7 @@ function oglasi(params) {
     return true;
   });
   const sorteri = {
-    novo: (a, b) => (a.dana ?? 0) - (b.dana ?? 0),
+    novo: poSvezini,
     jeftino: (a, b) => trenutnaCena(a) - trenutnaCena(b),
     skupo: (a, b) => trenutnaCena(b) - trenutnaCena(a),
     kraj: (a, b) => (a.licitacija?.kraj ?? Infinity) - (b.licitacija?.kraj ?? Infinity),
@@ -442,6 +442,7 @@ function oglas(id) {
       <span class="eyebrow">${ikona(k.ikona, "sm")}${k.naziv}${podkategorija(o.kat, o.pod) ? ` · <a href="/oglasi?kat=${k.id}&pod=${o.pod}">${podkategorija(o.kat, o.pod).naziv}</a>` : ""}</span>
       <h1>${esc(o.naslov)}</h1>
       <div class="title-row"><button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Na listi želja" : "Sačuvaj"}</button>
+        <button class="btn" data-podeli="${o.id}">${ikona("upload")}Podeli</button>
         <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${o.izmenjeno ? ` · <span class="izmenjeno" title="${esc(new Date(o.izmenjeno).toLocaleString("sr-Latn-RS"))}">${ikona("clock", "sm")}izmenjeno ${esc(kadIzmenjeno(o.izmenjeno))}</span>` : ""}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}</span></div>
       ${on && !o.licitacija ? `<p class="small muted" style="margin:-6px 0 12px">${ikona("bell", "sm")} Pratiš oglas: javićemo ti ako pojeftini.</p>` : ""}
       ${cenaBlok}
@@ -471,7 +472,7 @@ function oglas(id) {
         <span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
         <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${proverenBedz(p)} ${bedzeviMali(p.ime)}
           <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${p.ocena}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div>
-          ${o.prodavac !== ja() ? kontaktHtml(p.ime, true) : ""}</div>
+          ${o.prodavac !== ja() ? kontaktHtml(p.ime, true) + odgovaraHtml(p.ime) : ""}</div>
         ${dugmePrati(p.ime)}
         ${o.licitacija && o.prodavac !== ja() ? `<button class="btn" data-msg aria-label="Pošalji poruku prodavcu">${ikona("message")}</button>` : ""}
       </div>
@@ -509,7 +510,7 @@ function dodaj(params = new URLSearchParams()) {
           <label><input type="radio" name="nacin" value="licitacija">${ikona("gavel", "sm")}Licitacija</label>
         </div></div>
       <div class="two">
-        <label class="field"><span id="cenaLabel">Cena (RSD)</span><input name="cena" type="number" min="100" step="100" required inputmode="numeric" value="${procena ? procena.vrednost : ""}">${procena ? `<span class="help">Predlog prema proceni: ${rsd(procena.vrednost)}</span>` : ""}</label>
+        <label class="field"><span id="cenaLabel">Cena (RSD)</span><input name="cena" type="number" min="100" step="100" required inputmode="numeric" value="${procena ? procena.vrednost : ""}">${procena ? `<span class="help">Predlog prema proceni: ${rsd(procena.vrednost)}</span>` : ""}<span class="help cena-savet" id="cenaSavet" aria-live="polite"></span></label>
         <label class="field" id="trajanjeField" hidden><span>Trajanje licitacije</span><select name="trajanje"><option value="3">3 dana</option><option value="7" selected>7 dana</option><option value="10">10 dana</option></select></label>
         <label class="field"><span>Grad</span><select name="grad">${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
       </div>
@@ -545,7 +546,7 @@ function ishodLicitacije(o) {
 function vlasnikDugmad(o) {
   const cena = o.licitacija ? "" : `<button class="btn" data-nova-cena="${o.id}">${ikona("tag")}Promeni cenu</button>`;
   if (!SERVER) return `<span class="muted small">Ovo je tvoj oglas.</span>${cena}`;
-  return `<button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
+  return `${istekHtml(o)}<button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
     ${o.status === "active" || !o.status ? `<button class="btn" data-izmeni-oglas="${o.id}">${ikona("tag")}Izmeni oglas</button>` : ""}${cena}
     <button class="btn btn-ghost" data-status="${o.id}:removed">${ikona("trash")}Ukloni oglas</button>`;
 }
@@ -1102,4 +1103,83 @@ document.addEventListener("submit", async (e) => {
     await SERVER.izmeniOglas(o.id, polja);
     zatvoriModal(); toast("Oglas je izmenjen", "check"); prerender();
   } catch (err) { document.getElementById("izmenaMsg").textContent = porukaGreske(err); dugme.disabled = false; dugme.lastChild.textContent = "Sačuvaj izmene"; }
+});
+
+// Najnoviji prvo; „osveženi“ oglas (dugme „Osveži i produži“) se računa kao nov
+const poSvezini = (a, b) => (b.svez ?? -((b.dana ?? 0) * 864e5)) - (a.svez ?? -((a.dana ?? 0) * 864e5));
+
+// Vlasnik na svom oglasu: koliko još važi i „Osveži i produži“ (jednom u 7 dana)
+function istekHtml(o) {
+  if (o.licitacija || !o.istice) return "";
+  const dana = Math.max(0, Math.ceil((o.istice - Date.now()) / 864e5));
+  const moze = Date.now() - (o.svez || 0) >= 7 * 864e5;
+  const sledece = new Date((o.svez || 0) + 7 * 864e5).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "short" });
+  return `<div class="istek ${dana <= 5 ? "uskoro" : ""}" style="width:100%">${ikona("clock", "sm")}<span>Oglas važi još <b>${dana} ${dana === 1 ? "dan" : "dana"}</b>.
+    ${moze ? "Osveži ga: ide na vrh liste „Novo“ i važi još 60 dana." : `Sledeće osvežavanje: ${esc(sledece)}.`}</span>
+    <button class="btn btn-sm-o" data-osvezi="${o.id}" ${moze ? "" : "disabled"}>${ikona("arrow", "sm")}Osveži i produži</button></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-osvezi]");
+  if (!b || !SERVER) return;
+  b.disabled = true;
+  try { await SERVER.osveziOglasNaVrh(b.dataset.osvezi); toast("Oglas je osvežen: na vrhu je liste i važi još 60 dana", "check"); prerender(); }
+  catch (err) { toast(porukaGreske(err), "close"); b.disabled = false; }
+});
+
+// „Podeli“: gotov tekst za Facebook grupu (slika oglasa se pojavi sama kad se nalepi link), Viber i sistemsko deljenje
+function tekstZaDeljenje(o) {
+  const k = kat(o.kat), pod = podkategorija(o.kat, o.pod), link = `${location.origin}/oglas/${o.id}`;
+  return [`${o.licitacija ? "🔨 LICITACIJA: " : ""}${o.naslov}`,
+    `💰 ${o.licitacija ? `trenutno ${rsd(trenutnaCena(o))}` : rsd(o.cena)} · ${o.stanje}${pod ? ` · ${pod.naziv}` : ` · ${k.naziv}`}`,
+    `📍 ${grad(o)}${o.razmena ? " · moguća razmena" : ""}${o.dostava?.includes("posta") ? " · šaljem poštom" : ""}`,
+    o.opis ? o.opis.trim().slice(0, 220) + (o.opis.trim().length > 220 ? "…" : "") : "",
+    `👉 ${link}`].filter(Boolean).join("\n");
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-podeli]");
+  if (!b) return;
+  const o = nadjiOglas(b.dataset.podeli);
+  if (!o) return;
+  const tekst = tekstZaDeljenje(o), link = `${location.origin}/oglas/${o.id}`;
+  prikaziModal(`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="podeliNaslov">
+    <h3 id="podeliNaslov">Podeli oglas</h3>
+    <p class="small muted" style="margin:-4px 0 10px">U Facebook grupi: kopiraj tekst i nalepi ga u objavu. Kad se nalepi link, slika oglasa sa cenom se pojavi sama.</p>
+    <textarea id="podeliTekst" rows="7" readonly aria-label="Tekst za deljenje">${esc(tekst)}</textarea>
+    <div class="podeli-dugmad">
+      <button class="btn btn-primary" type="button" data-kopiraj-tekst>${ikona("check")}Kopiraj tekst</button>
+      ${navigator.share ? `<button class="btn" type="button" data-sistemsko-deljenje>${ikona("upload")}Podeli…</button>` : ""}
+      <a class="btn" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}" target="_blank" rel="noopener">Facebook</a>
+      <a class="btn" href="viber://forward?text=${encodeURIComponent(tekst)}">Viber</a>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-ghost" data-close>Zatvori</button></div></div>`);
+});
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-kopiraj-tekst]")) {
+    const t = document.getElementById("podeliTekst");
+    try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand("copy"); }
+    toast("Tekst je kopiran: nalepi ga u objavu u grupi", "check");
+    return;
+  }
+  if (e.target.closest("[data-sistemsko-deljenje]")) {
+    const t = document.getElementById("podeliTekst").value, link = t.split("\n").at(-1).replace(/^👉 /, "");
+    navigator.share({ title: document.title, text: t.replace(/\n👉 .*$/, ""), url: link }).catch(() => {});
+  }
+});
+
+// Predlog cene pri objavi: za koliko su se slični predmeti prodavali na sajtu
+function savetCene(f) {
+  const el = document.getElementById("cenaSavet");
+  if (!el || !f) return;
+  const naslov = (f.naslov?.value || "").trim(), k = f.kat?.value;
+  const slicni = naslov.length < 4 ? [] : PRODATO_DEMO.filter((p) => (!k || p.kat === k) && slicnost(p.naslov, naslov) >= 0.45);
+  if (slicni.length < 2) { el.innerHTML = ""; return; }
+  const c = slicni.map((p) => p.cena).sort((a, b) => a - b), med = c[Math.floor(c.length / 2)];
+  el.innerHTML = `${ikona("chart", "sm")} Slično se prodavalo za <b>${rsd(c[0])} – ${rsd(c.at(-1))}</b> (${c.length} ${c.length % 10 >= 2 && c.length % 10 <= 4 && (c.length % 100 < 12 || c.length % 100 > 14) ? "prodaje" : "prodaja"}). <button type="button" class="link" data-predlog-cene="${med}">Uzmi ${rsd(med)}</button>`;
+}
+document.addEventListener("input", (e) => { if (e.target.closest("#addForm") && ["naslov", "kat"].includes(e.target.name)) savetCene(e.target.form); });
+document.addEventListener("change", (e) => { if (e.target.closest("#addForm") && e.target.name === "kat") savetCene(e.target.form); });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-predlog-cene]");
+  if (!b) return;
+  const f = b.closest("form"); f.cena.value = b.dataset.predlogCene; f.cena.dispatchEvent(new Event("input", { bubbles: true }));
 });

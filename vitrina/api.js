@@ -158,6 +158,8 @@ class Server {
       stavke: l.items || [], dostava: l.shipping || [],
       katalog: l.catalog_id ?? undefined, ocenaStanja: l.grade ?? undefined, ponude: l.accepts_offers !== false,
       pod: l.subcategory ?? undefined, izmenjeno: l.edited_at ? Date.parse(l.edited_at) : undefined,
+      istice: l.expires_at ? Date.parse(l.expires_at) : undefined, osvezeno: l.bumped_at ? Date.parse(l.bumped_at) : undefined,
+      svez: Date.parse(l.bumped_at || l.created_at),
     };
     if (l.is_auction) {
       o.licitacija = {
@@ -167,7 +169,7 @@ class Server {
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,edited_at,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,edited_at,expires_at,bumped_at,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
     const [{ data, error }, { data: cuv }, { data: kb }, { data: prodato }] = await Promise.all([
@@ -568,6 +570,41 @@ class Server {
     if (visak.length) await this.sb.storage.from("oglasi").remove(visak).catch(() => {});
   }
 
+  // „Osveži i produži“: oglas ide na vrh liste „Novo“ i važi još 60 dana (jednom u 7 dana)
+  async osveziOglasNaVrh(id) {
+    const { error } = await this.sb.rpc("osvezi_oglas", { p_id: +id });
+    if (error) throw error;
+    await this.osveziOglas(id);
+  }
+
+  // Koliko brzo prodavac obično odgovara (medijana u minutima, poslednjih 90 dana, bar 3 razgovora)
+  vremeOdgovora(ime) {
+    this.odgovori_ ||= {};
+    if (!ime || ime in this.odgovori_) return this.odgovori_[ime] ?? null;
+    this.odgovori_[ime] = null;
+    this.sb.rpc("vreme_odgovora", { p_username: ime }).then(({ data }) => {
+      const m = data?.[0]?.minuta;
+      if (m != null) { this.odgovori_[ime] = m; prerender(); }
+    }, () => {});
+    return null;
+  }
+
+  // Fotografija u poruci: privatno skladište „poruke“, vide je samo učesnici razgovora
+  async posaljiSlikuUPoruci(convId, dataUrl) {
+    const put = `${convId}/${this.korisnik.id}/${Date.now()}.jpg`;
+    const up = await this.sb.storage.from("poruke").upload(put, uBlob(dataUrl), { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    const r = await this.sb.from("messages").insert({ conversation_id: +convId, sender_id: this.korisnik.id, body: "📷 Fotografija", kind: "slika", payload: { put } });
+    if (r.error) throw r.error;
+  }
+  async adresaSlikePoruke(put) {
+    this.slikePoruka ||= {};
+    if (this.slikePoruka[put]) return this.slikePoruka[put];
+    const { data, error } = await this.sb.storage.from("poruke").createSignedUrl(put, 3600);
+    if (error) throw error;
+    return (this.slikePoruka[put] = data.signedUrl);
+  }
+
   // Izmena sopstvenog oglasa (baza beleži datum izmene)
   async izmeniOglas(id, polja) {
     const { error } = await this.sb.from("listings").update(polja).eq("id", id);
@@ -598,7 +635,7 @@ class Server {
     if (error) throw error;
   }
   async mojiSviOglasi() {
-    const { data, error } = await this.sb.from("listings").select("id,title,status,removed_reason,price,final_price,is_auction,ends_at,created_at,edited_at,category,subcategory,photos,thumb").eq("seller_id", this.korisnik.id).order("created_at", { ascending: false });
+    const { data, error } = await this.sb.from("listings").select("id,title,status,removed_reason,price,final_price,is_auction,ends_at,created_at,edited_at,expires_at,bumped_at,category,subcategory,photos,thumb").eq("seller_id", this.korisnik.id).order("created_at", { ascending: false });
     if (error) throw error;
     return data;
   }
@@ -622,7 +659,7 @@ class Server {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, async (p) => {
         const t = { nadmasen: "Neko je ponudio više od tebe", pobeda: "Pobedio si na licitaciji", prodato: "Tvoja licitacija je završena", bez_ponuda: "Licitacija je završena bez ponuda",
           istice: "Licitacija koju pratiš uskoro ističe", trazim: "Pojavilo se nešto što tražiš", nova_ponuda: "Nova ponuda na tvom oglasu", pracenje: "Novi oglas prodavca kog pratiš",
-          pojeftinilo: "Pojeftinio je oglas koji pratiš", dogadjaj: `@${p.new.payload?.prodavac} dolazi da prodaje`, podsetnik: "Sutra je događaj na koji ideš", ponuda: { prihvati: "Ponuda je prihvaćena", odbij: "Ponuda je odbijena" }[p.new.payload?.odluka] || "Odgovor na ponudu" }[p.new.kind];
+          pojeftinilo: "Pojeftinio je oglas koji pratiš", istek: "Tvoj oglas uskoro ističe", oceni: "Oceni prodavca", dogadjaj: `@${p.new.payload?.prodavac} dolazi da prodaje`, podsetnik: "Sutra je događaj na koji ideš", ponuda: { prihvati: "Ponuda je prihvaćena", odbij: "Ponuda je odbijena" }[p.new.payload?.odluka] || "Odgovor na ponudu" }[p.new.kind];
         if (t) toast(`${t}: ${p.new.payload?.naslov || ""}`, "bell");
         await this.brojNeprocitanih();
         if (trenutna().startsWith("/obavestenja")) prerender();

@@ -187,9 +187,10 @@ function nitHtml(c) {
       <div style="flex:1"><b>@${esc(c.sagovornik)}</b> ${novBedz(PRODAVCI[c.sagovornik])}${c.listing_id ? `<a class="small link" href="/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
     <ol class="msgs" id="poruke-lista"><li class="msg system chat-tip">${SAVETI_KRATKO}</li>${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
-      ${m.kind === "offer" ? ponudaUPoruci(m) : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
+      ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
       ${m.sender_id && m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
     <form class="reply" id="odgovorForm" data-conv="${c.id}"><label class="sr" for="odgovorTekst">Odgovor</label>
+      <label class="btn btn-ghost poruka-foto" title="Pošalji fotografiju" aria-label="Pošalji fotografiju">${ikona("camera")}<input type="file" accept="image/*" class="sr" data-poruka-foto="${c.id}"></label>
       <textarea id="odgovorTekst" name="tekst" rows="2" maxlength="2000" placeholder="Napiši poruku…" required></textarea>
       <button class="btn btn-primary" type="submit" aria-label="Pošalji">${ikona("arrow")}</button></form>`;
 }
@@ -216,6 +217,8 @@ const OBAV = {
   prijava: ["shield", (p) => `${p.automatski ? "Automatska prijava" : "Nova prijava"} za pregled: ${p.detalji || p.razlog}${p.otvorenih > 1 ? ` (otvorenih: ${p.otvorenih})` : ""}`, () => "/admin?t=prijave"],
   dogadjaj: ["calendar", (p) => `@${p.prodavac} dolazi da prodaje na „${p.naslov}” (${p.grad})${p.napomena ? ": " + p.napomena : ""}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   podsetnik: ["calendar", (p) => `Sutra: „${p.naslov}” u ${p.vreme}, ${p.mesto}, ${p.grad}`, (p) => `/dogadjaj/${p.dogadjaj}`],
+  istek: ["clock", (p) => `Tvoj oglas „${p.naslov}” uskoro ističe: produži ga jednim klikom`, (p, n) => `/oglas/${n.listing_id}`],
+  oceni: ["star", (p) => `Kako je prošla kupovina „${p.naslov}”? Oceni @${p.prodavac}`, (p) => `/prodavac/${encodeURIComponent(p.prodavac)}#oceni`],
   pojeftinilo: ["tag", (p) => `„${p.naslov}” je pojeftinio: ${rsd(p.iznos)} umesto ${rsd(p.staro)}`, (p, n) => `/oglas/${n.listing_id}`],
   ponuda: ["tag", (p) => `@${p.od} je ${p.odluka === "prihvati" ? "prihvatio" : "odbio"} tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”`, (p) => `/poruke/${p.razgovor}`],
 };
@@ -345,4 +348,27 @@ document.addEventListener("submit", async (e) => {
     toast("Nalog je obrisan. Hvala što si bio deo Geek Srbije.", "check");
     idiNa("/");
   } catch (err) { msg.textContent = porukaGreske(err); dugme.disabled = false; dugme.lastChild.textContent = "Obriši zauvek"; }
+});
+
+// Fotografije u porukama: slanje (smanjena na 1400 px) i prikaz preko kratkotrajnih potpisanih adresa
+document.addEventListener("change", async (e) => {
+  const inp = e.target.closest?.("[data-poruka-foto]");
+  if (!inp || !inp.files?.[0]) return;
+  const conv = inp.dataset.porukaFoto, lbl = inp.closest("label");
+  lbl.classList.add("salje");
+  try { await SERVER.posaljiSlikuUPoruci(conv, await smanjiSliku(inp.files[0], 1400, 0.82)); otvoriRazgovor(conv); }
+  catch (err) { toast(porukaGreske(err), "close"); }
+  lbl.classList.remove("salje"); inp.value = "";
+});
+function ucitajSlikePoruka() {
+  document.querySelectorAll("[data-poruka-slika] img:not([src])").forEach((img) => {
+    SERVER.adresaSlikePoruke(img.parentElement.dataset.porukaSlika).then((u) => { img.src = u; }, () => { img.alt = "Fotografija nije dostupna"; });
+  });
+}
+new MutationObserver(() => { if (document.querySelector("[data-poruka-slika] img:not([src])")) ucitajSlikePoruka(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-poruka-slika]");
+  if (!b) return;
+  const src = b.querySelector("img")?.src;
+  if (src) otvoriLightbox([src], 0, "Fotografija iz poruke");
 });

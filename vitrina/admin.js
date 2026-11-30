@@ -6,7 +6,7 @@ const RAZLOZI = {
   uvredljivo: "Uvredljivo ponašanje", spam: "Spam ili duplikat", pogresna_kategorija: "Pogrešna kategorija", drugo: "Nešto drugo",
   automatski: "Automatski: sumnjiva reč",
 };
-const STATUS_OGLASA = { active: "Aktivan", sold: "Prodat", removed: "Uklonjen" };
+const STATUS_OGLASA = { active: "Aktivan", sold: "Prodat", removed: "Uklonjen", ended: "Završen", expired: "Istekao" };
 const vremeKratko = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /* ---------- opšti modal sa poljima ---------- */
@@ -290,15 +290,18 @@ async function mojiOglasiHtml() {
         <span class="small muted">${esc(k.naziv)}${pod ? ` · ${esc(pod.naziv)}` : ""}${o.is_auction ? " · licitacija" : ""}</span>
         <b>${o.status === "removed" ? esc(o.title) : `<a href="/oglas/${o.id}">${esc(o.title)}</a>`}</b>
         <span class="small muted">Objavljeno ${vremeKratko(o.created_at)}${o.edited_at ? ` · izmenjeno ${esc(kadIzmenjeno(Date.parse(o.edited_at)))}` : ""}</span>
+        ${aktivan && o.expires_at ? `<span class="small ${Date.parse(o.expires_at) - Date.now() < 5 * 864e5 ? "down" : "muted"}">Važi još ${Math.max(0, Math.ceil((Date.parse(o.expires_at) - Date.now()) / 864e5))} dana</span>` : ""}
         ${o.removed_reason ? `<span class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</span>` : ""}
       </div>
       ${aktivan ? `<div class="mo-dugmad">
         <button class="btn btn-sm-o" data-izmeni-oglas="${o.id}">${ikona("tag", "sm")}Izmeni</button>
         <button class="btn btn-sm-o" data-status="${o.id}:sold">${ikona("check", "sm")}Prodato</button>
-        <button class="btn btn-sm-o" data-status="${o.id}:removed" aria-label="Ukloni oglas">${ikona("trash", "sm")}</button></div>` : ""}
+        ${Date.now() - Date.parse(o.bumped_at || o.created_at) >= 7 * 864e5 ? `<button class="btn btn-sm-o" data-osvezi="${o.id}" title="Na vrh liste i još 60 dana">${ikona("arrow", "sm")}Osveži</button>` : ""}
+        <button class="btn btn-sm-o" data-status="${o.id}:removed" aria-label="Ukloni oglas">${ikona("trash", "sm")}</button></div>`
+        : o.status === "expired" ? `<div class="mo-dugmad"><button class="btn btn-primary btn-sm" data-osvezi="${o.id}">${ikona("arrow", "sm")}Obnovi oglas</button></div>` : ""}
     </article>`;
   };
-  return `<div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span><span><b>${broj("removed")}</b> uklonjenih</span>
+  return `<div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span>${broj("expired") ? `<span><b>${broj("expired")}</b> isteklih</span>` : ""}<span><b>${broj("removed")}</b> uklonjenih</span>
       <a class="btn btn-primary btn-sm" href="/dodaj">${ikona("plus", "sm")}Novi oglas</a></div>
     <div class="moji-oglasi">${oglasi.map(kartica).join("")}</div>`;
 }

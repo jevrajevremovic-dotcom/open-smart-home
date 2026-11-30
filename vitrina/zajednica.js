@@ -30,6 +30,13 @@ const zvezdice = (n) => `<span class="stars" aria-label="Ocena ${n} od 5">${[1, 
 // Kontakt prodavca: ime i telefon (dugmad za poziv, Viber, WhatsApp) samo ako ih je prodavac izabrao da prikaže
 const TELEFON_RE = /^\+?[0-9][0-9 /-]{5,19}$/;
 const medjunarodni = (t) => { const c = String(t).replace(/[^0-9+]/g, "").replace(/^\+/, ""); return c.startsWith("381") ? c : c.startsWith("0") ? "381" + c.slice(1) : c; };
+// „Obično odgovara za …“ (iz poruka poslednjih 90 dana; prikazuje se tek posle 3 razgovora)
+function odgovaraHtml(ime) {
+  const m = SERVER?.vremeOdgovora(ime);
+  if (m == null) return "";
+  const t = m < 60 ? "za manje od sat vremena" : m < 240 ? "za par sati" : m < 1440 ? "u toku dana" : m < 4320 ? "za dan-dva" : null;
+  return t ? `<span class="odgovara">${ikona("message", "sm")}Obično odgovara ${t}</span>` : "";
+}
 function kontaktHtml(ime, mali = false) {
   if (!SERVER || !ime) return "";
   const k = SERVER.kontakt(ime);
@@ -60,7 +67,7 @@ RUTE.prodavac = ([ime]) => {
       <div>
         <span class="eyebrow">Profil kolekcionara</span>
         <h1>@${esc(ime)}</h1>
-        ${kontaktHtml(ime)}
+        ${kontaktHtml(ime)}${odgovaraHtml(ime)}
         <p class="muted">${[proverenBedz(p, "Proveren prodavac"), p.grad && `${ikona("pin", "sm")} ${gradLink(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
         ${bedzeviHtml(ime, true)}
         ${p.paketPopust ? `<p class="deal" style="margin-top:8px">${ikona("tag", "sm")}<b>${p.paketPopust.od}+ stvari = −${p.paketPopust.pct}%</b> <span class="muted small">Dodaj oglase u paket i pošalji jednu ponudu.</span></p>` : ""}
@@ -84,7 +91,7 @@ RUTE.prodavac = ([ime]) => {
       ${ime === ja() ? `<a href="/kolekcija">Uredi kolekciju ${ikona("arrow", "sm")}</a>` : ""}</div>
       ${p.polica.length ? `<div class="daska" role="list">${p.polica.map(policaKnjiga).join("")}</div>`
         : ime === ja() ? prazno("shelf", "Dodaj predmete iz kolekcije, i one koji nisu na prodaju.", "/kolekcija", "Dodaj na policu") : `<p class="muted">Polica je prazna.</p>`}</section>
-    ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel"><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
+    ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel" id="oceni" ${location.hash === "#oceni" ? "open" : ""}><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
       <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px">
         <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
         <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošla kupovina?"></textarea></label>
@@ -92,7 +99,7 @@ RUTE.prodavac = ([ime]) => {
         <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form></details></section>` : ""}
     ${p.recenzije.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Posle kupovine</span><h2>Recenzije</h2></div></div>
       <ul class="reviews">${p.recenzije.map((r) => `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div><p>${esc(r.tekst)}</p></li>`).join("")}</ul></section>` : ""}`;
-  return { html, naslov: `@${ime}` };
+  return { html, naslov: `@${ime}`, posle: () => { if (location.hash === "#oceni") document.getElementById("oceni")?.scrollIntoView({ block: "center" }); } };
 };
 
 // Profil: predmet stoji na drvenoj polici (visina i nagib se menjaju da izgleda prirodno)

@@ -40,6 +40,8 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
     case "ponuda": return p.odluka === "prihvati"
       ? { naslov: "Ponuda je prihvaćena", tekst: `@${p.od} je prihvatio tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Dogovorite plaćanje i slanje.`, link: razgovor, dugme: "Piši prodavcu" }
       : { naslov: "Ponuda je odbijena", tekst: `@${p.od} nije prihvatio ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Možeš da pošalješ novu.`, link: oglas, dugme: "Pogledaj oglas" };
+    case "istek": return { naslov: "Tvoj oglas uskoro ističe", tekst: `„${p.naslov}” ističe ${new Date(String(p.kraj)).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long", timeZone: "Europe/Belgrade" })}. Ako je još na prodaju, produži ga jednim klikom: ide na vrh liste i važi još 60 dana.`, link: oglas, dugme: "Produži oglas" };
+    case "oceni": return { naslov: `Kako je prošla kupovina od @${p.prodavac}?`, tekst: `Kupio si „${p.naslov}”. Oceni prodavca: ocene pomažu drugima da biraju pouzdane prodavce.`, link: `${SITE}/prodavac/${encodeURIComponent(String(p.prodavac))}#oceni`, dugme: "Oceni prodavca" };
     case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
     default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Geek Srbiju" };
   }
@@ -187,12 +189,46 @@ async function posaljiNedeljni() {
   return { poslato: uspeli.length, greske };
 }
 
+/* ---------- nedeljni izveštaj administratoru (ponedeljkom) ---------- */
+async function posaljiAdminIzvestaj() {
+  if (!env("SMTP_HOST")) return { poslato: 0 };
+  const iz = await rpc("admin_izvestaj", {}) as Record<string, number> & { primaoci: string[] };
+  if (!iz?.primaoci?.length) return { poslato: 0 };
+  const red = (naziv: string, n: number, upozori = false) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${esc(naziv)}</td><td align="right" style="padding:8px 0;border-bottom:1px solid #eee;${DN};font-size:22px;color:${upozori && n ? "#c2410c" : "#0f0f0f"}">${n}</td></tr>`;
+  const html = `<!doctype html><html lang="sr"><body style="margin:0;background:#e9e9e9;font-family:Arial,Helvetica,sans-serif;color:#0f0f0f">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 10px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff">
+    <tr><td style="background:#0f0f0f;padding:16px 22px;color:#fff;${DN};font-size:20px">Geek Srbija · nedeljni izveštaj</td></tr>
+    <tr><td style="padding:16px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px">
+      ${red("Novi korisnici (7 dana)", iz.novi_korisnici)}${red("Ukupno korisnika", iz.korisnika)}${red("Novi oglasi (7 dana)", iz.novi_oglasi)}
+      ${red("Aktivni oglasi", iz.aktivni_oglasi)}${red("Prodato (7 dana)", iz.prodato)}${red("Poruke (7 dana)", iz.poruka)}
+      ${red("Otvorene prijave", iz.otvorene_prijave, true)}${red("Greške na sajtu (7 dana)", iz.greske, true)}${red("Istekli oglasi", iz.istekli)}${red("Uključen nedeljni pregled", iz.nedeljni_pregled)}
+    </table></td></tr>
+    <tr><td align="center" style="padding:6px 22px 22px"><a href="${SITE}/admin" style="display:inline-block;background:#fd4b22;color:#0f0f0f;text-decoration:none;padding:12px 24px;border-radius:10px;${DN};font-size:18px">Otvori administraciju</a></td></tr>
+  </table></td></tr></table></body></html>`;
+  const text = `Geek Srbija, nedeljni izveštaj\nNovi korisnici: ${iz.novi_korisnici}\nNovi oglasi: ${iz.novi_oglasi}\nAktivni oglasi: ${iz.aktivni_oglasi}\nProdato: ${iz.prodato}\nPoruke: ${iz.poruka}\nOtvorene prijave: ${iz.otvorene_prijave}\nGreške: ${iz.greske}\n${SITE}/admin\n`;
+  const sifrovano = env("SMTP_SECURE", "true") === "true";
+  const posta = new SMTPClient({
+    connection: { hostname: env("SMTP_HOST"), port: Number(env("SMTP_PORT", "465")), tls: sifrovano,
+      auth: env("SMTP_USER") ? { username: env("SMTP_USER"), password: env("SMTP_PASS") } : undefined },
+    debug: sifrovano ? undefined : { allowUnsecure: true, noStartTLS: true },
+  });
+  let poslato = 0;
+  for (const adresa of iz.primaoci) {
+    try { await posta.send({ from: env("SMTP_FROM"), to: adresa, subject: `Geek Srbija: ${iz.novi_oglasi} novih oglasa, ${iz.otvorene_prijave} otvorenih prijava`, content: text, html }); poslato++; }
+    catch (e) { console.error("Izveštaj nije poslat:", (e as Error).message); }
+  }
+  try { await posta.close(); } catch { /* */ }
+  return { poslato };
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get("Authorization") !== `Bearer ${env("CRON_SECRET")}` || !env("CRON_SECRET")) {
     return new Response("Zabranjeno", { status: 401 });
   }
-  const telo = await req.json().catch(() => ({})) as { nedeljni?: boolean };
+  const telo = await req.json().catch(() => ({})) as { nedeljni?: boolean; admin?: boolean };
   if (telo?.nedeljni) return Response.json({ nedeljni: await posaljiNedeljni() });
+  if (telo?.admin) return Response.json({ admin: await posaljiAdminIzvestaj() });
   const push = await posaljiPush().catch((e) => { console.error("Push:", e); return { poslato: 0, greske: 1 }; });
   const sve: Obavestenje[] = await rpc("obavestenja_za_slanje", {});
   if (!sve.length || !env("SMTP_HOST")) return Response.json({ poslato: 0, push });

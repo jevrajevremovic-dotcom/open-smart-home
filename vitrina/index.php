@@ -97,7 +97,16 @@ if ($prvi === '') {
   }
   $k = isset($q['kat']) ? kategorija($q['kat']) : null;
   $filter = 'status=eq.active';
-  if ($k) {
+  $v = null;
+  if ($k && isset($q['pod'])) foreach ($k['vrste'] ?? [] as $x) if ($x['id'] === $q['pod']) $v = $x;
+  if ($k && $v) {
+    // Vrsta u kategoriji (npr. Bonelli stripovi, Funko Pop figure): svoja strana za Google
+    $s['naslov'] = $v['naziv'] . ' – ' . $k['naziv'] . ': oglasi kolekcionara | Geek Srbija';
+    $s['opis'] = $v['naziv'] . ($v['opis'] ? ' (' . rtrim($v['opis'], '…') . ')' : '') . ' – ' . mb_strtolower($k['naziv'], 'UTF-8') . ' na prodaju u Srbiji. Kupuj, licitiraj i menjaj sa kolekcionarima na Geek Srbiji.';
+    $s['kanon'] = GS_BAZA . '/oglasi?kat=' . rawurlencode($k['id']) . '&pod=' . rawurlencode($v['id']);
+    $filter .= '&category=eq.' . rawurlencode($k['id']) . '&subcategory=eq.' . rawurlencode($v['id']);
+    $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'], '/oglasi?kat=' . $k['id']], [$v['naziv'], '/oglasi?kat=' . $k['id'] . '&pod=' . $v['id']]]);
+  } elseif ($k) {
     $s['naslov'] = $k['naziv'] . ' – oglasi kolekcionara | Geek Srbija';
     $s['opis'] = $k['naziv'] . ': oglasi kolekcionara iz cele Srbije. Kupuj, licitiraj i menjaj na Geek Srbiji.';
     $s['kanon'] = GS_BAZA . '/oglasi?kat=' . rawurlencode($k['id']);
@@ -126,8 +135,9 @@ if ($prvi === '') {
     $k = kategorija($o['category']);
     $cena = $o['final_price'] ?: $o['price'];
     $prodato = $o['status'] !== 'active';
-    $s['naslov'] = $o['title'] . ' – ' . rsd($cena) . ($prodato ? ' (prodato)' : '') . ' | Geek Srbija';
-    $s['opis'] = kratko(($prodato ? 'Prodato. ' : '') . $o['title'] . ', ' . mb_strtolower($o['condition'], 'UTF-8') . ', ' . rsd($cena) . ', ' . $o['city'] . '. ' . $o['description']);
+    $oznaka = $o['status'] === 'expired' ? 'istekao' : 'prodato';
+    $s['naslov'] = $o['title'] . ' – ' . rsd($cena) . ($prodato ? " ($oznaka)" : '') . ' | Geek Srbija';
+    $s['opis'] = kratko(($prodato ? ucfirst($oznaka) . '. ' : '') . $o['title'] . ', ' . mb_strtolower($o['condition'], 'UTF-8') . ', ' . rsd($cena) . ', ' . $o['city'] . '. ' . $o['description']);
     $s['kanon'] = GS_BAZA . '/oglas/' . (int)$o['id'];
     $s['tip'] = 'product';
     $slike = array_map('slika', $o['photos'] ?: []);
@@ -144,7 +154,7 @@ if ($prvi === '') {
     if ($slike) $proizvod['image'] = $slike;
     $s['ld'][] = array_filter($proizvod);
     $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'] ?? 'Oglasi', '/oglasi?kat=' . $o['category']], [$o['title'], '/oglas/' . (int)$o['id']]]);
-    $s['telo'] = '<h1>' . h($o['title']) . '</h1><p><b>' . rsd($cena) . '</b>' . ($prodato ? ' (prodato)' : '') . ' · ' . h($o['condition']) . ' · ' . h($o['city'])
+    $s['telo'] = '<h1>' . h($o['title']) . '</h1><p><b>' . rsd($cena) . '</b>' . ($prodato ? " ($oznaka)" : '') . ' · ' . h($o['condition']) . ' · ' . h($o['city'])
       . ($o['is_auction'] ? ' · licitacija' : '') . '</p>'
       . ($slike ? '<img src="' . h($slike[0]) . '" alt="' . h($o['title']) . '" width="600" height="600" style="max-width:100%;height:auto">' : '')
       . '<p>' . nl2br(h($o['description'])) . '</p>'

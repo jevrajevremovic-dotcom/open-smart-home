@@ -8,7 +8,10 @@ $dodaj = function ($put, $izmena = null) use (&$adrese) { $adrese[] = [GS_BAZA .
 
 foreach (['/', '/oglasi', '/oglasi?tip=licitacija', '/katalog', '/gradovi', '/serijali', '/dogadjaji', '/trazim',
           '/vodic-stanja', '/proveren-prodavac', '/bedzevi', '/bezbedna-kupovina', '/o-sajtu', '/uslovi', '/privatnost'] as $p) $dodaj($p);
-foreach ($GS_PODACI['kategorije'] as $k) $dodaj('/oglasi?kat=' . rawurlencode($k['id']));
+foreach ($GS_PODACI['kategorije'] as $k) {
+  $dodaj('/oglasi?kat=' . rawurlencode($k['id']));
+  foreach ($k['vrste'] ?? [] as $v) if ($v['id'] !== 'ostalo') $dodaj('/oglasi?kat=' . rawurlencode($k['id']) . '&pod=' . rawurlencode($v['id']));
+}
 
 $oglasi = sb('listings?select=id,city,seller_id,created_at&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];
 $gradovi = []; $prodavci = [];

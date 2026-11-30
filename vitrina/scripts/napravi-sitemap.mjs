@@ -14,14 +14,14 @@ if (!izlaz || !domen) { console.error("Upotreba: node scripts/napravi-sitemap.mj
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ctx = {};
 vm.runInNewContext(`${await readFile(path.join(ROOT, "data.js"), "utf8")}\n${await readFile(path.join(ROOT, "katalog-data.js"), "utf8")}
-Object.assign(globalThis.__izlaz, { KATEGORIJE, GRADOVI, KATALOG });`, { __izlaz: ctx, Date, Object, Math, JSON });
+Object.assign(globalThis.__izlaz, { KATEGORIJE, GRADOVI, KATALOG, PODKATEGORIJE });`, { __izlaz: ctx, Date, Object, Math, JSON });
 
 const bezKvacica = (s) => s.toLowerCase().replace(/đ/g, "dj").normalize("NFD").replace(/[̀-ͯ]/g, "");
 const slug = (g) => bezKvacica(g).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const baza = `https://${domen.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
 // Podaci za serverski SEO (seo/podaci.json): kategorije i gradovi; mapu sajta pravi sitemap.php iz baze
 await writeFile(path.join(izlaz, "seo", "podaci.json"), JSON.stringify({
-  kategorije: ctx.KATEGORIJE.map((k) => ({ id: k.id, naziv: k.naziv })),
+  kategorije: ctx.KATEGORIJE.map((k) => ({ id: k.id, naziv: k.naziv, vrste: (ctx.PODKATEGORIJE[k.id] || []).map((p) => ({ id: p.id, naziv: p.naziv, opis: p.opis || "" })) })),
   gradovi: Object.fromEntries(ctx.GRADOVI.map((g) => [slug(g), g])),
 }));
 await writeFile(path.join(izlaz, "robots.txt"), `User-agent: *

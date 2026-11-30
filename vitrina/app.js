@@ -762,7 +762,9 @@ function ruta() {
 }
 
 function osveziZaglavlje(aktivna) {
-  const n = zelje().length;
+  // Broj na srcu = oglasi koji se vide na listi želja (prodati, uklonjeni i sakriveni oglasi se ne broje)
+  const aktivni = new Set(sviOglasi().map((o) => o.id));
+  const n = new Set(zelje().filter((id) => aktivni.has(id))).size;
   const c = $("#wishCount");
   c.textContent = n; c.dataset.n = n;
   osveziObavestenja();

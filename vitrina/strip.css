@@ -447,3 +447,13 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .top .nav > a:not(.btn) { padding: 8px 6px; }
   .top .icon-link { min-width: 38px; }
 }
+
+/* „BAM!“ prasak ide na levu ivicu iznad nalepnice sa cenom, da se ne sudaraju (uske kartice na telefonu) */
+.prasak { bottom: auto; top: 36%; }
+@media (max-width: 560px) {
+  .prasak { width: 58px; height: 58px; font-size: 15px; left: -10px; top: 34%; }
+  .prasak.p-popust { font-size: 17px; }
+  .prasak.p-istice { font-size: 11px; }
+  .nalepnica { font-size: 19px; padding: 6px 10px 6px 19px; right: -8px; bottom: 12px; }
+  .nalepnica s { font-size: 12px; }
+}

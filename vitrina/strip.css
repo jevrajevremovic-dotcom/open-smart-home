@@ -312,3 +312,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .cene-head { margin-bottom: 28px; row-gap: 14px; }
 .cene-head + * { margin-top: 0; }
 .cene-head h1 { letter-spacing: 0; }
+
+/* novi znak (narandžasta kartica sa „GS“) je malo nakrivljen, pa mu treba malo više mesta */
+.logo { gap: 12px; }
+.logo-img { width: 42px; height: 42px; }
+.logo:hover .logo-img { transform: rotate(4deg) scale(1.05); }
+.logo-img { transition: transform .25s var(--ease); }

@@ -47,7 +47,7 @@ RUTE.privatnost = () => ({ naslov: "Politika privatnosti", html: pravnaStrana("P
   ["podaci", "2. Koje podatke prikupljamo", `<ul>
     <li><b>Nalog:</b> e-mail adresa, korisničko ime, lozinka (čuva se samo u šifrovanom obliku), ime i prezime, broj telefona, grad i opis profila ako ih uneseš. Ime i prezime i broj telefona su privatni: drugi ih vide samo ako sam izabereš da ih prikažeš (telefon samo prijavljenim korisnicima).</li>
     <li><b>Ono što objaviš:</b> oglasi sa fotografijama, ponude na licitacijama, ponude za nižu cenu, kolekcija (polica), potrage „Tražim“, recenzije, predlozi događaja, prijave na događaje.</li>
-    <li><b>Poruke</b> koje razmenjuješ sa drugim korisnicima, uključujući ponude za razmenu.</li>
+    <li><b>Poruke</b> koje razmenjuješ sa drugim korisnicima, uključujući ponude za razmenu. Poruke vide samo dvoje učesnika razgovora. Kad je poruka prijavljena (od strane korisnika ili automatske zaštite od prevara), moderator vidi tu poruku i najviše 10 poruka pre i posle nje iz istog razgovora, samo radi provere prijave; svaki takav pregled se beleži.</li>
     <li><b>Podešavanja:</b> lista želja, praćeni prodavci i oglasi, blokirani korisnici, oznake „imam / želim“, izbor e-mail i push obaveštenja.</li>
     <li><b>Push obaveštenja:</b> ako ih uključiš, adresa push servisa tvog pregledača i ključevi za šifrovanje poruka (bez broja telefona).</li>
     <li><b>Tehnički podaci:</b> IP adresa i podaci o pregledaču u sistemskim zapisima servera i servisa za zaštitu (kratkotrajno, radi bezbednosti).</li></ul>

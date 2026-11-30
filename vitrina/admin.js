@@ -112,7 +112,9 @@ async function tabPrijave(params) {
         <div class="ai-top"><span class="badge ${r.reason === "automatski" ? "b-auction" : "b-trade"}">${esc(RAZLOZI[r.reason])}</span>
           <span class="muted small">${vremeKratko(r.created_at)} · ${r.reporter ? "prijavio @" + esc(r.reporter.username) : "sistem"}</span></div>
         ${r.listing ? `<p><b>Oglas:</b> <a class="link" href="/oglas/${r.listing.id}">${esc(r.listing.title)}</a> <span class="muted small">(${STATUS_OGLASA[r.listing.status]}${r.listing.removed_reason ? ": " + esc(r.listing.removed_reason) : ""})</span></p>` : ""}
-        ${r.message ? `<blockquote class="quoted">${esc(r.message.body)}</blockquote>` : ""}
+        ${r.message ? `<blockquote class="quoted">${esc(r.message.body)}</blockquote>
+          <button type="button" class="btn btn-sm-o" data-razgovor-prijave="${r.id}">${ikona("message", "sm")}Prikaži razgovor oko poruke</button>
+          <span class="small muted">do 10 poruka pre i posle; upisuje se u dnevnik</span><div class="razgovor-prijave" id="rzp-${r.id}"></div>` : ""}
         ${prodavac ? `<p><b>Korisnik:</b> <a class="link" href="/prodavac/${encodeURIComponent(prodavac.username)}">@${esc(prodavac.username)}</a></p>` : ""}
         ${r.details ? `<p class="muted">„${esc(r.details)}”</p>` : ""}
         ${r.status !== "open" ? `<p class="small muted">${r.status === "resolved" ? "Rešeno" : "Odbačeno"} ${r.resolved_at ? vremeKratko(r.resolved_at) : ""}${r.resolution_note ? ": " + esc(r.resolution_note) : ""}</p>` : ""}
@@ -203,7 +205,7 @@ async function tabDnevnik() {
   if (error) throw error;
   const RADNJE = { ukloni: "uklonio oglas", vrati: "vratio oglas", istakni: "istakao oglas", skini_istaknuto: "skinuo isticanje", proveri: "proverio korisnika",
     skini_proveru: "skinuo proveru", blokiraj: "blokirao korisnika", odblokiraj: "odblokirao korisnika", postavi_moderatora: "postavio moderatora",
-    ukloni_moderatora: "uklonio moderatora", resolved: "rešio prijavu", dismissed: "odbacio prijavu", automatski_sklonjen: "automatski sklonio oglas", nalog_obrisan: "nalog obrisan" };
+    ukloni_moderatora: "uklonio moderatora", pregled_razgovora: "pregledao razgovor", resolved: "rešio prijavu", dismissed: "odbacio prijavu", automatski_sklonjen: "automatski sklonio oglas", nalog_obrisan: "nalog obrisan" };
   const imePoId = Object.fromEntries(Object.values(PRODAVCI).map((p) => [p.id, p.ime]));
   if (!data.length) return `<p class="muted">Dnevnik je prazan.</p>`;
   return `<ol class="log">${data.map((l) => `<li><time class="small muted">${vremeKratko(l.created_at)}</time>
@@ -366,4 +368,20 @@ document.addEventListener("click", async (e) => {
     toast({ odobri: "Objavljeno", odbij: "Predlog je odbijen", obrisi: "Obrisano" }[akcija], "check");
     osveziAdmin();
   } catch (err) { toast(porukaGreske(err), "close"); }
+});
+
+// Razgovor oko prijavljene poruke (samo za prijave poruka; baza upisuje svako otvaranje u dnevnik)
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-razgovor-prijave]");
+  if (!b) return;
+  const mesto = document.getElementById("rzp-" + b.dataset.razgovorPrijave);
+  if (mesto.childElementCount) { mesto.innerHTML = ""; b.lastChild.textContent = "Prikaži razgovor oko poruke"; return; }
+  b.disabled = true;
+  const { data, error } = await SERVER.sb.rpc("razgovor_uz_prijavu", { p_prijava: +b.dataset.razgovorPrijave });
+  b.disabled = false;
+  if (error) return toast(porukaGreske(error), "close");
+  mesto.innerHTML = data.length ? `<ol class="rzp-lista">${data.map((m) => `<li class="${m.prijavljena ? "prijavljena" : ""}">
+      <span class="small muted">${m.posiljalac ? "@" + esc(m.posiljalac) : "Sistem"} · ${vremeKratko(m.poslato)}${m.prijavljena ? " · <b>prijavljena poruka</b>" : ""}</span>
+      <p>${esc(m.tekst).replace(/\n/g, "<br>")}</p></li>`).join("")}</ol>` : `<p class="small muted">Razgovor je obrisan.</p>`;
+  b.lastChild.textContent = "Sakrij razgovor";
 });

@@ -27,6 +27,23 @@ function profilPodaci(ime) {
 const mesec = (ym) => new Date(ym + "-01").toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" });
 const zvezdice = (n) => `<span class="stars" aria-label="Ocena ${n} od 5">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= Math.round(n) ? "on" : ""}">${ikona("star")}</span>`).join("")}</span>`;
 
+// Kontakt prodavca: ime i telefon (dugmad za poziv, Viber, WhatsApp) samo ako ih je prodavac izabrao da prikaže
+const TELEFON_RE = /^\+?[0-9][0-9 /-]{5,19}$/;
+const medjunarodni = (t) => { const c = String(t).replace(/[^0-9+]/g, "").replace(/^\+/, ""); return c.startsWith("381") ? c : c.startsWith("0") ? "381" + c.slice(1) : c; };
+function kontaktHtml(ime, mali = false) {
+  if (!SERVER || !ime) return "";
+  const k = SERVER.kontakt(ime);
+  if (!k || (!k.ime && !k.imaTelefon)) return "";
+  const broj = k.telefon ? medjunarodni(k.telefon) : "";
+  return `<div class="kontakt ${mali ? "mali" : ""}">
+    ${k.ime ? `<span class="kontakt-ime">${ikona("user", "sm")}${esc(k.ime)}</span>` : ""}
+    ${k.telefon ? `<span class="kontakt-dugmad"><a class="btn btn-sm-o" href="tel:+${broj}">${ikona("phone", "sm")}${esc(k.telefon)}</a>
+      <a class="btn btn-sm-o kontakt-viber" href="viber://chat?number=%2B${broj}">Viber</a>
+      <a class="btn btn-sm-o kontakt-wa" href="https://wa.me/${broj}" target="_blank" rel="noopener">WhatsApp</a></span>`
+      : k.imaTelefon ? `<a class="link small" href="/prijava?posle=${encodeURIComponent(trenutna())}">${ikona("lock", "sm")}Prijavi se da vidiš broj telefona</a>` : ""}
+  </div>`;
+}
+
 RUTE.prodavac = ([ime]) => {
   ime = decodeURIComponent(ime || "");
   SERVER?.ucitajProfil(ime);
@@ -43,6 +60,7 @@ RUTE.prodavac = ([ime]) => {
       <div>
         <span class="eyebrow">Profil kolekcionara</span>
         <h1>@${esc(ime)}</h1>
+        ${kontaktHtml(ime)}
         <p class="muted">${[proverenBedz(p, "Proveren prodavac"), p.grad && `${ikona("pin", "sm")} ${gradLink(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
         ${bedzeviHtml(ime, true)}
         ${p.paketPopust ? `<p class="deal" style="margin-top:8px">${ikona("tag", "sm")}<b>${p.paketPopust.od}+ stvari = −${p.paketPopust.pct}%</b> <span class="muted small">Dodaj oglase u paket i pošalji jednu ponudu.</span></p>` : ""}

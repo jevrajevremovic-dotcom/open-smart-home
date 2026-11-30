@@ -17,13 +17,101 @@ const KATEGORIJE = [
   { id: "tablice", naziv: "Stare tablice", ikona: "plate", boja: "#1E3A8A" },
 ];
 // Vrste stripova (podkategorije kategorije „stripovi“) i prepoznavanje iz naslova
-const PODKATEGORIJE = { stripovi: [
-  { id: "manga", naziv: "Manga", opis: "One Piece, Naruto, Berserk…", re: /manga|one piece|naruto|dragon ball|berserk|attack on titan|death note|bleach|jojo|chainsaw|demon slayer|my hero|tokyo ghoul|vagabond/ },
-  { id: "bonelli", naziv: "Bonelli", opis: "Zagor, Tex, Dylan Dog, Mister No…", re: /zagor|\btex\b|dylan dog|dilan dog|mister no|martin myst|nathan never|julia|dampyr|ken parker|komandant mark|kapetan mark|bonelli|magi[cč]ni vetar/ },
-  { id: "americki", naziv: "Američki", opis: "Marvel, DC, Image…", re: /batman|superman|spider|spajder|x-men|marvel|avengers|osvetnici|flash|hulk|wolverine|daredevil|wonder woman|watchmen|walking dead|sandman|\bsaga\b|hellboy|deadpool|justice league|dc comics|image comics/ },
-  { id: "evropski", naziv: "Evropski", opis: "Asterix, Alan Ford, Thorgal…", re: /asterix|asteriks|tintin|lucky luke|tali[cč]ni tom|blueberry|thorgal|alan ford|corto maltese|spirou|largo winch|[sš]trumpf|smurf|valerian|\bblek\b|mirko i slavko|diabolik/ },
-  { id: "ostalo", naziv: "Ostalo", opis: "Domaći, albumi, fanzini…" },
-] };
+const PODKATEGORIJE = {
+  stripovi: [
+    { id: "manga", naziv: "Manga", opis: "One Piece, Naruto, Berserk…", re: /manga|one piece|naruto|dragon ball|berserk|attack on titan|death note|bleach|jojo|chainsaw|demon slayer|my hero|tokyo ghoul|vagabond/ },
+    { id: "bonelli", naziv: "Bonelli", opis: "Zagor, Tex, Dylan Dog, Mister No…", re: /zagor|\btex\b|dylan dog|dilan dog|mister no|martin myst|nathan never|julia|dampyr|ken parker|komandant mark|kapetan mark|bonelli|magi[cč]ni vetar/ },
+    { id: "americki", naziv: "Američki", opis: "Marvel, DC, Image…", re: /batman|superman|spider|spajder|x-men|marvel|avengers|osvetnici|flash|hulk|wolverine|daredevil|wonder woman|watchmen|walking dead|sandman|\bsaga\b|hellboy|deadpool|justice league|dc comics|image comics/ },
+    { id: "evropski", naziv: "Evropski", opis: "Asterix, Alan Ford, Thorgal…", re: /asterix|asteriks|tintin|lucky luke|tali[cč]ni tom|blueberry|thorgal|alan ford|corto maltese|spirou|largo winch|[sš]trumpf|smurf|valerian|\bblek\b|mirko i slavko|diabolik/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "Domaći, albumi, fanzini…" }],
+  drustvene: [
+    { id: "strateske", naziv: "Strateške (euro igre)", opis: "Wingspan, Terraforming Mars…", re: /wingspan|terraforming|brass|scythe|twilight|ark nova|everdell|agricola|strateg/ },
+    { id: "porodicne", naziv: "Porodične", opis: "Catan, Carcassonne, Azul…", re: /carcassonne|ticket to ride|catan|azul|kingdomino|splendor|porodi/ },
+    { id: "kooperativne", naziv: "Kooperativne", opis: "Pandemic, Gloomhaven…", re: /pandemic|spirit island|gloomhaven|hanabi|the crew|arkham|kooperativ/ },
+    { id: "party", naziv: "Party igre", opis: "Codenames, Dixit, Alias…", re: /codenames|dixit|exploding|\buno\b|party|activity|alias|taboo/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "Šah, puzzle, dečije igre…" }],
+  kartice: [
+    { id: "pokemon", naziv: "Pokémon", opis: "", re: /pok[eé]mon|pikachu|charizard/ },
+    { id: "magic", naziv: "Magic: The Gathering", opis: "", re: /magic|\bmtg\b/ },
+    { id: "yugioh", naziv: "Yu-Gi-Oh!", opis: "", re: /yu-?gi/ },
+    { id: "sportske", naziv: "Sportske kartice", opis: "Panini, Topps, NBA…", re: /topps|\bnba\b|sportsk|fudbalsk[ae] kartic/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "Lorcana, One Piece TCG…" }],
+  figure: [
+    { id: "funko", naziv: "Funko Pop!", opis: "", re: /funko/ },
+    { id: "akcione", naziv: "Akcione figure", opis: "Marvel Legends, Hot Toys, NECA…", re: /marvel legends|action figure|hot toys|mcfarlane|neca|akcion/ },
+    { id: "anime", naziv: "Anime figure", opis: "Figma, Nendoroid, Banpresto…", re: /anime|figma|nendoroid|banpresto/ },
+    { id: "statue", naziv: "Statue i biste", opis: "", re: /statu|bista|\bbust\b|1\/4|1\/6/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  videoigre: [
+    { id: "konzole", naziv: "Konzole", opis: "PlayStation, Nintendo, Xbox…", re: /konzol|console/ },
+    { id: "playstation", naziv: "PlayStation igre", opis: "PS3, PS4, PS5", re: /ps[345]\b|playstation [345]/ },
+    { id: "nintendo", naziv: "Nintendo igre", opis: "Switch, Wii, 3DS", re: /switch|\bwii\b|3ds/ },
+    { id: "xbox", naziv: "Xbox igre", opis: "", re: /xbox/ },
+    { id: "pc", naziv: "PC igre", opis: "", re: /\bpc\b|steam/ },
+    { id: "retro", naziv: "Retro", opis: "PS1, NES, Sega, Game Boy…", re: /\bps1\b|\bps2\b|\bnes\b|snes|sega|atari|commodore|game ?boy|retro/ },
+    { id: "oprema", naziv: "Oprema i dodaci", opis: "Kontroleri, kablovi…", re: /d[žz]ojstik|kontroler|controller|punja[cč]/ }],
+  muzika: [
+    { id: "ploce", naziv: "Gramofonske ploče", opis: "LP, singlovi", re: /\blp\b|vinil|plo[čc]a|gramofon/ },
+    { id: "cd", naziv: "CD", opis: "", re: /\bcd\b|compact disc/ },
+    { id: "kasete", naziv: "Kasete", opis: "", re: /kaset|\bmc\b/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "Gramofoni, posteri, DVD koncerti…" }],
+  numizmatika: [
+    { id: "kovanice", naziv: "Kovanice", opis: "", re: /kovanic|nov[čc]i[ćc]|kovan/ },
+    { id: "novcanice", naziv: "Novčanice", opis: "", re: /nov[čc]anic/ },
+    { id: "marke", naziv: "Poštanske marke", opis: "", re: /mark[ae]\b|markic|filatel|\bfdc\b/ },
+    { id: "razglednice", naziv: "Razglednice", opis: "", re: /razglednic/ },
+    { id: "medalje", naziv: "Medalje i ordenje", opis: "", re: /medalj|orden/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  lego: [
+    { id: "starwars", naziv: "Star Wars", opis: "", re: /star wars/ },
+    { id: "technic", naziv: "Technic", opis: "", re: /technic/ },
+    { id: "city", naziv: "City", opis: "", re: /\bcity\b/ },
+    { id: "ideas", naziv: "Ideas i Icons", opis: "Kompleti za odrasle", re: /ideas|creator expert|icons/ },
+    { id: "harrypotter", naziv: "Harry Potter", opis: "", re: /harry potter/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "Ninjago, Friends, delovi…" }],
+  slicice: [
+    { id: "fudbal", naziv: "Fudbal i sport", opis: "Euro, Svetsko prvenstvo…", re: /euro|svetsko|mundijal|world cup|fudbal|liga|uefa/ },
+    { id: "crtani", naziv: "Crtani i filmovi", opis: "Disney, Marvel…", re: /disney|diznij|crtan|film/ },
+    { id: "anime", naziv: "Anime i igre", opis: "Pokémon, Dragon Ball…", re: /pok[eé]mon|anime|dragon ball/ },
+    { id: "albumi", naziv: "Albumi", opis: "Puni i prazni albumi", re: /album/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  modeli: [
+    { id: "autici", naziv: "Autići", opis: "Hot Wheels, Matchbox…", re: /hot wheels|matchbox|auti[ćc]/ },
+    { id: "modeli", naziv: "Modeli vozila", opis: "1:18, 1:24, 1:43", re: /1:18|1:24|1:43|diecast|die-cast/ },
+    { id: "makete", naziv: "Makete i kitovi", opis: "Revell, Tamiya, Airfix…", re: /maket|\bkit\b|revell|tamiya|airfix/ },
+    { id: "vozici", naziv: "Vozići", opis: "Märklin, Piko…", re: /vozi[ćc]|m[äa]rklin|piko/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  minijature: [
+    { id: "warhammer40k", naziv: "Warhammer 40k", opis: "", re: /40k|space marine|warhammer 40/ },
+    { id: "sigmar", naziv: "Age of Sigmar", opis: "", re: /sigmar|\baos\b/ },
+    { id: "rpg", naziv: "D&D i RPG", opis: "", re: /d&d|dungeons|\brpg\b|pathfinder/ },
+    { id: "boje", naziv: "Boje i alat", opis: "", re: /citadel|boj[ae]\b|vallejo|kist/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  igracke: [
+    { id: "retro", naziv: "Retro igračke", opis: "He-Man, Transformers…", re: /he-man|transformers|tamagotchi|retro|gi joe/ },
+    { id: "lutke", naziv: "Lutke", opis: "Barbie i druge", re: /barbie|lutk/ },
+    { id: "plisane", naziv: "Plišane", opis: "", re: /pli[šs]/ },
+    { id: "kinder", naziv: "Kinder figurice", opis: "", re: /kinder/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  film: [
+    { id: "dvd", naziv: "DVD", opis: "", re: /\bdvd\b/ },
+    { id: "bluray", naziv: "Blu-ray i 4K", opis: "", re: /blu-?ray|\b4k\b|uhd|steelbook/ },
+    { id: "vhs", naziv: "VHS", opis: "", re: /\bvhs\b/ },
+    { id: "posteri", naziv: "Posteri", opis: "", re: /poster/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  odeca: [
+    { id: "majice", naziv: "Majice", opis: "", re: /majic|t-?shirt/ },
+    { id: "duksevi", naziv: "Duksevi", opis: "", re: /duks|hoodie/ },
+    { id: "jakne", naziv: "Jakne", opis: "", re: /jakn/ },
+    { id: "kape", naziv: "Kape", opis: "", re: /\bkap[aeu]\b|ka[čc]ket/ },
+    { id: "cosplay", naziv: "Cosplay", opis: "", re: /cosplay/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  tablice: [
+    { id: "jugoslovenske", naziv: "Jugoslovenske", opis: "SFRJ, SRJ", re: /sfrj|jugosl|\byu\b/ },
+    { id: "srpske", naziv: "Srpske", opis: "", re: /srbij|srpsk/ },
+    { id: "strane", naziv: "Strane", opis: "", re: /nema[čc]k|italij|austrij|strane|\busa\b/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+};
 const podkategorija = (k, id) => (PODKATEGORIJE[k] || []).find((p) => p.id === id);
 const prepoznajPodkategoriju = (k, tekst) => (PODKATEGORIJE[k] || []).find((p) => p.re && p.re.test(String(tekst).toLowerCase()))?.id || "";
 // Spojene kategorije (stari linkovi, keš u pregledaču, stari oglasi): stari id → novi

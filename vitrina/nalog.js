@@ -28,6 +28,13 @@ RUTE.prijava = (_, params) => {
         <label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" value="${esc(k.ime)}" autocomplete="username">
           <span class="help">3–24 znaka: mala slova, brojevi i donja crta.</span></label>
         <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option ${k.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
+        <fieldset class="field"><legend>Kontakt <span class="muted small">(privatno: drugi vide samo ono što označiš)</span></legend>
+          <div class="two"><label class="field" style="margin:0"><span class="small">Ime i prezime</span><input name="full_name" maxlength="80" autocomplete="name" value="${esc(k.imePrezime || "")}"></label>
+          <label class="field" style="margin:0"><span class="small">Broj telefona</span><input name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(k.telefon || "")}" placeholder="064 123 4567"></label></div>
+          <span class="small" style="display:block;margin-top:12px;font-weight:600">Šta se vidi na profilu i oglasima</span>
+          <label class="check-inline"><input type="checkbox" name="show_name" ${k.prikaziIme ? "checked" : ""}> Ime i prezime</label>
+          <label class="check-inline"><input type="checkbox" name="show_phone" ${k.prikaziTelefon ? "checked" : ""}> Broj telefona, sa dugmadima za poziv, Viber i WhatsApp (samo prijavljenim korisnicima)</label>
+          <span class="help">Korisničko ime, grad i oglasi se uvek vide.</span></fieldset>
         <label class="field"><span>O meni</span><textarea name="bio" rows="3" maxlength="500" placeholder="Šta skupljaš, šta menjaš…">${esc(k.bio || "")}</textarea></label>
         <fieldset class="field"><legend>Popust kad kupac uzme više stvari <span class="muted small">(nije obavezno)</span></legend>
           <div class="two"><label class="field" style="margin:0"><span class="small">Od koliko stvari</span><select name="bundle_min"><option value="">Bez popusta</option>${[2, 3, 4, 5].map((n) => `<option value="${n}" ${k.paketMin === n ? "selected" : ""}>${n} ili više</option>`).join("")}</select></label>
@@ -56,7 +63,13 @@ RUTE.prijava = (_, params) => {
     <form class="form-card" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}" novalidate>
       ${registracija ? `<label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="zagor_fan">
         <span class="help">3–24 znaka: mala slova, brojevi i donja crta. Velika slova i razmake pretvaramo sami.</span></label>
-        <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>` : ""}
+        <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
+        <label class="field"><span>Ime i prezime</span><input name="full_name" required maxlength="80" autocomplete="name" placeholder="Marko Marković"></label>
+        <label class="field"><span>Broj telefona</span><input name="phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="064 123 4567">
+          <span class="help">Ime i telefon su privatni. Ispod biraš šta drugi vide; sve menjaš kasnije u nalogu.</span></label>
+        <fieldset class="field prikaz-izbor"><legend>Šta se vidi na profilu i oglasima</legend>
+          <label class="check-inline"><input type="checkbox" name="show_name"> Ime i prezime</label>
+          <label class="check-inline"><input type="checkbox" name="show_phone"> Broj telefona (samo prijavljenim korisnicima)</label></fieldset>` : ""}
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
       <label class="field"><span>Lozinka</span><input name="password" type="password" required minlength="6" autocomplete="${registracija ? "new-password" : "current-password"}"></label>
       ${turnstileHtml()}<p class="form-msg" id="authMsg" role="alert"></p>
@@ -76,13 +89,15 @@ document.addEventListener("submit", async (e) => {
     const greska = (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); };
     f.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
     if (f.dataset.r === "1" && !/^[a-z0-9_]{3,24}$/.test(d.username || "")) return greska("username", "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta.");
+    if (f.dataset.r === "1" && (d.full_name || "").trim().length < 2) return greska("full_name", "Upiši ime i prezime.");
+    if (f.dataset.r === "1" && !TELEFON_RE.test((d.phone || "").trim())) return greska("phone", "Upiši broj telefona, na primer 064 123 4567.");
     if (!f.email.checkValidity()) return greska("email", "Upiši ispravnu e-mail adresu.");
     if ((d.password || "").length < 6) return greska("password", "Lozinka mora imati bar 6 znakova.");
     const dugme = f.querySelector("[type=submit]"); dugme.disabled = true; msg.textContent = "";
     try {
       if (f.dataset.r === "1") {
         if (PRODAVCI[d.username]) throw new Error("To korisničko ime je zauzeto.");
-        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null }, emailRedirectTo: location.origin + location.pathname, captchaToken: await captchaToken() } });
+        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null, full_name: d.full_name.trim(), phone: d.phone.trim(), show_name: !!d.show_name, show_phone: !!d.show_phone }, emailRedirectTo: location.origin + location.pathname, captchaToken: await captchaToken() } });
         if (error) throw error;
         if (!data.session) { msg.className = "form-msg ok"; msg.textContent = "Poslali smo ti e-mail. Klikni na link da potvrdiš nalog."; dugme.disabled = false; return; }
       } else {
@@ -96,8 +111,10 @@ document.addEventListener("submit", async (e) => {
   } else if (f.id === "profilForm") {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("profilMsg");
+    if ((d.phone || "").trim() && !TELEFON_RE.test(d.phone.trim())) { msg.textContent = "Broj telefona nije ispravan (npr. 064 123 4567)."; return; }
+    if (d.show_phone && !(d.phone || "").trim()) { msg.textContent = "Upiši broj telefona da bi mogao da ga prikažeš."; return; }
     try { await SERVER.sacuvajProfil({ username: d.username, city: d.city || null, bio: d.bio || null, email_notifications: !!d.email_notifications,
-      bundle_min: d.bundle_min && d.bundle_pct ? +d.bundle_min : null, bundle_pct: d.bundle_min && d.bundle_pct ? +d.bundle_pct : null }, !!d.nedeljni_pregled); toast("Profil je sačuvan", "check"); ruta(); }
+      bundle_min: d.bundle_min && d.bundle_pct ? +d.bundle_min : null, bundle_pct: d.bundle_min && d.bundle_pct ? +d.bundle_pct : null }, !!d.nedeljni_pregled, { full_name: (d.full_name || "").trim() || null, phone: (d.phone || "").trim() || null, show_name: !!d.show_name, show_phone: !!d.show_phone }); toast("Profil je sačuvan", "check"); ruta(); }
     catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); }
   } else if (f.id === "odgovorForm") {
     e.preventDefault();

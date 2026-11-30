@@ -470,7 +470,8 @@ function oglas(id) {
       <div class="panel seller">
         <span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
         <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${proverenBedz(p)} ${bedzeviMali(p.ime)}
-          <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${p.ocena}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div></div>
+          <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${p.ocena}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div>
+          ${o.prodavac !== ja() ? kontaktHtml(p.ime, true) : ""}</div>
         ${dugmePrati(p.ime)}
         ${o.licitacija && o.prodavac !== ja() ? `<button class="btn" data-msg aria-label="Pošalji poruku prodavcu">${ikona("message")}</button>` : ""}
       </div>
@@ -884,7 +885,7 @@ document.addEventListener("submit", (e) => {
     if (+d.cena > CENA_ZA_SLIKU && !SLIKE_FORMA.length) { toast(`Za oglase preko ${rsd(CENA_ZA_SLIKU)} dodaj bar jednu svoju fotografiju predmeta`, "camera"); f.querySelector("[type=file]")?.closest("label,div")?.scrollIntoView({ block: "center" }); return; }
     const novi = {
       id: "m" + Date.now(), naslov: d.naslov.trim(), kat: d.kat, stanje: d.stanje, cena: +d.cena,
-      prodavac: ja(), grad: d.grad, razmena: !!d.razmena, paket: !!d.paket, dana: 0, opis: d.opis.trim(), pod: d.kat === "stripovi" ? d.pod || undefined : undefined,
+      prodavac: ja(), grad: d.grad, razmena: !!d.razmena, paket: !!d.paket, dana: 0, opis: d.opis.trim(), pod: PODKATEGORIJE[d.kat] ? d.pod || undefined : undefined,
       slike: [...SLIKE_FORMA],
       ...dodaciIzForme(f),
       ...trzisteIzForme(f),
@@ -1029,8 +1030,8 @@ serverInit()
 function poljePodkategorije(k, izabrano = "") {
   const lista = PODKATEGORIJE[k];
   if (!lista) return `<div id="podField" hidden></div>`;
-  return `<label class="field" id="podField"><span>Vrsta stripa</span><select name="pod"><option value="">Izaberi…</option>${lista.map((p) => `<option value="${p.id}" ${izabrano === p.id ? "selected" : ""}>${p.naziv} (${p.opis})</option>`).join("")}</select>
-    <span class="help">Kupci filtriraju stripove po vrsti.</span></label>`;
+  return `<label class="field" id="podField"><span>${k === "stripovi" ? "Vrsta stripa" : "Vrsta"}</span><select name="pod"><option value="">Izaberi…</option>${lista.map((p) => `<option value="${p.id}" ${izabrano === p.id ? "selected" : ""}>${p.naziv}${p.opis ? ` (${p.opis})` : ""}</option>`).join("")}</select>
+    <span class="help">Kupci filtriraju oglase po vrsti.</span></label>`;
 }
 document.addEventListener("change", (e) => {
   if (e.target.name !== "kat" || !e.target.closest("#addForm, #izmenaForm")) return;

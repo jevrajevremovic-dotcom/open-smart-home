@@ -601,3 +601,16 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .izmenjeno { display: inline-flex; align-items: center; gap: 4px; color: var(--cijan, var(--primary)); font-weight: 600; }
 :root[data-theme="light"] .izmenjeno { color: #0E7C86; }
 .eyebrow a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* kontakt prodavca (ime, telefon, Viber, WhatsApp) */
+.kontakt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 10px; }
+.kontakt.mali { margin: 8px 0 0; }
+.kontakt-ime { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.kontakt-dugmad { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.kontakt-dugmad .btn-sm-o { min-height: 38px; font-weight: 700; }
+.kontakt-viber { border-color: #7360F2 !important; color: #B4A9FF !important; }
+.kontakt-wa { border-color: #25D366 !important; color: #6FE39B !important; }
+:root[data-theme="light"] .kontakt-viber { color: #5B47D6 !important; }
+:root[data-theme="light"] .kontakt-wa { color: #128C4A !important; }
+.prikaz-izbor { border: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.prikaz-izbor legend { font-weight: 600; font-size: 15px; margin-bottom: 6px; }

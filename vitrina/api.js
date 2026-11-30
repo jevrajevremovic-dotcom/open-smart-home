@@ -49,6 +49,7 @@ async function serverInit() {
     if (id === poslednji) return; // osvežen token ili isti korisnik: ništa se ne menja
     poslednji = id;
     setTimeout(async () => {
+      SERVER.kontakti = {}; // vidljivost telefona zavisi od prijave
       await SERVER.prijavaIzSesije();
       await Promise.all([SERVER.osveziKorisnika(), SERVER.ucitajZajednicu()]); // moderator vidi predloge, autor svoje
       SERVER.sacuvajKes();
@@ -133,13 +134,15 @@ class Server {
     const { data } = await this.sb.auth.getSession();
     const u = data.session?.user;
     if (!u) { this.korisnik = null; return; }
-    const [{ data: p }, { data: st }, { data: nedeljni }] = await Promise.all([
+    const [{ data: p }, { data: st }, { data: nedeljni }, { data: priv }] = await Promise.all([
       this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct").eq("id", u.id).single(),
       this.sb.rpc("moj_status"),
       this.sb.rpc("moj_nedeljni_pregled").then((r) => r, () => ({ data: false })),
+      this.sb.from("profile_private").select("full_name,phone,show_name,show_phone").eq("id", u.id).maybeSingle().then((r) => r, () => ({ data: null })),
     ]);
     this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
       emailObavestenja: st?.[0]?.email_notifications !== false, nedeljniPregled: nedeljni === true,
+      imePrezime: priv?.full_name || "", telefon: priv?.phone || "", prikaziIme: !!priv?.show_name, prikaziTelefon: !!priv?.show_phone,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };
   }
 
@@ -373,7 +376,7 @@ class Server {
       city: o.grad, description: o.opis, trade: o.razmena, bundle: o.paket, is_auction: !!o.licitacija,
       items: o.stavke || [], shipping: o.dostava || [],
       catalog_id: o.katalog || null, grade: o.ocenaStanja || null, accepts_offers: o.ponude !== false,
-      subcategory: o.kat === "stripovi" ? o.pod || null : null,
+      subcategory: PODKATEGORIJE[o.kat] ? o.pod || null : null,
       ends_at: o.licitacija ? new Date(o.licitacija.kraj).toISOString() : null,
     };
     const { data, error } = await this.sb.from("listings").insert(red).select("id").single();
@@ -517,6 +520,19 @@ class Server {
     await this.ucitajProdavce();
   }
 
+  // Javni kontakt prodavca (ime i telefon samo ako ih je on izabrao da prikaže; telefon samo prijavljenima)
+  kontakt(ime) {
+    this.kontakti ||= {};
+    if (!ime || ime in this.kontakti) return this.kontakti[ime] || null;
+    this.kontakti[ime] = null;
+    this.sb.rpc("javni_kontakt", { p_username: ime }).then(({ data }) => {
+      const k = data?.[0];
+      this.kontakti[ime] = k ? { ime: k.ime || "", telefon: k.telefon || "", imaTelefon: !!k.ima_telefon } : { ime: "", telefon: "", imaTelefon: false };
+      if (k && (k.ime || k.ima_telefon)) prerender();
+    }, () => {});
+    return null;
+  }
+
   // Izmena sopstvenog oglasa (baza beleži datum izmene)
   async izmeniOglas(id, polja) {
     const { error } = await this.sb.from("listings").update(polja).eq("id", id);
@@ -524,9 +540,14 @@ class Server {
     await this.osveziOglas(id);
   }
 
-  async sacuvajProfil(polja, nedeljni) {
+  async sacuvajProfil(polja, nedeljni, privatno) {
     const { error } = await this.sb.from("profiles").update(polja).eq("id", this.korisnik.id);
     if (error) throw error;
+    if (privatno) {
+      const r = await this.sb.from("profile_private").upsert({ id: this.korisnik.id, ...privatno, updated_at: new Date().toISOString() });
+      if (r.error) throw r.error;
+      delete this.kontakti?.[this.korisnik.ime];
+    }
     if (typeof nedeljni === "boolean") { const r = await this.sb.rpc("postavi_nedeljni_pregled", { p_ukljuci: nedeljni }); if (r.error) throw r.error; }
     await this.prijavaIzSesije();
     await this.ucitajProdavce();

@@ -45,7 +45,7 @@ RUTE.privatnost = () => ({ naslov: "Politika privatnosti", html: pravnaStrana("P
   "Ovde piše koje podatke o tebi obrađujemo, zašto, koliko dugo i koja prava imaš, u skladu sa Zakonom o zaštiti podataka o ličnosti („Sl. glasnik RS“, br. 87/2018).", [
   ["rukovalac", "1. Ko obrađuje podatke", `<p>Rukovalac podacima je fizičko lice koje vodi nekomercijalni projekat Geek Srbija (sajt geeksrbija.in.rs), bez firme i bez komercijalne namere. Podatke obrađujemo samo da bi sajt radio, ne prodajemo ih i ne koristimo za reklame. Za sva pitanja o podacima i za ostvarivanje prava piši na ${mejl}; na zahtev ti dostavljamo i lične podatke rukovaoca.</p>`],
   ["podaci", "2. Koje podatke prikupljamo", `<ul>
-    <li><b>Nalog:</b> e-mail adresa, korisničko ime, lozinka (čuva se samo u šifrovanom obliku), grad i opis profila ako ih uneseš.</li>
+    <li><b>Nalog:</b> e-mail adresa, korisničko ime, lozinka (čuva se samo u šifrovanom obliku), ime i prezime, broj telefona, grad i opis profila ako ih uneseš. Ime i prezime i broj telefona su privatni: drugi ih vide samo ako sam izabereš da ih prikažeš (telefon samo prijavljenim korisnicima).</li>
     <li><b>Ono što objaviš:</b> oglasi sa fotografijama, ponude na licitacijama, ponude za nižu cenu, kolekcija (polica), potrage „Tražim“, recenzije, predlozi događaja, prijave na događaje.</li>
     <li><b>Poruke</b> koje razmenjuješ sa drugim korisnicima, uključujući ponude za razmenu.</li>
     <li><b>Podešavanja:</b> lista želja, praćeni prodavci i oglasi, blokirani korisnici, oznake „imam / želim“, izbor e-mail i push obaveštenja.</li>
@@ -58,7 +58,7 @@ RUTE.privatnost = () => ({ naslov: "Politika privatnosti", html: pravnaStrana("P
     <li><b>E-mail i push obaveštenja:</b> tvoja saglasnost, koju isključuješ u podešavanjima naloga ili na uređaju u svakom trenutku.</li>
     <li><b>Ispunjavanje zakonskih obaveza</b> kada to zatraži nadležni organ.</li></ul>
     <p>Podatke ne prodajemo, ne koristimo za reklame i nemamo pratioce za oglašavanje ni analitiku trećih strana.</p>`],
-  ["javno", "4. Šta je javno vidljivo", `<p>Korisničko ime, grad, opis profila, oglasi, ponude na licitacijama (korisničko ime i iznos), recenzije, javna polica i javne potrage, kao i to da dolaziš kao prodavac na događaj. Tvoja e-mail adresa, poruke, lista želja, koga pratiš i koga si blokirao <b>nisu javni</b>.</p>`],
+  ["javno", "4. Šta je javno vidljivo", `<p>Korisničko ime, grad, opis profila, ime i prezime i broj telefona ako si izabrao da ih prikažeš, oglasi, ponude na licitacijama (korisničko ime i iznos), recenzije, javna polica i javne potrage, kao i to da dolaziš kao prodavac na događaj. Tvoja e-mail adresa, poruke, lista želja, koga pratiš i koga si blokirao <b>nisu javni</b>.</p>`],
   ["obradjivaci", "5. Ko još učestvuje u obradi", `<ul>
     <li><b>Supabase</b> (baza podataka, nalozi, fotografije, slanje obaveštenja), serveri u Evropskoj uniji (Irska).</li>
     <li><b>Superhosting</b> (Srbija): hosting sajta i slanje e-mailova.</li>

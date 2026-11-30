@@ -293,3 +293,14 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .cats-vise { margin-top: 18px; }
   .gs-bela .cond-row { margin-top: 20px; }
 }
+
+/* filteri: natpisi poravnati levo, jednaki razmaci; na telefonu otvoren filter zadržava razmake */
+.filters .f-row { align-items: stretch; gap: 8px; }
+.filters .f-row > .lg, .filters .f-row > legend { text-align: left; font-size: 12px; margin: 0; }
+.filters { gap: 18px; }
+@media (max-width: 900px) {
+  .filters.open { display: flex; padding: 18px 16px 20px; gap: 20px; }
+  .filters select, .filters input[type=number] { min-height: 46px; }
+  .filters .f-chip { min-height: 44px; }
+}
+.filters fieldset.f-row > legend { margin-bottom: 8px; }

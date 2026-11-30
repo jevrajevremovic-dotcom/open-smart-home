@@ -273,13 +273,34 @@ document.addEventListener("submit", async (e) => {
 });
 
 /* ---------- moji oglasi (na strani naloga) ---------- */
+// Moj nalog → Moji oglasi: kartice sa slikom, stanjem i dugmadima (izmeni, prodato, ukloni)
 async function mojiOglasiHtml() {
   const oglasi = await SERVER.mojiSviOglasi();
-  if (!oglasi.length) return `<p class="muted">Još nemaš oglasa. <a class="link" href="/dodaj">Objavi prvi</a>.</p>`;
-  return `<ul class="admin-list">${oglasi.map((o) => `<li class="admin-item"><div class="ai-main">
-      <div class="ai-top"><span class="badge ${o.status === "removed" ? "b-auction" : ""}">${STATUS_OGLASA[o.status]}</span><span class="muted small">${vremeKratko(o.created_at)}</span></div>
-      <p>${o.status === "removed" ? esc(o.title) : `<a class="link" href="/oglas/${o.id}">${esc(o.title)}</a>`} · ${rsd(o.price)}</p>
-      ${o.removed_reason ? `<p class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</p>` : ""}</div></li>`).join("")}</ul>`;
+  if (!oglasi.length) return prazno("tag", "Još nemaš oglasa. Objavi prvi: besplatno je i traje minut.", "/dodaj", "Objavi oglas");
+  const broj = (s) => oglasi.filter((o) => o.status === s).length;
+  const kartica = (o) => {
+    const k = kat(o.category), slika = o.thumb || o.photos?.[0], aktivan = o.status === "active";
+    const cena = o.final_price || o.price, pod = podkategorija(o.category, o.subcategory);
+    return `<article class="moj-oglas ${aktivan ? "" : "neaktivan"}">
+      <a class="mo-slika" href="${o.status === "removed" ? "#" : `/oglas/${o.id}`}" style="background:${k.boja}" ${o.status === "removed" ? 'tabindex="-1" aria-hidden="true"' : ""}>
+        ${slika ? `<img src="${SERVER.url(slika)}" alt="" loading="lazy" decoding="async">` : ikona(k.ikona)}
+        <span class="mo-status s-${o.status}">${STATUS_OGLASA[o.status] || o.status}</span>
+        <span class="nalepnica mala">${rsd(cena)}</span></a>
+      <div class="mo-info">
+        <span class="small muted">${esc(k.naziv)}${pod ? ` · ${esc(pod.naziv)}` : ""}${o.is_auction ? " · licitacija" : ""}</span>
+        <b>${o.status === "removed" ? esc(o.title) : `<a href="/oglas/${o.id}">${esc(o.title)}</a>`}</b>
+        <span class="small muted">Objavljeno ${vremeKratko(o.created_at)}${o.edited_at ? ` · izmenjeno ${esc(kadIzmenjeno(Date.parse(o.edited_at)))}` : ""}</span>
+        ${o.removed_reason ? `<span class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</span>` : ""}
+      </div>
+      ${aktivan ? `<div class="mo-dugmad">
+        <button class="btn btn-sm-o" data-izmeni-oglas="${o.id}">${ikona("tag", "sm")}Izmeni</button>
+        <button class="btn btn-sm-o" data-status="${o.id}:sold">${ikona("check", "sm")}Prodato</button>
+        <button class="btn btn-sm-o" data-status="${o.id}:removed" aria-label="Ukloni oglas">${ikona("trash", "sm")}</button></div>` : ""}
+    </article>`;
+  };
+  return `<div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span><span><b>${broj("removed")}</b> uklonjenih</span>
+      <a class="btn btn-primary btn-sm" href="/dodaj">${ikona("plus", "sm")}Novi oglas</a></div>
+    <div class="moji-oglasi">${oglasi.map(kartica).join("")}</div>`;
 }
 
 /* ---------- događaji: predlozi korisnika i sa kalendara sajmova ---------- */

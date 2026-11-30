@@ -7,7 +7,7 @@ RUTE.prijava = (_, params) => {
   const posle = params.get("posle") || "/";
   if (SERVER.korisnik) {
     const k = SERVER.korisnik;
-    return { naslov: "Moj nalog", html: `<section class="form">
+    return { naslov: "Moj nalog", html: `<section class="form nalog-strana">
       <span class="eyebrow">${ikona("user", "sm")} Moj nalog</span>
       <h1>@${esc(k.ime)}</h1>
       <p class="muted">${esc(k.email)}${k.proveren ? ` · <span class="verified">${ikona("verified", "sm")} Proveren prodavac</span>` : ""}</p>
@@ -19,6 +19,7 @@ RUTE.prijava = (_, params) => {
         <a href="/trazim">${ikona("bell")}<b>Tražim</b><span>obaveštenja o novom</span></a>
         <a href="/poruke">${ikona("message")}<b>Poruke</b><span>razgovori</span></a>
       </nav>
+      <section class="nalog-oglasi"><div class="section-head"><div><h2>Moji oglasi</h2></div></div><div id="mojiOglasi">${skeletKartice(4)}</div></section>
       <section class="nalog-polica"><div class="section-head"><div><h2>Moja polica</h2></div><a href="/kolekcija">${kolekcija().length ? "Uredi policu" : "Dodaj na policu"} ${ikona("arrow", "sm")}</a></div>
         ${kolekcija().length ? `<div class="daska" role="list">${kolekcija().slice(0, 8).map(policaKnjiga).join("")}</div>
           <p class="small muted">Predmeti sa police se vide na tvom javnom profilu. Nabavne cene vidiš samo ti.</p>`
@@ -48,7 +49,6 @@ RUTE.prijava = (_, params) => {
       ${pushPanelHtml()}
       <div style="margin-top:12px">${dugmeInstaliraj("btn btn-ghost")}</div>
       ${SERVER.moderator ? `<a class="panel shop-compare" href="/admin"><span class="si">${ikona("shield")}</span><span style="flex:1"><b>Administracija</b><span class="small muted" style="display:block">Prijave, oglasi, korisnici i dnevnik</span></span>${ikona("arrow")}</a>` : ""}
-      <h2 style="margin:32px 0 14px;font-size:26px">Moji oglasi</h2><div id="mojiOglasi"><p class="muted">Učitavam…</p></div>
       <details class="panel danger-zone" style="margin-top:32px"><summary><b>Obriši nalog</b></summary>
         <p class="small muted" style="margin-top:10px">Brišu se profil, svi tvoji oglasi i fotografije, poruke, ponude, kolekcija, serijali, lista želja i obaveštenja. Ovo ne može da se vrati.
         Predmeti koje si dodao u katalog i predloženi događaji ostaju na sajtu, bez tvog imena.</p>
@@ -147,7 +147,7 @@ document.addEventListener("click", async (e) => {
   if (st) {
     const [id, status] = st.dataset.status.split(":");
     if (status === "removed" && !confirm("Ukloniti oglas? Neće se više prikazivati na sajtu.")) return;
-    try { await SERVER.promeniStatus(id, status); toast(status === "sold" ? "Oglas je označen kao prodat" : "Oglas je uklonjen", "check"); idiNa("/prodavac/" + encodeURIComponent(ja())); }
+    try { await SERVER.promeniStatus(id, status); toast(status === "sold" ? "Oglas je označen kao prodat" : "Oglas je uklonjen", "check"); trenutna().startsWith("/prijava") ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja())); }
     catch (err) { toast(porukaGreske(err), "close"); }
   }
 });

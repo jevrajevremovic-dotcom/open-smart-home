@@ -533,6 +533,41 @@ class Server {
     return null;
   }
 
+  // Putanja u skladištu iz javnog URL-a fotografije
+  putanjaSlike(url) { const i = String(url).indexOf("/object/public/oglasi/"); return i < 0 ? null : decodeURIComponent(String(url).slice(i + 22).split("?")[0]); }
+
+  // Fotografije posle izmene oglasa: zadržane ostaju, nove se otpremaju, uklonjene se brišu iz skladišta,
+  // mala slika se pravi iznova ako se promenila naslovna. `slike` su URL-ovi postojećih ili data URL-ovi novih.
+  async sacuvajSlikeOglasa(id, slike, stare, staraMala) {
+    const uid = this.korisnik.id, putanje = [];
+    for (const [i, src] of slike.entries()) {
+      const postojeca = String(src).startsWith("data:") ? null : this.putanjaSlike(src);
+      if (postojeca) { putanje.push(postojeca); continue; }
+      const put = `${uid}/${id}/${i + 1}-${Date.now()}.jpg`;
+      const up = await this.sb.storage.from("oglasi").upload(put, uBlob(src), { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      putanje.push(put);
+    }
+    // za otiske i malu sliku trebaju data URL-ovi (postojeće se preuzimaju iz skladišta)
+    const kaoData = async (src) => String(src).startsWith("data:") ? src
+      : await fetch(src).then((r) => r.blob()).then((b) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); }));
+    let mala = staraMala || null;
+    if (putanje[0] !== stare[0] || !mala) {
+      mala = null;
+      if (slike.length) try {
+        const m = await smanjiSliku(uBlob(await kaoData(slike[0])), 400, 0.78);
+        const put = `${uid}/${id}/mala-${Date.now()}.jpg`;
+        const up = await this.sb.storage.from("oglasi").upload(put, uBlob(m), { contentType: "image/jpeg" });
+        if (!up.error) mala = put;
+      } catch { /* bez male slike */ }
+    }
+    const otisci = await Promise.all(slike.map(kaoData)).then(otisciSlika).catch(() => []);
+    const { error } = await this.sb.from("listings").update({ photos: putanje, photo_hashes: otisci, thumb: mala }).eq("id", id);
+    if (error) throw error;
+    const visak = [...stare.filter((p) => !putanje.includes(p)), ...(staraMala && staraMala !== mala ? [staraMala] : [])];
+    if (visak.length) await this.sb.storage.from("oglasi").remove(visak).catch(() => {});
+  }
+
   // Izmena sopstvenog oglasa (baza beleži datum izmene)
   async izmeniOglas(id, polja) {
     const { error } = await this.sb.from("listings").update(polja).eq("id", id);
@@ -563,7 +598,7 @@ class Server {
     if (error) throw error;
   }
   async mojiSviOglasi() {
-    const { data, error } = await this.sb.from("listings").select("id,title,status,removed_reason,price,is_auction,created_at").eq("seller_id", this.korisnik.id).order("created_at", { ascending: false });
+    const { data, error } = await this.sb.from("listings").select("id,title,status,removed_reason,price,final_price,is_auction,ends_at,created_at,edited_at,category,subcategory,photos,thumb").eq("seller_id", this.korisnik.id).order("created_at", { ascending: false });
     if (error) throw error;
     return data;
   }

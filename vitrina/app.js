@@ -1067,6 +1067,7 @@ document.addEventListener("click", (e) => {
     <h3 id="izmenaNaslov">Izmeni oglas</h3>
     <p class="muted small" style="margin-top:-4px">Ispod naslova oglasa piše kada je poslednji put izmenjen.</p>
     <input type="hidden" name="kat" value="${esc(o.kat)}">
+    ${uploaderHtml()}
     <label class="field"><span>Naslov</span><input name="naslov" required minlength="3" maxlength="120" value="${esc(o.naslov)}"></label>
     ${PODKATEGORIJE[o.kat] ? poljePodkategorije(o.kat, o.pod || "") : ""}
     <div class="two">
@@ -1079,6 +1080,9 @@ document.addEventListener("click", (e) => {
     <label class="field check-inline"><input type="checkbox" name="razmena" ${o.razmena ? "checked" : ""}> Prihvatam i razmenu</label>
     <p class="form-msg" id="izmenaMsg" role="alert"></p>
     <div class="row" style="margin-top:14px"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("check")}Sačuvaj izmene</button></div></form>`, "modal-wide");
+  // postojeće fotografije u isti spisak kao kod objave (brisanje, naslovna, dodavanje novih)
+  SLIKE_FORMA = [...(o.slike || [])];
+  crtajSlikeForme();
 });
 document.addEventListener("submit", async (e) => {
   const f = e.target;
@@ -1088,9 +1092,14 @@ document.addEventListener("submit", async (e) => {
   const polja = { title: d.naslov.trim(), condition: d.stanje, city: d.grad, description: (d.opis || "").trim(), trade: !!d.razmena };
   if (PODKATEGORIJE[o.kat]) polja.subcategory = d.pod || null;
   if (!o.licitacija && +d.cena && +d.cena !== o.cena) polja.price = +d.cena;
-  dugme.disabled = true;
+  const slike = [...SLIKE_FORMA], stare = (o.slike || []).map((u) => SERVER.putanjaSlike(u)).filter(Boolean);
+  const promenjeneSlike = JSON.stringify(slike) !== JSON.stringify(o.slike || []);
+  const cenaPosle = polja.price ?? o.cena;
+  if (!o.licitacija && cenaPosle > CENA_ZA_SLIKU && !slike.length) { document.getElementById("izmenaMsg").textContent = `Oglas skuplji od ${rsd(CENA_ZA_SLIKU)} mora imati bar jednu fotografiju.`; return; }
+  dugme.disabled = true; dugme.lastChild.textContent = promenjeneSlike ? "Čuvam fotografije…" : "Čuvam…";
   try {
+    if (promenjeneSlike) await SERVER.sacuvajSlikeOglasa(o.id, slike, stare, o.mala ? SERVER.putanjaSlike(o.mala) : null);
     await SERVER.izmeniOglas(o.id, polja);
     zatvoriModal(); toast("Oglas je izmenjen", "check"); prerender();
-  } catch (err) { document.getElementById("izmenaMsg").textContent = porukaGreske(err); dugme.disabled = false; }
+  } catch (err) { document.getElementById("izmenaMsg").textContent = porukaGreske(err); dugme.disabled = false; dugme.lastChild.textContent = "Sačuvaj izmene"; }
 });

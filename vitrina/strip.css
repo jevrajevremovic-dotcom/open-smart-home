@@ -307,3 +307,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 
 /* cene u istom redu: red sa cenom je iste visine u svim karticama, cena je uvek na vrhu tog reda */
 .card .price-row { margin-top: auto; min-height: 76px; align-content: flex-start; row-gap: 4px; }
+
+/* zaglavlja strana (Serijali, Događaji, Katalog…): razmak do sadržaja ispod, dugme se ne lepi za okvir */
+.cene-head { margin-bottom: 28px; row-gap: 14px; }
+.cene-head + * { margin-top: 0; }
+.cene-head h1 { letter-spacing: 0; }

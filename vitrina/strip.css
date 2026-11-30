@@ -424,3 +424,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   animation: gs-bam .9s var(--ease) both; }
 
 @media (prefers-reduced-motion: reduce) { .prasak, .kart-slika.holo .art::after, .kp-lice::after, .sf-sek b { animation: none !important; } }
+
+/* pretraga kataloga: šire polje, dugme „Traži“ odvojeno od polja */
+#katalogForm { display: flex; align-items: stretch; gap: 14px; width: 100%; max-width: 680px; }
+#katalogForm input { flex: 1; min-width: 0; min-height: 50px; padding: 10px 16px; font-size: 16px; background: var(--surface); border: 1.5px solid var(--line); }
+#katalogForm input:focus { border-color: var(--primary); }
+#katalogForm .btn { flex: none; min-height: 50px; padding: 0 24px; }
+@media (max-width: 560px) { #katalogForm { gap: 10px; } #katalogForm .btn { padding: 0 16px; } }
+/* zaglavlja strana (Događaji, Katalog…) imaju filtere i tekst odmah ispod: bez rastera da ne smeta čitanju */
+.cene-head::before { content: none; display: none; }

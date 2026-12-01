@@ -211,7 +211,9 @@ document.addEventListener("click", async (e) => {
   if (f) { icsFajl(nadjiTermin(f.dataset.icsFajl)); zatvoriModal(); toast("Fajl za kalendar je preuzet", "calendar"); return; }
   const sh = e.target.closest("[data-podeli]");
   if (sh) {
-    const t = nadjiTermin(sh.dataset.podeli), url = `${location.origin}/dogadjaj/${t.kljuc}`;
+    const t = nadjiTermin(sh.dataset.podeli);
+    if (!t) return; // „Podeli“ na oglasu (isti atribut) obrađuje app.js
+    const url = `${location.origin}/dogadjaj/${t.kljuc}`;
     if (navigator.share) { navigator.share({ title: t.naziv, text: `${t.naziv} – ${t.grad}`, url }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(url); toast("Link je kopiran", "check"); } catch { prompt("Kopiraj link:", url); }
     return;

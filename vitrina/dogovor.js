@@ -209,14 +209,18 @@ function otvoriUvoz(tekst, imeFajla) {
   try { redovi = citajCsv(tekst); } catch { redovi = []; }
   if (!redovi.length) return toast("U fajlu nisam našao redove. Sačuvaj tabelu kao CSV i pokušaj ponovo.", "close");
   const { izvor, lista } = predmetiIzCsv(redovi, null);
+  prikaziUvoz(izvor, lista, imeFajla);
+}
+function prikaziUvoz(izvor, lista, opis, dodatak = "") {
   const mesta = Math.max(0, MAX_POLICA - kolekcija().length);
-  window.__uvoz = { izvor, lista: lista.slice(0, mesta), redovi };
+  window.__uvoz = { izvor, lista: lista.slice(0, mesta) };
   const tabela = izvor === "tabela";
   prikaziModal(`<form class="modal-box wide" id="uvozForm" role="dialog" aria-modal="true" aria-labelledby="uvozNaslov">
     <h3 id="uvozNaslov">Uvoz na policu</h3>
-    <p class="muted small">${esc(imeFajla)} · prepoznato: <b>${izvor === "tabela" ? "obična tabela" : izvor}</b> · ${lista.length} ${lista.length % 10 === 1 && lista.length % 100 !== 11 ? "novi predmet" : [2, 3, 4].includes(lista.length % 10) && ![12, 13, 14].includes(lista.length % 100) ? "nova predmeta" : "novih predmeta"}${lista.length > mesta ? ` (staje još ${mesta}, polica ima najviše ${MAX_POLICA})` : ""}. Predmeti koje već imaš se preskaču.</p>
+    <p class="muted small">${esc(opis)} · prepoznato: <b>${izvor === "tabela" ? "obična tabela" : izvor}</b> · ${lista.length} ${lista.length % 10 === 1 && lista.length % 100 !== 11 ? "novi predmet" : [2, 3, 4].includes(lista.length % 10) && ![12, 13, 14].includes(lista.length % 100) ? "nova predmeta" : "novih predmeta"}${lista.length > mesta ? ` (staje još ${mesta}, polica ima najviše ${MAX_POLICA})` : ""}. Predmeti koje već imaš se preskaču.</p>
     ${tabela ? `<label class="field"><span>Kategorija za redove bez kategorije</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}">${k.naziv}</option>`).join("")}</select></label>` : ""}
-    <ul class="uvoz-pregled">${lista.slice(0, 8).map((s) => `<li><b>${esc(s.naziv)}</b><span class="small muted">${s.kat ? esc(kat(s.kat).naziv) + " · " : ""}${esc(s.stanje)}${s.nabavna ? ` · ${rsd(s.nabavna)}` : ""}</span></li>`).join("")}
+    ${dodatak}
+    <ul class="uvoz-pregled">${lista.slice(0, 8).map((s) => `<li>${s.slika ? `<img src="${esc(s.mala || s.slika)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<b>${esc(s.naziv)}</b><span class="small muted">${s.kat ? esc(kat(s.kat).naziv) + " · " : ""}${esc(s.stanje)}${s.nabavna ? ` · ${rsd(s.nabavna)}` : ""}</span></li>`).join("")}
       ${lista.length > 8 ? `<li class="muted small">i još ${lista.length - 8}…</li>` : ""}</ul>
     <label class="field check-inline"><input type="checkbox" name="javno" checked> Prikaži ih na javnom profilu</label>
     <p class="form-msg" id="uvozMsg" role="alert"></p>
@@ -233,10 +237,42 @@ function izveziPolicu() {
   toast(`Izvezeno ${kolekcija().length} predmeta`, "check");
 }
 
-const uvozIzvozHtml = () => `<div class="uvoz-izvoz">
+// Uvoz sa BGG-a po korisničkom imenu radi samo kad server ima BGG token (bgg.php?status)
+let bggAktivan = null;
+function proveriBgg() {
+  if (bggAktivan !== null || !SERVER) return;
+  bggAktivan = false;
+  fetch("/bgg.php?status").then((r) => (r.ok ? r.json() : {})).then((d) => {
+    bggAktivan = !!d.aktivno;
+    if (bggAktivan && trenutna().startsWith("/kolekcija")) { const y = scrollY; ruta(); scrollTo(0, y); }
+  }).catch(() => {});
+}
+function otvoriBggUvoz() {
+  prikaziModal(`<form class="modal-box" id="bggForm" role="dialog" aria-modal="true" aria-labelledby="bggNaslov">
+    <h3 id="bggNaslov">Uvoz sa BoardGameGeek-a</h3>
+    <p class="muted small">Upiši svoje korisničko ime sa BGG-a. Uvoze se igre označene kao „Owned“, sa slikama kutija. Kolekcija na BGG-u mora biti javna.</p>
+    <label class="field"><span>BGG korisničko ime</span><input name="korisnik" required minlength="2" maxlength="40" autocomplete="off" value="${esc(store.get("bggIme", ""))}"></label>
+    <label class="field check-inline"><input type="checkbox" name="prosirenja"> Uvezi i proširenja (expansions)</label>
+    <p class="form-msg" id="bggMsg" role="status"></p>
+    <p class="small muted">Podaci i slike: <a class="link" href="https://boardgamegeek.com" target="_blank" rel="noopener">BoardGameGeek</a></p>
+    <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("search")}Pronađi igre</button></div></form>`);
+}
+async function bggKolekcija(ime, msg) {
+  for (let i = 0; i < 10; i++) {
+    const r = await fetch(`/bgg.php?korisnik=${encodeURIComponent(ime)}`);
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 202 || d.status === "ceka") { msg.textContent = `BGG priprema spisak igara… (${i + 1})`; await new Promise((ok) => setTimeout(ok, 3000)); continue; }
+    if (!r.ok || d.status !== "ok") throw new Error(d.poruka || "BGG ne odgovara. Pokušaj kasnije.");
+    return d.igre || [];
+  }
+  throw new Error("BGG još priprema spisak. Pokušaj ponovo za minut.");
+}
+
+const uvozIzvozHtml = () => (proveriBgg(), `<div class="uvoz-izvoz">
+  ${bggAktivan ? `<button type="button" class="btn btn-sm-o" data-bgg-uvoz>${ikona("dice", "sm")}Uvezi sa BGG-a</button>` : ""}
   <label class="btn btn-sm-o">${ikona("upload", "sm")}Uvezi CSV<input type="file" accept=".csv,text/csv" class="sr" data-uvoz-police></label>
   ${kolekcija().length ? `<button type="button" class="btn btn-sm-o" data-izvoz-police>${ikona("arrow", "sm")}Izvezi CSV</button>` : ""}
-  <span class="small muted">Radi sa izvozom kolekcije sa Discogsa i BoardGameGeeka, ili sa tabelom (naziv, kategorija, stanje, nabavna cena).</span></div>`;
+  <span class="small muted">Radi sa izvozom kolekcije sa Discogsa i BoardGameGeeka, ili sa tabelom (naziv, kategorija, stanje, nabavna cena).</span></div>`);
 
 /* ---------------------------------------------------------------- događaji (klik, slanje) */
 document.addEventListener("click", async (e) => {
@@ -316,6 +352,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (t.closest("[data-izvoz-police]")) return izveziPolicu();
+  if (t.closest("[data-bgg-uvoz]")) return otvoriBggUvoz();
 });
 
 document.addEventListener("change", async (e) => {
@@ -362,12 +399,26 @@ document.addEventListener("submit", async (e) => {
     try { await SERVER.rpc("postavi_odmor", { p_do: f.do.value, p_poruka: f.poruka.value.trim() || null });
       await Promise.all([SERVER.ucitajProdavce(), SERVER.ucitajOglase()]); toast("Odmor je uključen. Oglasi su pauzirani.", "clock"); ruta(); }
     catch (err) { toast(porukaGreske(err), "close"); b.disabled = false; }
+  } else if (f.id === "bggForm") {
+    e.preventDefault();
+    const b = f.querySelector("[type=submit]"), msg = document.getElementById("bggMsg"), ime = f.korisnik.value.trim(), sa = f.prosirenja.checked;
+    b.disabled = true; msg.textContent = "Tražim…";
+    try {
+      const igre = (await bggKolekcija(ime, msg)).filter((g) => sa || !g.prosirenje);
+      store.set("bggIme", ime);
+      const imam = new Set(kolekcija().map((s) => s.naziv.toLowerCase()));
+      const lista = igre.map((g) => ({ naziv: g.naziv.slice(0, 90), kat: "drustvene", stanje: "Korišćeno", slika: g.slika || g.mala || undefined, mala: g.mala, izvorSlike: "BoardGameGeek" }))
+        .filter((s) => s.naziv.length >= 2 && !imam.has(s.naziv.toLowerCase()));
+      if (!lista.length) { msg.textContent = igre.length ? "Sve igre sa BGG-a su već na tvojoj polici." : "Na BGG-u nema igara označenih kao „Owned“ (ili kolekcija nije javna)."; b.disabled = false; return; }
+      prikaziUvoz("BoardGameGeek", lista, `@${ime} na BGG-u`, `<p class="small muted">Podaci i slike: <a class="link" href="https://boardgamegeek.com/collection/user/${encodeURIComponent(ime)}" target="_blank" rel="noopener">BoardGameGeek</a>. Stanje je „Korišćeno“, promeni ga posle na polici ako treba.</p>`);
+    } catch (err) { msg.textContent = err.message || porukaGreske(err); b.disabled = false; }
   } else if (f.id === "uvozForm") {
     e.preventDefault();
     const u = window.__uvoz; if (!u) return;
     const b = f.querySelector("[type=submit]"); b.disabled = true; b.lastChild.textContent = "Dodajem…";
     const javno = f.javno.checked, katBez = f.kat?.value || "drustvene", t0 = Date.now();
-    const novi = u.lista.map((s, i) => ({ id: "k" + (t0 + i), naziv: s.naziv, kat: s.kat || katBez, stanje: s.stanje, nabavna: s.nabavna ?? null, javno }));
+    const novi = u.lista.map((s, i) => ({ id: "k" + (t0 + i), naziv: s.naziv, kat: s.kat || katBez, stanje: s.stanje, nabavna: s.nabavna ?? null, javno,
+      ...(s.slika ? { slika: s.slika, izvorSlike: s.izvorSlike || "BoardGameGeek" } : {}) }));
     try { await store.set("kolekcija", [...kolekcija(), ...novi]); zatvoriModal(); toast(`Dodato na policu: ${novi.length}`, "shelf"); ruta(); }
     catch (err) { document.getElementById("uvozMsg").textContent = porukaGreske(err); b.disabled = false; }
   }

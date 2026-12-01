@@ -108,6 +108,7 @@ document.addEventListener("click", (e) => {
     const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]);
     const i = +th.dataset.thumb;
     const img = document.getElementById("galMain");
+    if (!o?.slike?.[i] || !img) return;
     img.classList.add("menja"); img.onload = () => img.classList.remove("menja"); img.src = o.slike[i];
     document.querySelector(".gal-main").dataset.lightbox = i;
     document.querySelectorAll("[data-thumb]").forEach((b) => b.classList.toggle("on", b === th));
@@ -118,7 +119,7 @@ document.addEventListener("click", (e) => {
   const korakGal = e.target.closest("[data-gal-korak]");
   if (korakGal) { pomeriGaleriju(+korakGal.dataset.galKorak); return; }
   const lb = e.target.closest("[data-lightbox]");
-  if (lb) { const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]); return otvoriLightbox(o.slike, +lb.dataset.lightbox, o.naslov); }
+  if (lb) { const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]); return o?.slike?.length ? otvoriLightbox(o.slike, +lb.dataset.lightbox, o.naslov) : undefined; }
   const korak = e.target.closest("[data-lb]");
   if (korak) pomeriLightbox(+korak.dataset.lb);
 });
@@ -130,7 +131,7 @@ document.addEventListener("keydown", (e) => {
 
 // Prevlačenje prstom preko velike fotografije menja sliku (kao listanje na tezgi)
 let galDodir = null;
-document.addEventListener("touchstart", (e) => { if (e.target.closest(".gal-main")) galDodir = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchstart", (e) => { if (e.target.closest?.(".gal-main")) galDodir = e.touches[0].clientX; }, { passive: true });
 document.addEventListener("touchend", (e) => {
   if (galDodir === null) return;
   const dx = e.changedTouches[0].clientX - galDodir; galDodir = null;

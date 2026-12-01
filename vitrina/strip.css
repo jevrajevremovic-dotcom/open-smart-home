@@ -771,3 +771,5 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .slika-kandidat img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--surface-2); border-radius: 6px; }
 .slika-kandidat span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .slika-trazi .btn { flex: none; }
+.uvoz-pregled li:has(img) { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.uvoz-pregled li img { grid-row: span 2; width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }

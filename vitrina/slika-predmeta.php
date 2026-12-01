@@ -5,6 +5,7 @@
 // Odgovor se čuva 30 dana u privremenoj fascikli servera, pa se isti predmet traži samo jednom.
 define('GS_SEO', 1);
 require __DIR__ . '/seo/lib.php';
+require __DIR__ . '/seo/bgg-lib.php';
 
 ini_set('serialize_precision', '-1');
 header('Content-Type: application/json; charset=utf-8');
@@ -13,7 +14,7 @@ $q = trim(preg_replace('/\s+/u', ' ', (string)($_GET['q'] ?? '')));
 $kat = (string)($_GET['kat'] ?? '');
 if (mb_strlen($q, 'UTF-8') < 2 || mb_strlen($q, 'UTF-8') > 90 || !kategorija($kat)) { http_response_code(400); echo '{"kandidati":[]}'; exit; }
 
-$kes = sys_get_temp_dir() . '/gs-slp3-' . md5($kat . '|' . mb_strtolower($q, 'UTF-8')) . '.json';
+$kes = sys_get_temp_dir() . '/gs-slp4-' . md5($kat . '|' . mb_strtolower($q, 'UTF-8')) . '.json';
 if (is_file($kes) && time() - filemtime($kes) < 30 * 86400) { header('Cache-Control: public, max-age=86400'); readfile($kes); exit; }
 
 const UA = 'GeekSrbija/1.0 (+https://www.geeksrbija.in.rs; slike za kolekcionarsku policu)';
@@ -113,7 +114,10 @@ switch ($kat) {
     $wiki('en', $q, 'novel');
     $wiki('sr', $q);
     break;
-  case 'drustvene': $wiki('en', $q, 'board game'); break;
+  case 'drustvene':
+    foreach (bgg_slike($q) as $b) $dodaj($b['url'], 'BoardGameGeek', $b['naslov'], slicnost($q, preg_replace('/\s*\(\d{4}\)$/', '', $b['naslov'])) + 0.05);
+    $wiki('en', $q, 'board game');
+    break;
   case 'videoigre': $wiki('en', $q, preg_match('/konzol|console|playstation \d?$|game ?boy|mega drive|genesis|nintendo 64|\bnes\b|snes|xbox( one| 360)?$/u', $mala) ? '' : 'video game'); break;
   case 'film': $wiki('en', $q, 'film'); break;
   case 'stripovi': $wiki('en', $q, 'comics'); $wiki('sr', $q); break;

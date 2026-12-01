@@ -93,14 +93,28 @@ RUTE.prodavac = ([ime]) => {
       ${p.polica.length ? `<div class="daska" role="list">${p.polica.map(policaKnjiga).join("")}</div>`
         : ime === ja() ? prazno("shelf", "Dodaj predmete iz kolekcije, i one koji nisu na prodaju.", "/kolekcija", "Dodaj na policu") : `<p class="muted">Polica je prazna.</p>`}</section>
     ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel" id="oceni" ${location.hash === "#oceni" ? "open" : ""}><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
-      <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px">
+      <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px" hidden>
+        <label class="field"><span>Kupovina koju ocenjuješ</span><select name="oglas" id="recKupovina" required></select>
+          <span class="help">Svaka kupovina se ocenjuje posebno: ako ponovo kupiš od istog prodavca, možeš ponovo da ga oceniš.</span></label>
         <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
         <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošla kupovina?"></textarea></label>
         <p class="form-msg" id="recMsg" role="alert"></p>
-        <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form></details></section>` : ""}
+        <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form>
+      <p class="muted small" id="recNema" style="margin-top:12px">Proveravam tvoje kupovine…</p></details></section>` : ""}
     ${p.recenzije.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Posle kupovine</span><h2>Recenzije</h2></div></div>
-      <ul class="reviews">${p.recenzije.map((r) => `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div><p>${esc(r.tekst)}</p></li>`).join("")}</ul></section>` : ""}`;
-  return { html, naslov: `@${ime}`, posle: () => { if (location.hash === "#oceni") document.getElementById("oceni")?.scrollIntoView({ block: "center" }); } };
+      <ul class="reviews">${p.recenzije.map((r) => `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div>${r.kupovina ? `<p class="small muted">Kupio: ${esc(r.kupovina)}</p>` : ""}<p>${esc(r.tekst)}</p></li>`).join("")}</ul></section>` : ""}`;
+  return { html, naslov: `@${ime}`, posle: () => {
+    const kupovina = new URLSearchParams(location.search).get("kupovina");
+    if (location.hash === "#oceni" || kupovina) { const d = document.getElementById("oceni"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }
+    // Kupovine od ovog prodavca koje još nisu ocenjene
+    if (SERVER?.korisnik && ime !== ja() && PRODAVCI[ime]) SERVER.rpc("kupovine_za_ocenu", { p_prodavac: PRODAVCI[ime].id }).then((lista) => {
+      const f = document.getElementById("recenzijaForm"), nema = document.getElementById("recNema");
+      if (!f) return;
+      if (!lista?.length) { nema.textContent = "Ocenu možeš da ostaviš posle kupovine od ovog prodavca: licitacija, prihvaćena ponuda ili dogovor, ili kad prodavac označi kao prodat oglas o kom ste se dopisivali. Svaka kupovina se ocenjuje posebno."; return; }
+      document.getElementById("recKupovina").innerHTML = lista.map((k) => `<option value="${k.listing_id}" ${String(k.listing_id) === kupovina ? "selected" : ""}>${esc(k.naslov)} · ${new Date(k.kada).toLocaleDateString("sr-Latn-RS")}</option>`).join("");
+      f.hidden = false; nema.hidden = true;
+    }).catch(() => { const n = document.getElementById("recNema"); if (n) n.textContent = "Kupovine trenutno ne mogu da se učitaju."; });
+  } };
 };
 
 // Profil: predmet stoji na drvenoj polici (visina i nagib se menjaju da izgleda prirodno)

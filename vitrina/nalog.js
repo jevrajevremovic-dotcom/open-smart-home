@@ -129,8 +129,9 @@ document.addEventListener("submit", async (e) => {
   } else if (f.id === "recenzijaForm") {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("recMsg");
-    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim()); toast("Hvala na recenziji", "star"); ruta(); }
-    catch (err) { msg.textContent = /row-level/i.test(err.message) ? "Recenziju možeš da ostaviš kada prodavac označi kao prodat oglas o kom ste se dopisivali." : /duplicate/i.test(err.message) ? "Već si ocenio ovog prodavca." : porukaGreske(err); }
+    if (!d.oglas) { msg.textContent = "Izaberi kupovinu koju ocenjuješ."; return; }
+    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +d.oglas); toast("Hvala na recenziji", "star"); history.replaceState(null, "", location.pathname); ruta(); }
+    catch (err) { msg.textContent = /row-level/i.test(err.message) ? "Ovu kupovinu ne možeš da oceniš: oglas mora biti označen kao prodat tebi." : /duplicate/i.test(err.message) ? "Ovu kupovinu si već ocenio." : porukaGreske(err); }
   }
 });
 
@@ -220,7 +221,7 @@ const OBAV = {
   dogadjaj: ["calendar", (p) => `@${p.prodavac} dolazi da prodaje na „${p.naslov}” (${p.grad})${p.napomena ? ": " + p.napomena : ""}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   podsetnik: ["calendar", (p) => `Sutra: „${p.naslov}” u ${p.vreme}, ${p.mesto}, ${p.grad}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   istek: ["clock", (p) => `Tvoj oglas „${p.naslov}” uskoro ističe: produži ga jednim klikom`, (p, n) => `/oglas/${n.listing_id}`],
-  oceni: ["star", (p) => `Kako je prošla kupovina „${p.naslov}”? Oceni @${p.prodavac}`, (p) => `/prodavac/${encodeURIComponent(p.prodavac)}#oceni`],
+  oceni: ["star", (p) => `Kako je prošla kupovina „${p.naslov}”? Oceni @${p.prodavac}`, (p, n) => `/prodavac/${encodeURIComponent(p.prodavac)}?kupovina=${n.listing_id}#oceni`],
   pojeftinilo: ["tag", (p) => `„${p.naslov}” je pojeftinio: ${rsd(p.iznos)} umesto ${rsd(p.staro)}`, (p, n) => `/oglas/${n.listing_id}`],
   ponuda: ["tag", (p) => `@${p.od} je ${p.odluka === "prihvati" ? "prihvatio" : "odbio"} tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”`, (p) => `/poruke/${p.razgovor}`],
   rezervisano: ["clock", (p) => `@${p.prodavac} je rezervisao „${p.naslov}” za tebe do ${new Date(p.do).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, (p) => `/poruke/${p.razgovor}`],

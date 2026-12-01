@@ -217,7 +217,7 @@ class Server {
     isprazni(PRODAVCI);
     for (const p of profili || []) {
       const pr = { id: p.id, ime: p.username, grad: p.city, od: p.role && p.role !== "user" ? 0 : Date.parse(p.created_at), ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
-        recenzija: s[p.id]?.review_count || 0, clan: Date.parse(p.created_at),
+        recenzija: s[p.id]?.review_count || 0, clan: Date.parse(p.created_at), uloga: p.role || "user",
         paketPopust: p.bundle_min && p.bundle_pct ? { od: p.bundle_min, pct: p.bundle_pct } : null,
         odmor: p.away_until && p.away_until >= new Date().toLocaleDateString("sv-SE") ? { do: p.away_until, poruka: p.away_note || "" } : null };
       // Proveren: ručno (administracija) ili automatski, posle dovoljno dobro ocenjenih prodaja

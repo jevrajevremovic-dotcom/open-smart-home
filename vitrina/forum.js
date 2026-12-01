@@ -28,7 +28,8 @@ function kadPre(iso) {
 const AUTOR_TEME = "autor:profiles!forum_threads_author_id_fkey(username),poslednji:profiles!forum_threads_last_author_id_fkey(username)";
 const POLJA_TEME = `id,category,title,created_at,last_post_at,replies,locked,pinned,${AUTOR_TEME}`;
 async function forumApi(upit, sveze = false) {
-  if (!FORUM_LOKALNO) {
+  const modTema = SERVER?.moderator && /(^|&)tema=/.test(upit);
+  if (!FORUM_LOKALNO && !modTema) {
     const r = await fetch(`/forum-api.php?${upit}${sveze ? `&sveze=${Date.now()}` : ""}`);
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.greska || "Forum trenutno ne odgovara");
@@ -41,9 +42,13 @@ async function forumApi(upit, sveze = false) {
   if (p.has("kat")) { const t = ok(await sb.from("forum_threads").select(POLJA_TEME).eq("removed", false).eq("category", p.get("kat")).order("pinned", { ascending: false }).order("last_post_at", { ascending: false }).range((strana - 1) * 25, strana * 25)); return { teme: t.slice(0, 25), jos: t.length > 25 }; }
   if (p.has("trazi")) return { teme: ok(await sb.from("forum_threads").select(POLJA_TEME).eq("removed", false).ilike("title", `%${p.get("trazi")}%`).order("last_post_at", { ascending: false }).limit(30)) };
   if (p.has("tema")) {
-    const t = ok(await sb.from("forum_threads").select(POLJA_TEME + ",author_id").eq("removed", false).eq("id", +p.get("tema")));
+    let tq = sb.from("forum_threads").select(POLJA_TEME + ",author_id,removed").eq("id", +p.get("tema"));
+    if (!modTema) tq = tq.eq("removed", false);
+    const t = ok(await tq);
     if (!t.length) throw new Error("Tema ne postoji ili je uklonjena");
-    const o = ok(await sb.from("forum_posts").select("id,body,photos,quote_id,created_at,edited_at,likes,author_id,autor:profiles!forum_posts_author_id_fkey(username)").eq("removed", false).eq("thread_id", +p.get("tema")).order("id").range((strana - 1) * ODGOVORA_PO_STRANI, strana * ODGOVORA_PO_STRANI));
+    let oq = sb.from("forum_posts").select("id,body,photos,quote_id,created_at,edited_at,likes,author_id,removed,autor:profiles!forum_posts_author_id_fkey(username)").eq("thread_id", +p.get("tema"));
+    if (!modTema) oq = oq.eq("removed", false);
+    const o = ok(await oq.order("id").range((strana - 1) * ODGOVORA_PO_STRANI, strana * ODGOVORA_PO_STRANI));
     const imam = new Set(o.map((x) => x.id)), treba = [...new Set(o.map((x) => x.quote_id).filter((x) => x && !imam.has(x)))];
     const citati = treba.length ? ok(await sb.from("forum_posts").select("id,body,autor:profiles!forum_posts_author_id_fkey(username)").eq("removed", false).in("id", treba)) : [];
     return { tema: t[0], odgovori: o.slice(0, ODGOVORA_PO_STRANI), citati, jos: o.length > ODGOVORA_PO_STRANI, strana };
@@ -90,21 +95,28 @@ function objavaHtml(p, t, citati) {
   const prvi = p.id === FORUM_TEMA.prvi, pp = PRODAVCI[ime];
   if (blokiran(ime)) return `<li class="f-objava skrivena" id="o${p.id}"><p class="muted small">${ikona("ban", "sm")}Objava korisnika kog si blokirao je sakrivena.</p></li>`;
   const c = p.quote_id ? [...FORUM_TEMA.sve, ...citati].find((x) => x.id === p.quote_id) : null;
-  return `<li class="f-objava ${prvi ? "prva" : ""} ${op ? "op" : ""}" id="o${p.id}">
+  const uloga = { admin: "Administrator", moderator: "Moderator" }[pp?.uloga];
+  const mod = SERVER?.moderator && !moja;
+  return `<li class="f-objava ${prvi ? "prva" : ""} ${op ? "op" : ""} ${p.removed ? "uklonjena" : ""}" id="o${p.id}">
     <a class="f-avatar" href="/prodavac/${encodeURIComponent(ime)}" aria-hidden="true" tabindex="-1">${esc(ime[0].toUpperCase())}</a>
     <div class="f-oblak">
-      <header class="f-zaglavlje"><a href="/prodavac/${encodeURIComponent(ime)}"><b>@${esc(ime)}</b></a>${op ? `<span class="badge f-op">Autor teme</span>` : ""}${pp?.proveren ? `<span class="verified small">${ikona("verified", "sm")}</span>` : ""}
+      <header class="f-zaglavlje"><a href="/prodavac/${encodeURIComponent(ime)}"><b>@${esc(ime)}</b></a>${uloga ? `<span class="badge f-uloga">${ikona("shield")}${uloga}</span>` : ""}${op ? `<span class="badge f-op">Autor teme</span>` : ""}${p.removed ? `<span class="badge f-uklonjeno">Uklonjeno</span>` : ""}${pp?.proveren ? `<span class="verified small">${ikona("verified", "sm")}</span>` : ""}
         <time class="small muted" datetime="${esc(p.created_at)}" title="${esc(new Date(p.created_at).toLocaleString("sr-Latn-RS"))}">${kadPre(p.created_at)}${p.edited_at ? " · izmenjeno" : ""}</time></header>
       ${c ? `<blockquote class="f-citat"><b>@${esc(c.autor?.username || "?")} je napisao:</b> ${esc(c.body.slice(0, 280))}${c.body.length > 280 ? "…" : ""}</blockquote>` : ""}
       <div class="f-tekst" data-tekst>${forumTekst(p.body)}</div>
       ${p.photos?.length ? `<div class="f-slike">${p.photos.map((u, i) => `<button type="button" class="f-slika" data-forum-slika="${p.id}:${i}" aria-label="Uvećaj fotografiju ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}
       <footer class="f-akcije">
         <button type="button" class="f-svidja ${FORUM_SVIDJA.has(p.id) ? "on" : ""}" data-forum-svidja="${p.id}" ${moja ? "disabled" : ""} aria-pressed="${FORUM_SVIDJA.has(p.id)}" title="${moja ? "Svoju objavu ne možeš da lajkuješ" : "Sviđa mi se"}">${ikona("heart", "sm")}<span>${p.likes || ""}</span></button>
-        ${!t.locked ? `<button type="button" class="f-dugme" data-forum-citat="${p.id}">${ikona("message", "sm")}Citiraj</button>` : ""}
+        ${!t.locked && !p.removed ? `<button type="button" class="f-dugme" data-forum-citat="${p.id}">${ikona("message", "sm")}Citiraj</button>` : ""}
         ${(moja && Date.now() - Date.parse(p.created_at) < 7 * 864e5) || SERVER?.moderator ? `<button type="button" class="f-dugme" data-forum-izmeni="${p.id}">${ikona("tag", "sm")}Izmeni</button>` : ""}
-        ${moja || SERVER?.moderator ? `<button type="button" class="f-dugme" data-forum-obrisi="${p.id}">${ikona("trash", "sm")}${prvi ? "Obriši temu" : "Obriši"}</button>` : ""}
-        ${!moja && SERVER?.korisnik ? dugmePrijavi({ forum_post_id: p.id, reported_user_id: p.author_id }, "Prijavi") : ""}
+        ${(moja || SERVER?.moderator) && !p.removed ? `<button type="button" class="f-dugme" data-forum-obrisi="${p.id}">${ikona("trash", "sm")}${prvi ? "Obriši temu" : "Obriši"}</button>` : ""}
+        ${!moja && SERVER?.korisnik && !SERVER?.moderator ? dugmePrijavi({ forum_post_id: p.id, reported_user_id: p.author_id }, "Prijavi") : ""}
       </footer>
+      ${SERVER?.moderator ? `<div class="f-mod-traka" role="group" aria-label="Moderacija objave">${ikona("shield", "sm")}
+        ${p.removed ? `<button type="button" class="f-dugme" data-forum-vrati="${p.id}">${ikona("undo", "sm")}Vrati</button>` : ""}
+        ${mod && p.author_id ? `<button type="button" class="f-dugme" data-mod='{"tip":"korisnik","id":"${p.author_id}","ime":"${esc(ime)}","akcija":"blokiraj"}'>${ikona("ban", "sm")}Blokiraj @${esc(ime)}</button>
+          <button type="button" class="f-dugme" data-forum-ocisti="${p.author_id}:${esc(ime)}">${ikona("trash", "sm")}Ukloni sve objave @${esc(ime)}</button>` : ""}
+        <a class="f-dugme" href="/prodavac/${encodeURIComponent(ime)}">${ikona("user", "sm")}Profil</a></div>` : ""}
     </div></li>`;
 }
 
@@ -160,8 +172,12 @@ async function crtajTemu(id, strana, sveze = false, skrolDo = null) {
         ${SERVER?.korisnik ? `<button type="button" class="btn ${FORUM_PRATIM ? "btn-primary" : ""}" data-forum-prati="${t.id}" aria-pressed="${FORUM_PRATIM}">${ikona("bell")}${FORUM_PRATIM ? "Pratiš temu" : "Prati temu"}</button>` : ""}
         <button type="button" class="btn" data-forum-podeli="${t.id}">${ikona("upload")}Podeli</button>
         ${SERVER?.moderator ? `<button type="button" class="btn btn-ghost" data-forum-mod="${t.id}:${t.locked ? "otkljucaj" : "zakljucaj"}">${ikona("ban")}${t.locked ? "Otključaj" : "Zaključaj"}</button>
-          <button type="button" class="btn btn-ghost" data-forum-mod="${t.id}:${t.pinned ? "otkaci" : "zakaci"}">${ikona("pin")}${t.pinned ? "Otkači" : "Zakači"}</button>` : ""}
-      </div></header>
+          <button type="button" class="btn btn-ghost" data-forum-mod="${t.id}:${t.pinned ? "otkaci" : "zakaci"}">${ikona("pin")}${t.pinned ? "Otkači" : "Zakači"}</button>
+          <button type="button" class="btn btn-ghost" data-forum-premesti="${t.id}">${ikona("arrow")}Premesti</button>
+          <button type="button" class="btn btn-ghost" data-forum-preimenuj="${t.id}">${ikona("tag")}Preimenuj</button>
+          ${t.removed ? `<button type="button" class="btn btn-primary" data-forum-mod="${t.id}:vrati">${ikona("undo")}Vrati temu</button>` : ""}` : ""}
+      </div>
+      ${t.removed ? `<div class="rez-panel">${ikona("ban", "sm")}<span>Tema je uklonjena: vide je samo moderatori.</span></div>` : ""}</header>
     ${strane(t, strana)}
     <ol class="f-objave">${d.odgovori.map((p) => objavaHtml(p, t, d.citati)).join("")}</ol>
     ${strane(t, strana)}
@@ -372,7 +388,12 @@ document.addEventListener("click", async (e) => {
   if (ob) {
     const p = FORUM_TEMA.sve.find((x) => x.id === +ob.dataset.forumObrisi), prvi = p.id === FORUM_TEMA.prvi, tudja = p.author_id !== SERVER.korisnik?.id;
     let razlog = null;
-    if (tudja) { razlog = prompt("Razlog uklanjanja (vidi se u dnevniku administracije):", "Krši pravila foruma"); if (razlog === null) return; }
+    if (tudja) {
+      const d = await pitaj({ naslov: prvi ? "Ukloni temu" : "Ukloni objavu", opis: "Razlog se upisuje u dnevnik administracije. Fotografije iz objave se brišu sa servera.",
+        polja: [{ ime: "razlog", oznaka: "Razlog", tip: "select", opcije: [["Krši pravila foruma", "Krši pravila foruma"], ["Spam ili reklama", "Spam ili reklama"], ["Uvredljivo", "Uvredljivo"], ["Prodaja van oglasa", "Prodaja van oglasa"], ["Lični podaci", "Lični podaci"], ["Pogrešna tema", "Pogrešna tema"]] },
+                { ime: "napomena", oznaka: "Napomena (nije obavezno)" }], dugme: "Ukloni", opasno: true });
+      if (!d) return; razlog = d.razlog + (d.napomena.trim() ? ": " + d.napomena.trim() : "");
+    }
     else if (!confirm(prvi ? "Obrisati celu temu?" : "Obrisati objavu?")) return;
     ob.disabled = true;
     try {
@@ -389,5 +410,46 @@ document.addEventListener("click", async (e) => {
     md.disabled = true;
     try { await SERVER.rpc("forum_mod_tema", { p_tema: +id, p_akcija: akcija, p_razlog: null }); toast("Sačuvano", "check"); crtajTemu(+id, +(new URLSearchParams(location.search).get("strana")) || 1, true); }
     catch (err) { toast(porukaGreske(err), "close"); md.disabled = false; }
+  }
+});
+
+/* ---------------------------------------------------------------- moderacija (moderatori i administratori) */
+const ovaStrana = () => +(new URLSearchParams(location.search).get("strana")) || 1;
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  const v = t.closest("[data-forum-vrati]");
+  if (v) {
+    v.disabled = true;
+    try { await SERVER.rpc("forum_vrati_objavu", { p_objava: +v.dataset.forumVrati }); toast("Objava je vraćena", "undo"); crtajTemu(FORUM_TEMA.id, ovaStrana(), true, +v.dataset.forumVrati); }
+    catch (err) { toast(porukaGreske(err), "close"); v.disabled = false; }
+    return;
+  }
+  const pm = t.closest("[data-forum-premesti]");
+  if (pm) {
+    const opcije = [...FORUM_OPSTE, ...KATEGORIJE].filter((k) => k.id !== FORUM_TEMA.category).map((k) => [k.id, k.naziv]);
+    const d = await pitaj({ naslov: "Premesti temu", opis: `„${esc(FORUM_TEMA.title)}”`, polja: [{ ime: "kat", oznaka: "Nova kategorija", tip: "select", opcije }], dugme: "Premesti" });
+    if (!d) return;
+    try { await SERVER.rpc("forum_premesti", { p_tema: FORUM_TEMA.id, p_kategorija: d.kat }); toast("Tema je premeštena", "check"); crtajTemu(FORUM_TEMA.id, ovaStrana(), true); }
+    catch (err) { toast(porukaGreske(err), "close"); }
+    return;
+  }
+  const pi = t.closest("[data-forum-preimenuj]");
+  if (pi) {
+    const d = await pitaj({ naslov: "Preimenuj temu", polja: [{ ime: "naslov", oznaka: "Naslov", tip: "tekst", max: 120, obavezno: true, vrednost: FORUM_TEMA.title }], dugme: "Sačuvaj" });
+    if (!d) return;
+    try { await SERVER.rpc("forum_preimenuj", { p_tema: FORUM_TEMA.id, p_naslov: d.naslov.trim() }); toast("Naslov je promenjen", "check"); crtajTemu(FORUM_TEMA.id, ovaStrana(), true); }
+    catch (err) { toast(porukaGreske(err), "close"); }
+    return;
+  }
+  const oc = t.closest("[data-forum-ocisti]");
+  if (oc) {
+    const [id, ime] = oc.dataset.forumOcisti.split(":");
+    const d = await pitaj({ naslov: `Ukloni sve objave @${ime}`, opis: "Za spam: uklanjaju se sve objave i teme ovog korisnika iz izabranog perioda. Moderator ih može vratiti jednu po jednu.",
+      polja: [{ ime: "dana", oznaka: "Period", tip: "select", opcije: [["1", "Poslednji dan"], ["7", "Poslednjih 7 dana"], ["30", "Poslednjih 30 dana"], ["3650", "Sve"]] },
+              { ime: "razlog", oznaka: "Razlog", obavezno: true, placeholder: "npr. Spam linkovi" }], dugme: "Ukloni", opasno: true });
+    if (!d) return;
+    try { const slike = await SERVER.rpc("forum_ocisti_korisnika", { p_korisnik: id, p_dana: +d.dana, p_razlog: d.razlog.trim() }); forumObrisiSlike(slike);
+      toast("Objave su uklonjene", "trash"); crtajTemu(FORUM_TEMA.id, ovaStrana(), true); }
+    catch (err) { toast(porukaGreske(err), "close"); }
   }
 });

@@ -879,3 +879,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .nav .nav-forum { gap: 6px; }
 .nav-forum-txt { display: none; font: 900 15px var(--font-d); letter-spacing: .05em; text-transform: uppercase; }
 @media (min-width: 1240px) { .nav .nav-forum { width: auto; padding: 0 12px; } .nav-forum-txt { display: inline; } }
+
+/* forum: moderacija */
+.badge.f-uloga { background: var(--primary); color: var(--on-primary, #fff); border-color: var(--ink); }
+.badge.f-uklonjeno { background: #0F0F0F; color: #FF7B7B; border-color: #0F0F0F; }
+.f-objava.uklonjena .f-oblak { opacity: .78; background-image: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, #FF7B7B 14%, transparent) 14px 28px); border-style: dashed; }
+.f-mod-traka { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 8px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, transparent); border: 1.5px dashed var(--primary); font-size: 13px; }
+.f-mod-traka > .ico { color: var(--primary); }
+/* zaglavlje sa dugmetom Forum (i ikonicom administracije): „Dodaj oglas“ ostaje samo „+“ dok nema mesta za natpis */
+@media (max-width: 1320px) { #addBtn .lbl { display: none; } #addBtn { width: 44px; padding: 0; } }

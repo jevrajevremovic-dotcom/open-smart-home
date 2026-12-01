@@ -244,7 +244,7 @@ function početna() {
   <section class="section" ${prodavci.length ? "" : "hidden"}>
     <div class="section-head"><div><span class="eyebrow">Poverenje</span><h2>Provereni prodavci</h2></div></div>
     <div class="sellers">${prodavci.map((p) => `<a class="seller-card" href="/prodavac/${encodeURIComponent(p.ime)}"><span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
-      <div><b>@${esc(p.ime)}</b><div class="small muted"><span class="rating">${ikona("star")}${p.ocena}</span> · ${p.prodato} prodatih · ${esc(p.grad)}</div></div></a>`).join("")}</div>
+      <div><b>@${esc(p.ime)}</b><div class="small muted">${[p.ocena ? `<span class="rating">${ikona("star")}${(+p.ocena).toFixed(1)}</span>` : "bez ocena", `${p.prodato || 0} prodatih`, p.grad ? esc(p.grad) : ""].filter(Boolean).join(" · ")}</div></div></a>`).join("")}</div>
   </section>
 
   <section class="section">
@@ -472,7 +472,7 @@ function oglas(id) {
       <div class="panel seller">
         <span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
         <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${proverenBedz(p)} ${bedzeviMali(p.ime)}
-          <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${p.ocena}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div>
+          <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${(+p.ocena).toFixed(1)}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div>
           ${o.prodavac !== ja() ? kontaktHtml(p.ime, true) + odgovaraHtml(p.ime) : ""}</div>
         ${dugmePrati(p.ime)}
         ${o.licitacija && o.prodavac !== ja() ? `<button class="btn" data-msg aria-label="Pošalji poruku prodavcu">${ikona("message")}</button>` : ""}

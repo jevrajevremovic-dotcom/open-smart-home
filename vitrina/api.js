@@ -321,7 +321,7 @@ class Server {
 
   /* ---------- upis preko store.set ---------- */
   // Kopija, jer aplikacija menja niz na mestu pa ga vraća u set(); bez kopije razlika bi bila prazna
-  get(key, fb) { const v = this.stanje[key]; return v === undefined ? fb : structuredClone(v); }
+  get(key, fb) { const v = this.stanje[key]; return v === undefined ? fb : typeof structuredClone === "function" ? structuredClone(v) : JSON.parse(JSON.stringify(v)); } // stariji Safari nema structuredClone
   set(key, novo) {
     if (!this.korisnik) { traziPrijavu(); return; }
     const staro = this.stanje[key] || [];

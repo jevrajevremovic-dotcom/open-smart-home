@@ -202,7 +202,7 @@ async function pushGreska(err) {
 // Greške iz naših skripti idu u bazu (admin → Greške). Greške dodataka pregledača i tuđih skripti se preskaču.
 (() => {
   let poslato = 0;
-  const NEBITNO = /ResizeObserver|Script error|Load failed|NetworkError|Failed to fetch|AbortError|The operation was aborted|turnstile|chrome-extension|moz-extension/i;
+  const NEBITNO = /ResizeObserver|Script error|Load failed|NetworkError|Failed to fetch|AbortError|The operation was aborted|turnstile|chrome-extension|moz-extension|safari-(web-)?extension|ethereum|selectedAddress|__gCrWeb|webkit\.messageHandlers/i;
   function zapisi(poruka, izvor) {
     if (!SERVER || poslato >= 5 || !poruka || NEBITNO.test(poruka + " " + (izvor || ""))) return;
     poslato++;

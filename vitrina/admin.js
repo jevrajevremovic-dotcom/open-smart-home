@@ -204,16 +204,46 @@ async function tabReci() {
 }
 
 // Greške koje su korisnici dobili u pregledaču (poslednjih 30 dana)
+// Greške se grupišu po poruci; greška samo iz starijih verzija sajta je verovatno već ispravljena
 async function tabGreske() {
-  const { data, error } = await SERVER.sb.from("client_errors").select("*").order("created_at", { ascending: false }).limit(200);
+  const { data, error } = await SERVER.sb.from("client_errors").select("*").order("created_at", { ascending: false }).limit(500);
   if (error) throw error;
   if (!data.length) return `<p class="muted">Nema zabeleženih grešaka. Odlično.</p>`;
   const imePoId = Object.fromEntries(Object.values(PRODAVCI).map((p) => [p.id, p.ime]));
-  return `<p class="small muted" style="margin-bottom:12px">Greške koje su posetioci dobili u pregledaču. Ista greška sa iste strane se beleži najviše jednom u 10 minuta.</p>
-    <ol class="log">${data.map((g) => `<li><time class="small muted">${vremeKratko(g.created_at)}</time>
-    <span><b>${esc(g.message)}</b> <span class="muted small">· ${esc(g.url || "")}${g.user_id ? ` · @${esc(imePoId[g.user_id] || "korisnik")}` : ""} · ${esc((g.user_agent || "").replace(/^Mozilla\/5\.0 /, "").slice(0, 80))}${g.version ? ` · v${esc(g.version)}` : ""}</span>
-    ${g.source ? `<details><summary class="small">Detalji</summary><pre class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(g.source)}</pre></details>` : ""}</span></li>`).join("")}</ol>`;
+  const sada = mojaVerzija() || "";
+  const grupe = [];
+  for (const g of data) {
+    const k = g.message.replace(/\d+/g, "#");
+    let gr = grupe.find((x) => x.k === k);
+    if (!gr) grupe.push(gr = { k, poruka: g.message, sve: [] });
+    gr.sve.push(g);
+  }
+  const stara = (gr) => sada && gr.sve.every((g) => g.version && String(g.version).padEnd(14, "0") < String(sada).padEnd(14, "0"));
+  const nove = grupe.filter((g) => !stara(g)), stare = grupe.filter(stara);
+  const grupaHtml = (gr) => { const g = gr.sve[0];
+    return `<li><time class="small muted">${vremeKratko(g.created_at)}</time>
+    <span><b>${esc(gr.poruka)}</b> ${gr.sve.length > 1 ? `<span class="badge">${gr.sve.length}×</span>` : ""}${stara(gr) ? ` <span class="badge b-trade">iz starije verzije</span>` : ""}
+      <span class="muted small" style="display:block">${esc(g.url || "")}${g.user_id ? ` · @${esc(imePoId[g.user_id] || "korisnik")}` : ""} · ${esc((g.user_agent || "").replace(/^Mozilla\/5\.0 /, "").slice(0, 80))}${g.version ? ` · v${esc(g.version)}` : ""}</span>
+    ${g.source ? `<details><summary class="small">Detalji</summary><pre class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(g.source)}</pre></details>` : ""}</span></li>`; };
+  return `<p class="small muted" style="margin-bottom:12px">Greške koje su posetioci dobili u pregledaču, grupisane po poruci. Ista greška sa iste strane se beleži najviše jednom u 10 minuta.
+      Greške iz dodataka pregledača (npr. kripto novčanika) se ne beleže.</p>
+    <div class="row" style="gap:8px;margin-bottom:16px">${stare.length ? `<button type="button" class="btn btn-sm-o" data-greske-obrisi="stare">${ikona("check", "sm")}Obriši ispravljene (${stare.reduce((z, g) => z + g.sve.length, 0)})</button>` : ""}
+      <button type="button" class="btn btn-sm-o" data-greske-obrisi="sve">${ikona("trash", "sm")}Obriši sve</button></div>
+    ${nove.length ? `<h3 style="margin:0 0 8px">Iz trenutne verzije sajta</h3><ol class="log">${nove.map(grupaHtml).join("")}</ol>` : `<p class="muted">Iz trenutne verzije sajta (v${esc(sada)}) nema grešaka.</p>`}
+    ${stare.length ? `<details style="margin-top:16px"><summary><b>Iz starijih verzija (${stare.length})</b> <span class="muted small">verovatno već ispravljeno</span></summary><ol class="log">${stare.map(grupaHtml).join("")}</ol></details>` : ""}`;
 }
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-greske-obrisi]");
+  if (!b) return;
+  const sve = b.dataset.greskeObrisi === "sve";
+  if (!confirm(sve ? "Obrisati sve zabeležene greške?" : "Obrisati greške iz starijih verzija sajta?")) return;
+  b.disabled = true;
+  let q = SERVER.sb.from("client_errors").delete();
+  q = sve ? q.not("id", "is", null) : q.lt("version", mojaVerzija()).not("version", "is", null);
+  const { error } = await q;
+  if (error) { toast(porukaGreske(error), "close"); b.disabled = false; return; }
+  toast("Obrisano", "trash"); ruta();
+});
 
 async function tabDnevnik() {
   const { data, error } = await SERVER.sb.from("moderation_log").select("*, moderator:profiles!moderation_log_moderator_id_fkey(username)").order("created_at", { ascending: false }).limit(200);

@@ -228,6 +228,8 @@ const OBAV = {
   dogovor: ["check", (p) => ({ dogovoren: `@${p.od} je prihvatio dogovor za „${p.naslov}” (${rsd(p.cena)})`, odbijen: `@${p.od} je odbio predlog dogovora za „${p.naslov}”`,
     poslato: `@${p.od} je poslao „${p.naslov}”${p.posiljka ? `, broj pošiljke ${p.posiljka}` : ""}`, primljeno: `@${p.od} je potvrdio prijem „${p.naslov}”. Prodaja je završena`,
     otkazan: `@${p.od} je otkazao dogovor za „${p.naslov}”`, povucen: `@${p.od} je povukao predlog dogovora za „${p.naslov}”` }[p.korak] || `Dogovor za „${p.naslov}”`), (p) => `/poruke/${p.razgovor}`],
+  forum_odgovor: ["message", (p) => `@${p.od} je odgovorio u temi „${p.naslov}”: „${p.isecak}”`, (p) => `/forum/tema/${p.tema}?strana=posl&o=${p.objava}`],
+  forum_pominjanje: ["user", (p) => `@${p.od} te je pomenuo u temi „${p.naslov}”`, (p) => `/forum/tema/${p.tema}?strana=posl&o=${p.objava}`],
   odmor: ["clock", (p) => `Odmor je završen${p.oglasa ? `: ${p.oglasa} ${p.oglasa === 1 ? "oglas je" : "oglasa je"} ponovo u prodaji` : ""}`, () => "/prijava"],
 };
 RUTE.obavestenja = () => {

@@ -24,13 +24,27 @@ if uloga_kljuca "$VITRINA_SUPABASE_ANON_KEY" | grep -q '"role" *: *"service_role
 
 IZLAZ="$(mktemp -d)/vitrina-sajt"
 mkdir -p "$IZLAZ/seo" "$IZLAZ/vendor"
+# Fotografije sa foruma (pravi ih forum-slika.php): u fascikli se ništa ne izvršava, samo se služe slike
+mkdir -p "$IZLAZ/forum-slike"
+cat > "$IZLAZ/forum-slike/.htaccess" <<'EOF2'
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .php5 .php7 .phar .cgi .pl .py
+RemoveType .php .phtml .php5 .php7 .phar
+<FilesMatch "\.(php|phtml|php5|php7|phar|cgi|pl|py|sh|htaccess)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.jpg$">
+  Header set Cache-Control "public, max-age=31536000, immutable"
+  Header set X-Content-Type-Options "nosniff"
+</FilesMatch>
+EOF2
 cp vendor/*.js "$IZLAZ/vendor/"
 cp seo/lib.php seo/bgg-lib.php "$IZLAZ/seo/"
 mkdir -p "$IZLAZ/seo/fontovi" && cp seo/fontovi/*.ttf "$IZLAZ/seo/fontovi/"
 mkdir -p "$IZLAZ/fonts"
 cp fonts/*.woff2 "$IZLAZ/fonts/"
 # Sve skripte iz korena (config.js se posle pravi iznova, ostale spaja spoji-skripte.mjs)
-cp index.php sitemap.php osvezi-kes.php og-slika.php kalendar.php feed-google.php slika.php slika-predmeta.php bgg.php index.html logo.svg favicon.svg favicon.ico favicon-96.png og.png apple-touch-icon.png styles.css strip.css manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png *.js "$IZLAZ/"
+cp index.php sitemap.php osvezi-kes.php og-slika.php kalendar.php feed-google.php slika.php slika-predmeta.php bgg.php forum-api.php forum-slika.php index.html logo.svg favicon.svg favicon.ico favicon-96.png og.png apple-touch-icon.png styles.css strip.css manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png *.js "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
 
 # Serverski SEO (index.php, sitemap.php) čita javne podatke istim anon ključem

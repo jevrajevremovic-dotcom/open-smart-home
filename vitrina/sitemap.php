@@ -26,6 +26,13 @@ if ($prodavci) {
 foreach (sb('events?select=id,created_at&status=eq.odobren&ends_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z')), 600) ?: [] as $e) $dodaj('/dogadjaj/' . rawurlencode($e['id']));
 foreach (sb('catalog_items?select=id&status=eq.odobren&limit=10000', 600) ?: [] as $x) $dodaj('/katalog/' . rawurlencode($x['id']));
 foreach (sb('series?select=id&status=eq.odobren', 600) ?: [] as $x) $dodaj('/serijali/' . rawurlencode($x['id']));
+$dodaj('/forum');
+$forum_kat = [];
+foreach (sb('forum_threads?select=id,category,last_post_at&removed=is.false&order=last_post_at.desc&limit=5000', 600) ?: [] as $t) {
+  $dodaj('/forum/tema/' . (int)$t['id'], substr($t['last_post_at'], 0, 10));
+  $forum_kat[$t['category']] = true;
+}
+foreach (array_keys($forum_kat) as $k) $dodaj('/forum/k/' . rawurlencode($k));
 
 header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: public, max-age=600');

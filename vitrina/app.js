@@ -134,8 +134,8 @@ function sekcija(eyebrow, naslov, link, lista, klasa = "grid") {
 // Prazne strane: stripski kadar, oblačić i znak zavise od vrste strane (ikonice)
 const OBLACICI = { heart: "Lista želja je prazna. Vreme je za lov!", message: "Tišina… niko ti još nije pisao.", search: "Hmm… ništa se ne poklapa!",
   bell: "Mirno je. Nema novih vesti.", shelf: "Polica je prazna. Pokaži šta imaš!", calendar: "Kalendar zvrji prazan!", tag: "Ovde još nema oglasa!",
-  package: "Ups! Ovoga više nema.", pin: "Ovaj grad još spava!", user: "Stani malo!", shield: "Stoj! Samo za moderatore.", check: "Sve čisto!" };
-const ZNACI = { message: "Z z z…", search: "?!", package: "!?", calendar: "…" };
+  package: "Ups! Ovoga više nema.", pin: "Ovaj grad još spava!", user: "Stani malo!", shield: "Stoj! Samo za moderatore.", check: "Sve čisto!", forum: "Halo? Ima li koga? Započni prvu temu!" };
+const ZNACI = { forum: "Bla bla?", message: "Z z z…", search: "?!", package: "!?", calendar: "…" };
 const prazno = (ik, tekst, link, dugme) => `<div class="empty kadar"><p class="oblacic" aria-hidden="true">${OBLACICI[ik] || "Hmm… ovde još nema ničeg!"}</p>${ZNACI[ik] ? `<div class="kadar-znak" aria-hidden="true">${ZNACI[ik]}</div>` : `<div class="ei">${ikona(ik, "lg")}</div>`}<p>${tekst}</p><a class="btn" href="${link}">${dugme}</a></div>`;
 
 // Pocepana ivica između dve sekcije naslovne (od boje gore do boje dole)

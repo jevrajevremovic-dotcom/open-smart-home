@@ -114,7 +114,7 @@ async function potrosnjaHtml() {
 async function tabPrijave(params) {
   const status = params.get("s") || "open";
   const { data, error } = await SERVER.sb.from("reports")
-    .select("*, reporter:profiles!reports_reporter_id_fkey(username), listing:listings(id,title,status,removed_reason,seller:profiles!listings_seller_id_fkey(id,username)), reported:profiles!reports_reported_user_id_fkey(id,username), message:messages(id,body)")
+    .select("*, reporter:profiles!reports_reporter_id_fkey(username), listing:listings(id,title,status,removed_reason,seller:profiles!listings_seller_id_fkey(id,username)), reported:profiles!reports_reported_user_id_fkey(id,username), message:messages(id,body), forum_post:forum_posts(id,body,thread_id,removed)")
     .eq("status", status).order("created_at", { ascending: status !== "open" }).limit(100);
   if (error) throw error;
   const filt = `<div class="chips" style="margin-bottom:16px">${[["open", "Otvorene"], ["resolved", "Rešene"], ["dismissed", "Odbačene"]].map(([v, t]) => `<a class="chip ${v === status ? "on" : ""}" href="/admin?t=prijave&s=${v}">${t}</a>`).join("")}</div>`;
@@ -129,6 +129,7 @@ async function tabPrijave(params) {
         ${r.message ? `<blockquote class="quoted">${esc(r.message.body)}</blockquote>
           <button type="button" class="btn btn-sm-o" data-razgovor-prijave="${r.id}">${ikona("message", "sm")}Prikaži razgovor oko poruke</button>
           <span class="small muted">do 10 poruka pre i posle; upisuje se u dnevnik</span><div class="razgovor-prijave" id="rzp-${r.id}"></div>` : ""}
+        ${r.forum_post ? `<p><b>Objava na forumu${r.forum_post.removed ? " (uklonjena)" : ""}:</b> <a class="link" href="/forum/tema/${r.forum_post.thread_id}?o=${r.forum_post.id}">otvori temu</a></p><blockquote class="quoted">${esc(r.forum_post.body.slice(0, 600))}</blockquote>` : ""}
         ${prodavac ? `<p><b>Korisnik:</b> <a class="link" href="/prodavac/${encodeURIComponent(prodavac.username)}">@${esc(prodavac.username)}</a></p>` : ""}
         ${r.details ? `<p class="muted">„${esc(r.details)}”</p>` : ""}
         ${r.status !== "open" ? `<p class="small muted">${r.status === "resolved" ? "Rešeno" : "Odbačeno"} ${r.resolved_at ? vremeKratko(r.resolved_at) : ""}${r.resolution_note ? ": " + esc(r.resolution_note) : ""}</p>` : ""}

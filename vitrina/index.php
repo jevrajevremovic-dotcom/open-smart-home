@@ -228,6 +228,54 @@ if ($prvi === '') {
     $s['telo'] = '<h1>' . h($x['name']) . '</h1><p>' . nl2br(h($x['description'])) . '</p>';
   }
 
+} elseif ($prvi === 'forum') {
+  // Forum: naslovi i tekst tema za pretraživače (pregledač posle crta pravu stranu)
+  $FORUM_OPSTE = ['pomoc' => 'Pomoć i pitanja', 'procena' => 'Procena i identifikacija', 'exyu' => 'Ex-YU kolekcionarstvo', 'susreti' => 'Sajmovi i susreti', 'caskanje' => 'Ćaskanje'];
+  $forum_kat = function ($id) use ($FORUM_OPSTE) { if (isset($FORUM_OPSTE[$id])) return $FORUM_OPSTE[$id]; $k = kategorija($id); return $k['naziv'] ?? null; };
+  $treci = $d[2] ?? '';
+  $spisak_tema = function ($teme) {
+    $o = '<ul class="seo-lista">';
+    foreach ($teme ?: [] as $t) $o .= '<li><a href="/forum/tema/' . (int)$t['id'] . '">' . h($t['title']) . '</a> · ' . (int)$t['replies'] . ' odg.</li>';
+    return $o . '</ul>';
+  };
+  if ($drugi === 'tema' && preg_match('/^(\d+)/', $treci, $m)) {
+    $r = sb('forum_threads?select=id,title,category,created_at,last_post_at,replies&removed=is.false&id=eq.' . (int)$m[1]);
+    $t = $r[0] ?? null;
+    if ($r !== null && !$t) nema($s, 'Tema ne postoji');
+    elseif ($t) {
+      $objave = sb('forum_posts?select=id,body,created_at,autor:profiles!forum_posts_author_id_fkey(username)&removed=is.false&thread_id=eq.' . (int)$t['id'] . '&order=id.asc&limit=40') ?: [];
+      $kn = $forum_kat($t['category']) ?: 'Forum';
+      $s['naslov'] = $t['title'] . ' – Forum | Geek Srbija';
+      $s['opis'] = kratko(($objave[0]['body'] ?? $t['title']));
+      $s['kanon'] = GS_BAZA . '/forum/tema/' . (int)$t['id'];
+      $s['tip'] = 'article';
+      $s['ld'][] = mrvice([['Forum', '/forum'], [$kn, '/forum/k/' . $t['category']], [$t['title'], '/forum/tema/' . (int)$t['id']]]);
+      $kom = [];
+      foreach (array_slice($objave, 1) as $o) $kom[] = ['@type' => 'Comment', 'text' => kratko($o['body'], 500), 'datePublished' => $o['created_at'], 'author' => ['@type' => 'Person', 'name' => $o['autor']['username'] ?? 'član']];
+      if ($objave) $s['ld'][] = ['@context' => 'https://schema.org', '@type' => 'DiscussionForumPosting', 'headline' => $t['title'], 'url' => $s['kanon'],
+        'text' => kratko($objave[0]['body'], 1000), 'datePublished' => $t['created_at'], 'dateModified' => $t['last_post_at'],
+        'author' => ['@type' => 'Person', 'name' => $objave[0]['autor']['username'] ?? 'član'], 'commentCount' => (int)$t['replies'], 'comment' => $kom];
+      $s['telo'] = '<h1>' . h($t['title']) . '</h1><p><a href="/forum/k/' . h($t['category']) . '">' . h($kn) . '</a></p>';
+      foreach ($objave as $o) $s['telo'] .= '<article><p><b>@' . h($o['autor']['username'] ?? 'član') . '</b></p><p>' . nl2br(h($o['body'])) . '</p></article>';
+    }
+  } elseif ($drugi === 'k' && $treci !== '' && $forum_kat($treci)) {
+    $kn = $forum_kat($treci);
+    $s['naslov'] = $kn . ' – forum kolekcionara | Geek Srbija';
+    $s['opis'] = $kn . ': pitanja, procene i razgovori kolekcionara iz Srbije na forumu Geek Srbije.';
+    $s['kanon'] = GS_BAZA . '/forum/k/' . rawurlencode($treci);
+    $s['ld'][] = mrvice([['Forum', '/forum'], [$kn, '/forum/k/' . $treci]]);
+    $teme = sb('forum_threads?select=id,title,replies&removed=is.false&category=eq.' . rawurlencode($treci) . '&order=last_post_at.desc&limit=50');
+    if (!$teme) $s['robots'] = 'noindex,follow';
+    $s['telo'] = '<h1>' . h($kn) . ' – forum</h1>' . $spisak_tema($teme);
+  } elseif ($drugi === '') {
+    $s['naslov'] = 'Forum kolekcionara | Geek Srbija';
+    $s['opis'] = 'Forum kolekcionara iz Srbije: procena i identifikacija izdanja, ex-YU kolekcionarstvo, sajmovi, stripovi, kartice, figure, ploče i LEGO.';
+    $s['kanon'] = GS_BAZA . '/forum';
+    $s['telo'] = '<h1>Forum kolekcionara</h1><p>' . h($s['opis']) . '</p>' . $spisak_tema(sb('forum_threads?select=id,title,replies&removed=is.false&order=last_post_at.desc&limit=50'));
+  } else {
+    $s['robots'] = 'noindex,follow';   // nova tema, pretraga
+  }
+
 } elseif (isset($STATICNE[$prvi]) && $drugi === '') {
   [$n, $o] = $STATICNE[$prvi];
   $s['naslov'] = $n . ' | Geek Srbija';

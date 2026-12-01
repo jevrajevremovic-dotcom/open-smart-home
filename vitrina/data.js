@@ -15,6 +15,7 @@ const KATEGORIJE = [
   { id: "film", naziv: "Filmovi i serije", ikona: "film", boja: "#7F1D1D" },
   { id: "odeca", naziv: "Odeća", ikona: "shirt", boja: "#86198F" },
   { id: "tablice", naziv: "Stare tablice", ikona: "plate", boja: "#1E3A8A" },
+  { id: "knjige", naziv: "Knjige", ikona: "book", boja: "#3F6212" },
 ];
 // Vrste stripova (podkategorije kategorije „stripovi“) i prepoznavanje iz naslova
 const PODKATEGORIJE = {
@@ -110,6 +111,14 @@ const PODKATEGORIJE = {
     { id: "jugoslovenske", naziv: "Jugoslovenske", opis: "SFRJ, SRJ", re: /sfrj|jugosl|\byu\b/ },
     { id: "srpske", naziv: "Srpske", opis: "", re: /srbij|srpsk/ },
     { id: "strane", naziv: "Strane", opis: "", re: /nema[čc]k|italij|austrij|strane|\busa\b/ },
+    { id: "ostalo", naziv: "Ostalo", opis: "" }],
+  knjige: [
+    { id: "fantastika", naziv: "Fantastika i SF", opis: "Tolkin, Pračet, Sapkovski, Dina", re: /tolkien|tolkin|gospodar prstenova|hobit|hari poter|harry potter|pratchett|pra[čc]et|witcher|ve[šs]ter|sapkowski|sapkovski|pesma leda|game of thrones|igra prestola|\bdina\b|dune|asimov|fantastik|epska|naučna fantastika|naucna fantastika|\bsf\b/ },
+    { id: "artbook", naziv: "Artbook i vodiči", opis: "The Art of, enciklopedije, knjige o igrama i filmovima", re: /artbook|art of|\bthe art\b|enciklopedij|encyclopedia|vodi[čc]|\bguide\b|making of|kuvar/ },
+    { id: "prva", naziv: "Prva izdanja i retkosti", opis: "Prva izdanja, potpisane i stare knjige", re: /prvo izdanje|1\. ?izdanje|first edition|potpis|signed|retk[aoe]|antikvar|predratn/ },
+    { id: "edicije", naziv: "Edicije i kompleti", opis: "Biblioteke, sabrana dela, kompleti", re: /edicij|komplet|sabran|biblioteka|kolekcija knjiga|\bset\b/ },
+    { id: "strane", naziv: "Na stranom jeziku", opis: "Engleski i drugi jezici", re: /\beng\b|english|na engleskom|hardcover|paperback|\bnem\b/ },
+    { id: "decje", naziv: "Dečje knjige", opis: "Slikovnice, bajke, omladinske", re: /de[čc]j|bajk|slikovnic|omladinsk|lektir/ },
     { id: "ostalo", naziv: "Ostalo", opis: "" }],
 };
 const podkategorija = (k, id) => (PODKATEGORIJE[k] || []).find((p) => p.id === id);

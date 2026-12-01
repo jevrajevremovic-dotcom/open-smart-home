@@ -10,7 +10,7 @@ $GKAT = ['drustvene' => 'Toys & Games > Games > Board Games', 'kartice' => 'Toys
   'stripovi' => 'Media > Books', 'videoigre' => 'Software > Video Game Software', 'muzika' => 'Media > Music & Sound Recordings', 'numizmatika' => 'Arts & Entertainment > Hobbies & Creative Arts > Collectibles > Collectible Coins & Currency',
   'lego' => 'Toys & Games > Toys > Building Toys > Interlocking Blocks', 'slicice' => 'Arts & Entertainment > Hobbies & Creative Arts > Collectibles > Collectible Trading Cards',
   'modeli' => 'Toys & Games > Toys > Vehicle Toys', 'minijature' => 'Toys & Games > Games > Tabletop Miniatures', 'igracke' => 'Toys & Games > Toys', 'film' => 'Media > DVDs & Videos',
-  'odeca' => 'Apparel & Accessories > Clothing', 'tablice' => 'Arts & Entertainment > Hobbies & Creative Arts > Collectibles'];
+  'odeca' => 'Apparel & Accessories > Clothing', 'tablice' => 'Arts & Entertainment > Hobbies & Creative Arts > Collectibles', 'knjige' => 'Media > Books'];
 $x = function ($s) { return htmlspecialchars((string)$s, ENT_XML1 | ENT_QUOTES, 'UTF-8'); };
 
 header('Content-Type: application/xml; charset=utf-8');

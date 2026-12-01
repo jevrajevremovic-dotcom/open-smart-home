@@ -48,7 +48,11 @@ function sb($putanja, $ttl = 120) {
 }
 function gs_posalji($telo) { echo $telo; }
 
+// Fotografija oglasa: javna adresa ide preko sopstvenog domena i Cloudflare keša (slika.php), izvor je Supabase skladište
 function slika($put) {
+  return GS_BAZA . '/slike/' . str_replace('%2F', '/', rawurlencode($put));
+}
+function slika_izvor($put) {
   return GS_SB_URL . '/storage/v1/object/public/oglasi/' . str_replace('%2F', '/', rawurlencode($put));
 }
 function rsd($n) { return number_format((float)$n, 0, ',', '.') . ' RSD'; }

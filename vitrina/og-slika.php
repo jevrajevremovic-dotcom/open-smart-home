@@ -60,7 +60,7 @@ $karta = imagecreatetruecolor($kw + 2 * $ram, $kh + 2 * $ram);
 imagefilledrectangle($karta, 0, 0, $kw + 2 * $ram, $kh + 2 * $ram, imagecolorallocate($karta, 255, 255, 255));
 $slika = null;
 if ($foto) {
-  $c = curl_init(slika($foto));
+  $c = curl_init(slika_izvor($foto));
   curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_FOLLOWLOCATION => true]);
   $bajt = curl_exec($c); curl_close($c);
   if ($bajt && strlen($bajt) < 8e6) $slika = @imagecreatefromstring($bajt);

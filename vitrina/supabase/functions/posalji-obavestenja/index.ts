@@ -190,9 +190,21 @@ async function posaljiNedeljni() {
 }
 
 /* ---------- nedeljni izveštaj administratoru (ponedeljkom) ---------- */
+// Potrošnja besplatnog plana: traka u boji, upozorenje od 70%
+function potrosnjaHtml(p?: Record<string, number>) {
+  if (!p) return "";
+  const traka = (naziv: string, mb: number, limit: number) => {
+    const pct = Math.min(100, Math.round((mb / limit) * 100)), boja = pct >= 90 ? "#dc2626" : pct >= 70 ? "#fd4b22" : "#0e7c86";
+    return `<div style="margin-top:10px;font-size:14px">${esc(naziv)}: <b>${mb} MB</b> od ${limit >= 1024 ? limit / 1024 + " GB" : limit + " MB"} (${pct}%)${pct >= 70 ? ` <b style="color:${boja}">· blizu granice besplatnog plana</b>` : ""}
+      <div style="height:10px;background:#eee;border-radius:5px;margin-top:4px"><div style="height:10px;width:${Math.max(2, pct)}%;background:${boja};border-radius:5px"></div></div></div>`;
+  };
+  return `<tr><td style="padding:4px 22px 14px"><div style="${DN};font-size:18px">Besplatni plan Supabase-a</div>
+    ${traka("Baza", p.baza_mb, p.baza_limit_mb)}${traka("Fotografije", p.skladiste_mb, p.skladiste_limit_mb)}
+    <div style="font-size:12px;color:#666;margin-top:8px">Prenos (5 GB mesečno) se vidi samo u Supabase-u: Project → Usage.</div></td></tr>`;
+}
 async function posaljiAdminIzvestaj() {
   if (!env("SMTP_HOST")) return { poslato: 0 };
-  const iz = await rpc("admin_izvestaj", {}) as Record<string, number> & { primaoci: string[] };
+  const iz = await rpc("admin_izvestaj", {}) as Record<string, number> & { primaoci: string[]; potrosnja?: Record<string, number> };
   if (!iz?.primaoci?.length) return { poslato: 0 };
   const red = (naziv: string, n: number, upozori = false) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${esc(naziv)}</td><td align="right" style="padding:8px 0;border-bottom:1px solid #eee;${DN};font-size:22px;color:${upozori && n ? "#c2410c" : "#0f0f0f"}">${n}</td></tr>`;
   const html = `<!doctype html><html lang="sr"><body style="margin:0;background:#e9e9e9;font-family:Arial,Helvetica,sans-serif;color:#0f0f0f">
@@ -204,9 +216,10 @@ async function posaljiAdminIzvestaj() {
       ${red("Aktivni oglasi", iz.aktivni_oglasi)}${red("Prodato (7 dana)", iz.prodato)}${red("Poruke (7 dana)", iz.poruka)}
       ${red("Otvorene prijave", iz.otvorene_prijave, true)}${red("Greške na sajtu (7 dana)", iz.greske, true)}${red("Istekli oglasi", iz.istekli)}${red("Uključen nedeljni pregled", iz.nedeljni_pregled)}
     </table></td></tr>
+    ${potrosnjaHtml(iz.potrosnja)}
     <tr><td align="center" style="padding:6px 22px 22px"><a href="${SITE}/admin" style="display:inline-block;background:#fd4b22;color:#0f0f0f;text-decoration:none;padding:12px 24px;border-radius:10px;${DN};font-size:18px">Otvori administraciju</a></td></tr>
   </table></td></tr></table></body></html>`;
-  const text = `Geek Srbija, nedeljni izveštaj\nNovi korisnici: ${iz.novi_korisnici}\nNovi oglasi: ${iz.novi_oglasi}\nAktivni oglasi: ${iz.aktivni_oglasi}\nProdato: ${iz.prodato}\nPoruke: ${iz.poruka}\nOtvorene prijave: ${iz.otvorene_prijave}\nGreške: ${iz.greske}\n${SITE}/admin\n`;
+  const text = `Geek Srbija, nedeljni izveštaj\nBaza: ${iz.potrosnja?.baza_mb ?? "?"} MB od 500 MB, fotografije: ${iz.potrosnja?.skladiste_mb ?? "?"} MB od 1 GB\nNovi korisnici: ${iz.novi_korisnici}\nNovi oglasi: ${iz.novi_oglasi}\nAktivni oglasi: ${iz.aktivni_oglasi}\nProdato: ${iz.prodato}\nPoruke: ${iz.poruka}\nOtvorene prijave: ${iz.otvorene_prijave}\nGreške: ${iz.greske}\n${SITE}/admin\n`;
   const sifrovano = env("SMTP_SECURE", "true") === "true";
   const posta = new SMTPClient({
     connection: { hostname: env("SMTP_HOST"), port: Number(env("SMTP_PORT", "465")), tls: sifrovano,
@@ -215,7 +228,7 @@ async function posaljiAdminIzvestaj() {
   });
   let poslato = 0;
   for (const adresa of iz.primaoci) {
-    try { await posta.send({ from: env("SMTP_FROM"), to: adresa, subject: `Geek Srbija: ${iz.novi_oglasi} novih oglasa, ${iz.otvorene_prijave} otvorenih prijava`, content: text, html }); poslato++; }
+    try { await posta.send({ from: env("SMTP_FROM"), to: adresa, subject: `Geek Srbija: ${iz.novi_oglasi} novih oglasa, ${iz.otvorene_prijave} otvorenih prijava${iz.potrosnja && (iz.potrosnja.skladiste_mb / iz.potrosnja.skladiste_limit_mb >= 0.7 || iz.potrosnja.baza_mb / iz.potrosnja.baza_limit_mb >= 0.7) ? " · PAŽNJA: blizu granice besplatnog plana" : ""}`, content: text, html }); poslato++; }
     catch (e) { console.error("Izveštaj nije poslat:", (e as Error).message); }
   }
   try { await posta.close(); } catch { /* */ }

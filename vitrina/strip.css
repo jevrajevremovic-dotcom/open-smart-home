@@ -672,3 +672,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .poruka-slika img { display: block; width: 100%; height: auto; }
 .poruka-foto { position: relative; width: 48px; min-width: 48px; padding: 0; align-self: flex-end; }
 .poruka-foto.salje { opacity: .5; pointer-events: none; }
+
+/* administracija: potrošnja besplatnog plana */
+.potrosnja { margin-top: 18px; }
+.potrosnja h3 { font: 900 22px var(--font-d); text-transform: uppercase; margin-bottom: 10px; }
+.potrosnja-red { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 14px; }
+.potrosnja-traka { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.potrosnja-traka > span { display: block; height: 100%; background: var(--cijan, #0E7C86); }
+.potrosnja-red.blizu .potrosnja-traka > span { background: var(--primary); }
+.potrosnja-red.kriticno .potrosnja-traka > span { background: var(--danger); }

@@ -30,7 +30,7 @@ mkdir -p "$IZLAZ/seo/fontovi" && cp seo/fontovi/*.ttf "$IZLAZ/seo/fontovi/"
 mkdir -p "$IZLAZ/fonts"
 cp fonts/*.woff2 "$IZLAZ/fonts/"
 # Sve skripte iz korena (config.js se posle pravi iznova, ostale spaja spoji-skripte.mjs)
-cp index.php sitemap.php osvezi-kes.php og-slika.php kalendar.php feed-google.php index.html logo.svg favicon.svg favicon.ico favicon-96.png og.png apple-touch-icon.png styles.css strip.css manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png *.js "$IZLAZ/"
+cp index.php sitemap.php osvezi-kes.php og-slika.php kalendar.php feed-google.php slika.php index.html logo.svg favicon.svg favicon.ico favicon-96.png og.png apple-touch-icon.png styles.css strip.css manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png badge-96.png *.js "$IZLAZ/"
 node scripts/napravi-sitemap.mjs "$IZLAZ" "www.${DOMEN:-geeksrbija.in.rs}"
 
 # Serverski SEO (index.php, sitemap.php) čita javne podatke istim anon ključem
@@ -94,6 +94,8 @@ DirectoryIndex index.php index.html
 # Pomoćni PHP fajlovi nisu za javnost; mapa sajta se pravi iz baze
 RewriteRule ^seo/ - [F,L]
 RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+# Fotografije oglasa preko sopstvenog domena (Cloudflare ih čuva u kešu, štedi prenos sa Supabase-a)
+RewriteRule ^slike/(.+)$ /slika.php?p=$1 [L,B]
 
 # Prave adrese (/oglas/5): sve što nije postojeći fajl ili fascikla vodi na index.php
 # (serverski naslov, opis i sadržaj za Google), a ruter u pregledaču crta stranu

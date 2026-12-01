@@ -128,7 +128,12 @@ class Server {
     this.idemPocetno = new Set(this.stanje.idem || []);
     this.neprocitano = k.neprocitano || 0; this.obavNeprocitano = k.obavNeprocitano || 0;
   }
-  url(put) { return this.sb.storage.from("oglasi").getPublicUrl(put).data.publicUrl; }
+  // Fotografije se služe preko sopstvenog domena (/slike/…), da ih Cloudflare čuva u kešu i štedi prenos sa Supabase-a
+  url(put) {
+    // lokalni razvojni server nema PHP: tamo direktno iz lokalnog Supabase-a
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return this.sb.storage.from("oglasi").getPublicUrl(put).data.publicUrl;
+    return location.origin + "/slike/" + String(put).split("/").map(encodeURIComponent).join("/");
+  }
 
   async prijavaIzSesije() {
     const { data } = await this.sb.auth.getSession();
@@ -536,7 +541,10 @@ class Server {
   }
 
   // Putanja u skladištu iz javnog URL-a fotografije
-  putanjaSlike(url) { const i = String(url).indexOf("/object/public/oglasi/"); return i < 0 ? null : decodeURIComponent(String(url).slice(i + 22).split("?")[0]); }
+  putanjaSlike(url) {
+    const u = String(url), i = u.indexOf("/object/public/oglasi/"), j = u.indexOf("/slike/");
+    return i >= 0 ? decodeURIComponent(u.slice(i + 22).split("?")[0]) : j >= 0 ? decodeURIComponent(u.slice(j + 7).split("?")[0]) : null;
+  }
 
   // Fotografije posle izmene oglasa: zadržane ostaju, nove se otpremaju, uklonjene se brišu iz skladišta,
   // mala slika se pravi iznova ako se promenila naslovna. `slike` su URL-ovi postojećih ili data URL-ovi novih.

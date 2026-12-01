@@ -94,7 +94,21 @@ async function tabPregled(_, s) {
     ${k(s.uklonjeni_oglasi, "Uklonjeni oglasi", "/admin?t=oglasi&s=removed")}${k(s.korisnika, "Korisnici", "/admin?t=korisnici")}
     ${k(s.novih_korisnika_7d, "Novi korisnici (7 dana)")}${k(s.blokiranih, "Blokirani nalozi", "/admin?t=korisnici")}
     ${k(s.oglasa_24h, "Novi oglasi (24h)")}${k(s.ponuda_24h, "Ponude (24h)")}${k(s.poruka_24h, "Poruke (24h)")}</div>
-    <p class="muted small" style="margin-top:16px">Tri prijave istog oglasa od različitih ljudi automatski ga sklanjaju dok ga moderator ne pregleda. Sve radnje moderatora upisuju se u dnevnik.</p>`;
+    <p class="muted small" style="margin-top:16px">Tri prijave istog oglasa od različitih ljudi automatski ga sklanjaju dok ga moderator ne pregleda. Sve radnje moderatora upisuju se u dnevnik.</p>
+    ${await potrosnjaHtml()}`;
+}
+// Potrošnja besplatnog plana Supabase-a (baza 500 MB, fotografije 1 GB)
+async function potrosnjaHtml() {
+  const { data: p } = await SERVER.sb.rpc("potrosnja").then((r) => r, () => ({ data: null }));
+  if (!p) return "";
+  const traka = (naziv, mb, limit) => {
+    const pct = Math.min(100, Math.round((mb / limit) * 100));
+    return `<div class="potrosnja-red ${pct >= 90 ? "kriticno" : pct >= 70 ? "blizu" : ""}"><span>${naziv}: <b>${mb} MB</b> od ${limit >= 1024 ? limit / 1024 + " GB" : limit + " MB"} (${pct}%)</span>
+      <span class="potrosnja-traka"><span style="width:${Math.max(2, pct)}%"></span></span></div>`;
+  };
+  return `<section class="panel potrosnja"><h3>Besplatni plan Supabase-a</h3>
+    ${traka("Baza", p.baza_mb, p.baza_limit_mb)}${traka("Fotografije i slike iz poruka", p.skladiste_mb, p.skladiste_limit_mb)}
+    <p class="small muted">${p.fotografija} fotografija oglasa, ${p.slika_u_porukama} slika u porukama. Prenos (5 GB mesečno) se vidi samo u Supabase-u: Project → Usage. Fotografije idu preko Cloudflare keša, pa ga gotovo ne troše.</p></section>`;
 }
 
 async function tabPrijave(params) {

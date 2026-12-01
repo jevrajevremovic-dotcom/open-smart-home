@@ -190,20 +190,21 @@ document.addEventListener("click", (e) => {
 
 /* ---------- 6. ponude za nižu cenu ---------- */
 const paketPopust = (p, n) => (p?.paketPopust && n >= p.paketPopust.od ? p.paketPopust.pct : 0);
-const prihvataPonude = (o) => !o.licitacija && o.ponude !== false && (!o.status || o.status === "active") && o.prodavac !== ja();
+const prihvataPonude = (o) => !o.licitacija && o.ponude !== false && (!o.status || o.status === "active") && o.prodavac !== ja() && !rezervisanZaDrugog(o);
 const zaokruzi = (n) => Math.max(50, Math.round(n / 50) * 50);
 
 function otvoriPonudu(oglasi) {
   const zbir = oglasi.reduce((a, o) => a + o.cena, 0), p = prodavac(oglasi[0]), pct = paketPopust(p, oglasi.length);
-  const predlog = zaokruzi(zbir * (1 - (pct || 10) / 100)), min = Math.ceil(zbir * 0.4);
+  const minProdavca = oglasi.reduce((a, o) => a + (o.minPonuda || 0), 0);
+  const min = Math.max(Math.ceil(zbir * 0.4), minProdavca), predlog = Math.max(min, zaokruzi(zbir * (1 - (pct || 10) / 100)));
   prikaziModal(`<form class="modal-box" id="ponudaForm" data-oglasi="${oglasi.map((o) => o.id).join(",")}" role="dialog" aria-modal="true" aria-labelledby="ponudaNaslov">
     <h3 id="ponudaNaslov">${oglasi.length > 1 ? `Ponuda za ${oglasi.length} stvari` : "Pošalji ponudu"}</h3>
     ${oglasi.length > 1 ? `<ul class="bundle-list small">${oglasi.map((o) => `<li><span>${esc(o.naslov)}</span><b class="num">${rsd(o.cena)}</b></li>`).join("")}</ul>` : `<p class="muted small">${esc(oglasi[0].naslov)}</p>`}
     <p class="small">Cena: <b>${rsd(zbir)}</b>${pct ? ` · prodavac daje <b>${pct}%</b> na ${p.paketPopust.od}+ stvari` : ""}</p>
     <label class="field"><span>Tvoja ponuda (RSD)</span><input name="iznos" type="number" min="${min}" max="${zbir - 1}" step="1" required inputmode="numeric" value="${predlog}"></label>
-    <div class="offer-quick" role="group" aria-label="Brzi izbor">${[5, 10, 15, 20].map((x) => `<button type="button" class="chip" data-ponuda-iznos="${zaokruzi(zbir * (1 - x / 100))}">−${x}%</button>`).join("")}</div>
+    <div class="offer-quick" role="group" aria-label="Brzi izbor">${[5, 10, 15, 20].filter((x) => zaokruzi(zbir * (1 - x / 100)) >= min).map((x) => `<button type="button" class="chip" data-ponuda-iznos="${zaokruzi(zbir * (1 - x / 100))}">−${x}%</button>`).join("")}</div>
     <label class="field"><span>Poruka <span class="muted small">(nije obavezno)</span></span><textarea name="poruka" rows="2" maxlength="500" placeholder="Mogu da preuzmem lično u subotu."></textarea></label>
-    <p class="small muted">Prodavac može da prihvati, odbije ili ponudi drugu cenu. Kad prihvati, oglas se označava kao prodat tebi. Najniža ponuda: ${rsd(min)}.</p>
+    <p class="small muted">Prodavac može da prihvati, odbije ili ponudi drugu cenu. Kad prihvati, oglas se označava kao prodat tebi. Najniža ponuda: ${rsd(min)}${minProdavca ? " (prodavac ne prima niže ponude)" : ""}.</p>
     <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("tag")}Pošalji ponudu</button></div></form>`);
 }
 document.addEventListener("click", (e) => {
@@ -523,7 +524,7 @@ document.addEventListener("input", (e) => {
   if (!f.naslov.value.trim()) f.naslov.value = k.naziv;
   if (f.kat.value !== k.kat) { f.kat.value = k.kat; f.kat.dispatchEvent(new Event("change", { bubbles: true })); }
 });
-const trzisteIzForme = (f) => ({ katalog: f.katalog.value || undefined, ocenaStanja: f.ocenaStanja?.value || undefined, ponude: !!f.ponude?.checked });
+const trzisteIzForme = (f) => ({ katalog: f.katalog.value || undefined, ocenaStanja: f.ocenaStanja?.value || undefined, ponude: !!f.ponude?.checked, minPonuda: +f.minPonuda?.value || undefined });
 
 /* ---------- 9. strane gradova ---------- */
 const slugGrada = (g) => bezKvacica(g).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

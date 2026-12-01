@@ -67,6 +67,7 @@ RUTE.prodavac = ([ime]) => {
       <div>
         <span class="eyebrow">Profil kolekcionara</span>
         <h1>@${esc(ime)}</h1>
+        ${PRODAVCI[ime]?.odmor ? `<p class="rez-panel">${ikona("clock", "sm")}<span>Na odmoru do <b>${esc(kadDan(PRODAVCI[ime].odmor.do))}</b>${PRODAVCI[ime].odmor.poruka ? `: „${esc(PRODAVCI[ime].odmor.poruka)}”` : ""}. Oglasi su pauzirani do povratka.</span></p>` : ""}
         ${kontaktHtml(ime)}${odgovaraHtml(ime)}
         <p class="muted">${[proverenBedz(p, "Proveren prodavac"), p.grad && `${ikona("pin", "sm")} ${gradLink(p.grad)}`, p.clanOd && `Član od ${mesec(p.clanOd)}`].filter(Boolean).join(" · ")}</p>
         ${bedzeviHtml(ime, true)}
@@ -151,6 +152,7 @@ RUTE.kolekcija = () => {
         <div class="stat"><span>Uloženo</span><b class="num">${ulozeno ? rsd(ulozeno) : "–"}</b><small class="muted">po nabavnim cenama koje si upisao</small></div>
         <div class="stat"><span>Razlika</span><b class="num ${ukupno - ulozeno >= 0 ? "up" : "down"}">${ulozeno ? (ukupno - ulozeno >= 0 ? "+" : "−") + rsd(Math.abs(ukupno - ulozeno)) : "–"}</b><small class="muted">samo za procenjene predmete</small></div>
       </div>` : ""}
+    ${uvozIzvozHtml()}
     <form class="form-card add-shelf" id="kolekcijaForm">
       <label class="field"><span>Naziv predmeta</span><input name="naziv" required maxlength="90" placeholder="Funko Pop! Darth Vader #01"></label>
       <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((x) => `<option value="${x.id}">${x.naziv}</option>`).join("")}</select></label>

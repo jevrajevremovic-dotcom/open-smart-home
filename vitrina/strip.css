@@ -711,3 +711,50 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .izbor-stanja label:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 700px) { .izbor-stanja { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .modal-box .izbor-stanja { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---------------------------------------------------------------- rezervacija, dogovor, događaj, provera, odmor, uvoz */
+.badge.b-rez { background: #0F0F0F; color: #FFE14D; border-color: #0F0F0F; }
+.rez-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; margin: 12px 0; border: 2px solid var(--ink); border-radius: 10px;
+  background: color-mix(in srgb, #FFE14D 22%, var(--surface)); font-size: 14px; }
+.rez-panel > span { flex: 1 1 240px; }
+.rez-panel.za-mene { background: color-mix(in srgb, var(--st-mint) 25%, var(--surface)); }
+.rez-panel .btn-sm-o { min-height: 38px; }
+.seg.seg-4 { grid-template-columns: repeat(4, 1fr); }
+.nit-akcije { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px 0; }
+.nit-akcije .btn-sm-o { min-height: 36px; }
+.odmor-napomena { flex: 1 1 100%; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.badge.b-dogovor { background: var(--st-mint); color: #0F0F0F; border-color: #0F0F0F; }
+.dogovor-box { display: flex; flex-direction: column; gap: 8px; align-items: stretch; min-width: min(300px, 100%); }
+.dogovor-box .badge { align-self: flex-start; }
+.dogovor-cena { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.dogovor-cena b { font: 700 24px var(--font-d); }
+.dogovor-cena span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.dogovor-koraci { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; list-style: none; margin: 2px 0; padding: 0; counter-reset: k; }
+.dogovor-koraci li { counter-increment: k; font: 700 11px var(--font-d); letter-spacing: .05em; text-transform: uppercase; text-align: center; padding: 6px 2px 4px;
+  border-top: 5px solid color-mix(in srgb, currentColor 22%, transparent); opacity: .7; }
+.dogovor-koraci li.gotovo { border-top-color: var(--st-mint); opacity: 1; }
+.dogovor-koraci li.sada { border-top-color: #FFE14D; opacity: 1; }
+.dogovor-box.s-primljeno .dogovor-koraci li { border-top-color: var(--st-mint); opacity: 1; }
+.dogovor-box .posiljka { margin: 0; }
+.dogovor-box .offer-actions { flex-wrap: wrap; gap: 6px; }
+.nosim-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: min(52vh, 460px); overflow: auto; }
+.nosim-izbor { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.nosim-izbor .ev-date { flex: none; transform: scale(.8); }
+.nosim-izbor.on { border-color: var(--ink); background: color-mix(in srgb, var(--st-mint) 30%, var(--surface)); }
+.nosim-izbor:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.provera-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid #0F0F0F; background: var(--st-novo); color: #0F0F0F; font: 700 13px var(--font-b); cursor: zoom-in; }
+.provera-pregled { margin: 10px 0 0; } .provera-pregled img, .provera-velika { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto 8px; border: 3px solid var(--ink); }
+.meta .slikano { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
+.odmor-panel { margin-top: 16px; }
+.odmor-panel.aktivan { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: color-mix(in srgb, #FFE14D 22%, var(--surface)); }
+.odmor-panel summary { cursor: pointer; }
+.odmor-forma { display: grid; gap: 10px; margin-top: 12px; }
+.odmor-forma .btn { justify-self: start; }
+.uvoz-izvoz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+.uvoz-izvoz .btn-sm-o { min-height: 38px; cursor: pointer; }
+.uvoz-izvoz .small { flex: 1 1 260px; }
+.uvoz-pregled { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow: auto; }
+.uvoz-pregled li { display: grid; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.check-row .min-ponuda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
+.check-row .min-ponuda input { width: 110px; min-height: 38px; }
+@media (max-width: 520px) { .seg.seg-4 { grid-template-columns: repeat(2, 1fr); } }

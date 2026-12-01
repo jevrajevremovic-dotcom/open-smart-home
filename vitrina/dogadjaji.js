@@ -156,7 +156,8 @@ RUTE.dogadjaj = ([kljuc]) => {
     : `${p.toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${vremeDogadjaja(t.pocetak)}–${vremeDogadjaja(t.kraj)}`;
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${t.mesto}, ${t.grad}`)}`;
   const drugiTermini = t.ponavljanje ? terminiDogadjaja(DOGADJAJI.find((x) => x.id === t.id)).filter((x) => x.kljuc !== t.kljuc && datumDogadjaja(x.kraj) > new Date()).slice(0, 6) : [];
-  const robaProdavaca = sviOglasi().filter((o) => pr.some((x) => x.ime === o.prodavac) && !blokiran(o.prodavac)).slice(0, 8);
+  const nosi = oglasiNaTerminu(t);
+  const robaProdavaca = sviOglasi().filter((o) => pr.some((x) => x.ime === o.prodavac) && !blokiran(o.prodavac) && !nosi.includes(o)).slice(0, 8);
   const istice = datumDogadjaja(t.kraj) < new Date();
   return { naslov: t.naziv, html: `<nav class="crumbs" aria-label="Putanja"><a href="/dogadjaji">Događaji</a><span aria-hidden="true">/</span><span aria-current="page">${esc(t.naziv)}</span></nav>
     <section class="event-head">
@@ -193,6 +194,8 @@ RUTE.dogadjaj = ([kljuc]) => {
           <div class="small muted">${x.napomena ? esc(x.napomena) + " · " : ""}${oglasaTekst(n)}</div></div></a></li>`; }).join("")}</ul>`
         : `<p class="muted">Još se niko nije prijavio. Prodaješ? Javi da dolaziš: tvoji pratioci dobijaju obaveštenje, a kupci mogu da ti pišu da im nešto doneseš.</p>`}
     </section>
+    ${nosi.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("package", "sm")} Stiže na događaj</span><h2>Prodavci donose</h2></div></div>
+      <p class="muted" style="margin:-6px 0 14px">Prodavci su javili da ovo nose. Piši prodavcu da ti sačuva predmet, pa ga preuzmi lično, bez slanja.</p>${mreža(nosi)}</section>` : ""}
     ${robaProdavaca.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Možda donesu</span><h2>Oglasi prodavaca koji dolaze</h2></div></div>
       <p class="muted" style="margin:-6px 0 14px">Javi prodavcu porukom da ti donese ono što želiš, pa preuzmi lično bez slanja.</p>${mreža(robaProdavaca)}</section>` : ""}
     ${drugiTermini.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("undo", "sm")} Ponavlja se</span><h2>Sledeći termini</h2></div></div>

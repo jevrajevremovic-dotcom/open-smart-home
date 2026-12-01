@@ -42,6 +42,21 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
       : { naslov: "Ponuda je odbijena", tekst: `@${p.od} nije prihvatio ponudu od ${rsd(p.iznos)} za „${p.naslov}”. Možeš da pošalješ novu.`, link: oglas, dugme: "Pogledaj oglas" };
     case "istek": return { naslov: "Tvoj oglas uskoro ističe", tekst: `„${p.naslov}” ističe ${new Date(String(p.kraj)).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long", timeZone: "Europe/Belgrade" })}. Ako je još na prodaju, produži ga jednim klikom: ide na vrh liste i važi još 60 dana.`, link: oglas, dugme: "Produži oglas" };
     case "oceni": return { naslov: `Kako je prošla kupovina od @${p.prodavac}?`, tekst: `Kupio si „${p.naslov}”. Oceni prodavca: ocene pomažu drugima da biraju pouzdane prodavce.`, link: `${SITE}/prodavac/${encodeURIComponent(String(p.prodavac))}#oceni`, dugme: "Oceni prodavca" };
+    case "rezervisano": return { naslov: "Oglas je rezervisan za tebe", tekst: `@${p.prodavac} je rezervisao „${p.naslov}” za tebe do ${new Date(String(p.do)).toLocaleString("sr-Latn-RS", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Belgrade" })}. Dogovorite plaćanje i preuzimanje.`, link: razgovor, dugme: "Otvori razgovor" };
+    case "rezervacija_istekla": return { naslov: "Rezervacija je istekla", tekst: `Rezervacija za „${p.naslov}” je istekla i oglas je ponovo u prodaji.`, link: oglas, dugme: "Pogledaj oglas" };
+    case "dogovor": {
+      const t: Record<string, [string, string]> = {
+        dogovoren: ["Dogovor je prihvaćen", `@${p.od} je prihvatio dogovor za „${p.naslov}” (${rsd(p.cena)}).`],
+        odbijen: ["Predlog dogovora je odbijen", `@${p.od} nije prihvatio predlog za „${p.naslov}”. Možete da se dogovorite drugačije u porukama.`],
+        poslato: ["Paket je poslat", `@${p.od} je poslao „${p.naslov}”.${p.posiljka ? ` Broj pošiljke: ${p.posiljka}.` : ""} Kada stigne, potvrdi prijem u razgovoru.`],
+        primljeno: ["Kupac je potvrdio prijem", `@${p.od} je potvrdio da je „${p.naslov}” stigao. Prodaja je završena.`],
+        otkazan: ["Dogovor je otkazan", `@${p.od} je otkazao dogovor za „${p.naslov}”.`],
+        povucen: ["Predlog je povučen", `@${p.od} je povukao predlog dogovora za „${p.naslov}”.`],
+      };
+      const [naslov, tekst] = t[String(p.korak)] || ["Dogovor", `Promena u dogovoru za „${p.naslov}”.`];
+      return { naslov, tekst, link: razgovor, dugme: "Otvori razgovor" };
+    }
+    case "odmor": return { naslov: "Dobrodošao nazad", tekst: `Odmor je završen${p.oglasa ? ` i ${p.oglasa} ${p.oglasa === 1 ? "oglas je" : "oglasa je"} ponovo u prodaji` : ""}.`, link: `${SITE}/prijava`, dugme: "Moji oglasi" };
     case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
     default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Geek Srbiju" };
   }

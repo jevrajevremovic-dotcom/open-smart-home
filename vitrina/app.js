@@ -60,7 +60,7 @@ function art(o) {
 }
 
 function bedževi(o) {
-  const b = [bedzStanja(o.stanje), ocenaStanjaBedz(o)];
+  const b = [bedzStanja(o.stanje), ocenaStanjaBedz(o), bedzRezervacije(o)];
   if (o.licitacija) b.push(`<span class="badge b-auction">${ikona("gavel")}Licitacija</span>`);
   if (o.razmena) b.push(`<span class="badge b-trade">${ikona("swap")}Razmena</span>`);
   if (o.paket) b.push(`<span class="badge b-bundle">${ikona("package")}Paket</span>`);
@@ -95,7 +95,7 @@ function kartica(o) {
     <div class="kart-slika ${holo ? "holo" : ""}">${art(o)}${nalepnica}${prasak ? `<span class="prasak p-${prasak[0]}" aria-hidden="true">${prasak[1]}</span>` : ""}</div>
     <div class="info">
       <h3><a class="stretched" href="/oglas/${o.id}">${esc(o.naslov)}</a></h3>
-      <div class="meta">${p.proveren ? `<span class="verified">${ikona("verified", "sm")}Proveren</span>` : ""}${ocenaHtml(p)}<span>${ikona("pin", "sm")}${esc(grad(o))}</span>${dostavaHtml(o)}${pratiociKartica(o)}</div>
+      <div class="meta">${p.proveren ? `<span class="verified">${ikona("verified", "sm")}Proveren</span>` : ""}${o.provera ? `<span class="slikano" title="Slikano za proveru">${ikona("camera", "sm")}Slikano</span>` : ""}${ocenaHtml(p)}<span>${ikona("pin", "sm")}${esc(grad(o))}</span>${dostavaHtml(o)}${pratiociKartica(o)}</div>
       <div class="price-row">${cenaRed}</div>
     </div></article>`;
 }
@@ -423,11 +423,12 @@ function oglas(id) {
       <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big-price">${rsd(o.cena)}</span>
       ${o.staraCena ? `<span class="off">-${popust(o)}%</span><span class="old">${rsd(o.staraCena)}</span>` : ""}</div>
       ${o.razmena ? `<p class="trade" style="margin-top:6px">${ikona("swap", "sm")}Prodavac prihvata i razmenu</p>` : ""}
-      <div class="row" style="margin-top:16px">
+      ${rezervacijaPanel(o)}
+      ${o.status === "paused" ? pauziranPanel(o) : `<div class="row" style="margin-top:16px">
         ${o.prodavac === ja() ? vlasnikDugmad(o) : `<button class="btn btn-primary" data-msg>${ikona("message")}Pošalji poruku</button>
         ${prihvataPonude(o) ? `<button class="btn" data-ponuda="${o.id}">${ikona("tag")}Pošalji ponudu</button>` : ""}
         ${o.razmena ? `<button class="btn" data-trade>${ikona("swap")}Ponudi razmenu</button>` : ""}`}
-      </div>
+      </div>`}
       ${o.prodavac !== ja() ? napomenaCene(o) + SAVETI_KRATKO : ""}
       <div class="perks"><span>${ikona("truck", "sm")}Slanje Post Expressom</span><span>${ikona("shield", "sm")}Dogovor direktno sa prodavcem</span></div>
     </div>`;
@@ -442,11 +443,11 @@ function oglas(id) {
       <span class="eyebrow">${ikona(k.ikona, "sm")}${k.naziv}${podkategorija(o.kat, o.pod) ? ` · <a href="/oglasi?kat=${k.id}&pod=${o.pod}">${podkategorija(o.kat, o.pod).naziv}</a>` : ""}</span>
       <h1>${esc(o.naslov)}</h1>
       <div class="title-row"><button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Na listi želja" : "Sačuvaj"}</button>
-        <button class="btn" data-podeli="${o.id}">${ikona("upload")}Podeli</button>
+        <button class="btn" data-podeli="${o.id}">${ikona("upload")}Podeli</button>${proveraChip(o)}
         <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${o.izmenjeno ? ` · <span class="izmenjeno" title="${esc(new Date(o.izmenjeno).toLocaleString("sr-Latn-RS"))}">${ikona("clock", "sm")}izmenjeno ${esc(kadIzmenjeno(o.izmenjeno))}</span>` : ""}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}</span></div>
       ${on && !o.licitacija ? `<p class="small muted" style="margin:-6px 0 12px">${ikona("bell", "sm")} Pratiš oglas: javićemo ti ako pojeftini.</p>` : ""}
       ${cenaBlok}
-      ${o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : ""}
+      ${nosimPanel(o) || (o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : "")}
       ${paketPanel(o)}
       ${stavkePaketaHtml(o)}
       ${katalogPanel(o)}
@@ -462,7 +463,7 @@ function oglas(id) {
         <dl class="facts">
           <dt>Stanje</dt><dd class="dd-stanje">${bedzStanja(o.stanje)} <span>${esc(stanjeInfo(o.stanje).opis)}</span>${ocenaStanjaOpis(o)}${skalaStanja(o.stanje)}</dd>
           <dt>Lokacija</dt><dd>${gradLink(grad(o))}</dd>
-          ${o.ponude !== false && !o.licitacija ? `<dt>Ponude</dt><dd>Prodavac prima ponude za nižu cenu</dd>` : ""}
+          ${o.ponude !== false && !o.licitacija ? `<dt>Ponude</dt><dd>Prodavac prima ponude za nižu cenu${o.minPonuda ? `, od ${rsd(o.minPonuda)}` : ""}</dd>` : ""}
           ${o.dostava?.length ? `<dt>Preuzimanje</dt><dd>${o.dostava.map((d) => d === "posta" ? "Slanje poštom" : "Lično").join(", ")}</dd>` : ""}
           <dt>Tip</dt><dd>${o.licitacija ? "Licitacija" : "Fiksna cena"}${o.paket ? " · paket" : ""}${o.razmena ? " · razmena" : ""}</dd>
         </dl>
@@ -515,6 +516,7 @@ function dodaj(params = new URLSearchParams()) {
       <label class="field"><span>Opis</span><textarea name="opis" rows="4" maxlength="1000" placeholder="Stanje kutije, šta je uključeno, način slanja…"></textarea></label>
       <div class="check-row">
         <label><input type="checkbox" name="ponude" checked> Primam ponude za nižu cenu</label>
+        <label class="min-ponuda">Ne primam ponude ispod <input name="minPonuda" type="number" min="1" step="50" inputmode="numeric" placeholder="iznos" aria-label="Najniža ponuda u dinarima"> RSD <span class="muted small">(nije obavezno)</span></label>
         <label><input type="checkbox" name="razmena"> Prihvatam razmenu</label>
         <label><input type="checkbox" name="paket"> Paket više predmeta</label>
         <label><input type="checkbox" name="dostava" value="posta" checked> Šaljem poštom</label>
@@ -546,6 +548,8 @@ function vlasnikDugmad(o) {
   if (!SERVER) return `<span class="muted small">Ovo je tvoj oglas.</span>${cena}`;
   return `${istekHtml(o)}<button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
     ${o.status === "active" || !o.status ? `<button class="btn" data-izmeni-oglas="${o.id}">${ikona("tag")}Izmeni oglas</button>` : ""}${cena}
+    ${(o.status === "active" || !o.status) && !o.licitacija ? `<button class="btn" data-nosim-otvori="${o.id}">${ikona("calendar")}Nosim na događaj</button>` : ""}
+    <button class="btn" data-provera-otvori="${o.id}">${ikona("camera")}${o.provera ? "Fotografija za proveru" : "Slikaj za proveru"}</button>
     <button class="btn btn-ghost" data-status="${o.id}:removed">${ikona("trash")}Ukloni oglas</button>`;
 }
 
@@ -1073,6 +1077,8 @@ document.addEventListener("click", (e) => {
     <label class="field"><span>Grad</span><select name="grad">${[...new Set([grad(o), ...GRADOVI].filter(Boolean))].map((g) => `<option ${grad(o) === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
     ${o.licitacija ? "" : `<label class="field"><span>Cena (RSD)</span><input name="cena" type="number" min="100" step="1" required inputmode="numeric" value="${o.cena}">
       <span class="help">Ako spustiš cenu, stara ostaje precrtana, a ko prati oglas dobija obaveštenje.</span></label>`}
+    ${o.licitacija || o.ponude === false ? "" : `<label class="field"><span>Ne primam ponude ispod (RSD) <span class="muted small">(nije obavezno)</span></span><input name="minPonuda" type="number" min="1" step="50" inputmode="numeric" value="${o.minPonuda || ""}" placeholder="bez ograničenja">
+      <span class="help">Niže ponude se odbijaju odmah, uz poruku kupcu koliko najmanje primaš.</span></label>`}
     <label class="field"><span>Opis</span><textarea name="opis" rows="5" maxlength="2000">${esc(o.opis || "")}</textarea></label>
     <label class="field check-inline"><input type="checkbox" name="razmena" ${o.razmena ? "checked" : ""}> Prihvatam i razmenu</label>
     <p class="form-msg" id="izmenaMsg" role="alert"></p>
@@ -1089,6 +1095,7 @@ document.addEventListener("submit", async (e) => {
   const polja = { title: d.naslov.trim(), condition: d.stanje, city: d.grad, description: (d.opis || "").trim(), trade: !!d.razmena };
   if (PODKATEGORIJE[o.kat]) polja.subcategory = d.pod || null;
   if (!o.licitacija && +d.cena && +d.cena !== o.cena) polja.price = +d.cena;
+  if (!o.licitacija && o.ponude !== false && "minPonuda" in d) polja.min_offer = +d.minPonuda || null;
   const slike = [...SLIKE_FORMA], stare = (o.slike || []).map((u) => SERVER.putanjaSlike(u)).filter(Boolean);
   const promenjeneSlike = JSON.stringify(slike) !== JSON.stringify(o.slike || []);
   const cenaPosle = polja.price ?? o.cena;

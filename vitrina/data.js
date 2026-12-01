@@ -242,6 +242,8 @@ const PRODAJU_NA = [
   { dogadjaj: "d3", dan: null, ime: "retro_mile", napomena: "Game Boy i Sega kertridži" },
   { dogadjaj: "d8", dan: "2026-11-29", ime: "kolekcionar_ns", napomena: "Stari novac i marke" },
 ];
+// Oglasi koje prodavac nosi na događaj (oglas: id oglasa; dan: termin događaja koji se ponavlja)
+const NOSI_NA = [];
 
 // Kolekcionarske serije: šta korisnik ima i šta mu fali
 // Kolekcionarske serije prave korisnici (predlog → odobrenje); api.js ih puni iz baze

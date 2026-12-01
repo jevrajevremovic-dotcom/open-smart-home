@@ -135,7 +135,7 @@ if ($prvi === '') {
     $k = kategorija($o['category']);
     $cena = $o['final_price'] ?: $o['price'];
     $prodato = $o['status'] !== 'active';
-    $oznaka = $o['status'] === 'expired' ? 'istekao' : 'prodato';
+    $oznaka = ['expired' => 'istekao', 'paused' => 'pauziran'][$o['status']] ?? 'prodato';
     $s['naslov'] = $o['title'] . ' – ' . rsd($cena) . ($prodato ? " ($oznaka)" : '') . ' | Geek Srbija';
     $s['opis'] = kratko(($prodato ? ucfirst($oznaka) . '. ' : '') . $o['title'] . ', ' . mb_strtolower($o['condition'], 'UTF-8') . ', ' . rsd($cena) . ', ' . $o['city'] . '. ' . $o['description']);
     $s['kanon'] = GS_BAZA . '/oglas/' . (int)$o['id'];

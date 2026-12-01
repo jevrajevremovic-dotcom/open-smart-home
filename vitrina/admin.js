@@ -6,7 +6,7 @@ const RAZLOZI = {
   uvredljivo: "Uvredljivo ponašanje", spam: "Spam ili duplikat", pogresna_kategorija: "Pogrešna kategorija", drugo: "Nešto drugo",
   automatski: "Automatski: sumnjiva reč",
 };
-const STATUS_OGLASA = { active: "Aktivan", sold: "Prodat", removed: "Uklonjen", ended: "Završen", expired: "Istekao" };
+const STATUS_OGLASA = { active: "Aktivan", sold: "Prodat", removed: "Uklonjen", ended: "Završen", expired: "Istekao", paused: "Pauziran (odmor)" };
 const vremeKratko = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /* ---------- opšti modal sa poljima ---------- */
@@ -315,7 +315,9 @@ async function mojiOglasiHtml() {
         : o.status === "expired" ? `<div class="mo-dugmad"><button class="btn btn-primary btn-sm" data-osvezi="${o.id}">${ikona("arrow", "sm")}Obnovi oglas</button></div>` : ""}
     </article>`;
   };
-  return `<div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span>${broj("expired") ? `<span><b>${broj("expired")}</b> isteklih</span>` : ""}<span><b>${broj("removed")}</b> uklonjenih</span>
+  const od = PRODAVCI[ja()]?.odmor;
+  return `${od ? `<p class="rez-panel">${ikona("clock", "sm")}<span>Na odmoru si do <b>${esc(kadDan(od.do))}</b>: ${broj("paused")} ${broj("paused") === 1 ? "oglas je pauziran" : "oglasa je pauzirano"}.</span><button type="button" class="btn btn-sm-o" data-odmor-kraj>Vrati se sada</button></p>` : ""}
+    <div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span>${broj("expired") ? `<span><b>${broj("expired")}</b> isteklih</span>` : ""}<span><b>${broj("removed")}</b> uklonjenih</span>
       <a class="btn btn-primary btn-sm" href="/dodaj">${ikona("plus", "sm")}Novi oglas</a></div>
     <div class="moji-oglasi">${oglasi.map(kartica).join("")}</div>`;
 }

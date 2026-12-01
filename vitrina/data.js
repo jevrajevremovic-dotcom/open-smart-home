@@ -119,6 +119,21 @@ const STARE_KATEGORIJE = { retro: "videoigre", vinil: "muzika", cd: "muzika", ma
 const novaKategorija = (id) => STARE_KATEGORIJE[id] || id;
 
 const STANJA = ["Novo neotvoreno", "Mint", "Korišćeno", "Oštećeno"];
+// Boja i nivo (4 = najbolje) po stanju, za oznake, čipove, skalu i izbor u formi
+const STANJE_INFO = {
+  "Novo neotvoreno": { k: "novo", n: 4, kratko: "Novo", opis: "Fabrički zapakovano, nikad otvoreno" },
+  "Mint": { k: "mint", n: 3, kratko: "Mint", opis: "Kao novo, bez tragova korišćenja" },
+  "Korišćeno": { k: "kor", n: 2, kratko: "Korišćeno", opis: "Vidljivi tragovi, sve radi i na broju je" },
+  "Oštećeno": { k: "ost", n: 1, kratko: "Oštećeno", opis: "Oštećenje ili nedostaje deo" },
+};
+const stanjeInfo = (s) => STANJE_INFO[s] || { k: "kor", n: 2, kratko: s || "", opis: "" };
+const meracStanja = (s) => `<span class="merac" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i${i > stanjeInfo(s).n ? ' class="prazno"' : ""}></i>`).join("")}</span>`;
+const bedzStanja = (s) => `<span class="badge stanje st-${stanjeInfo(s).k}" title="Stanje: ${s}">${esc(stanjeInfo(s).kratko)}${meracStanja(s)}</span>`;
+const skalaStanja = (s) => `<span class="skala-stanja st-${stanjeInfo(s).k}" role="img" aria-label="Stanje ${stanjeInfo(s).n} od 4">${[1, 2, 3, 4].map((i) => `<i${i <= stanjeInfo(s).n ? ' class="puno"' : ""}></i>`).join("")}</span>`;
+// Izbor stanja u formi: četiri dugmeta sa kratkim opisom (radio, ime polja „stanje“)
+const izborStanja = (izabrano) => `<div class="field"><span id="stanjeLbl">Stanje</span>
+  <div class="izbor-stanja" role="radiogroup" aria-labelledby="stanjeLbl">${STANJA.map((s) => `<label class="st-${stanjeInfo(s).k}"><input type="radio" name="stanje" value="${s}" ${(izabrano || "Korišćeno") === s ? "checked" : ""} required>
+    <b><i class="tacka"></i>${s}</b><small>${stanjeInfo(s).opis}</small></label>`).join("")}</div></div>`;
 
 // Gradovi i opštinska središta u Srbiji (bez Kosova i Metohije), abecedno
 const GRADOVI = ["Ada", "Aleksandrovac", "Aleksinac", "Alibunar", "Apatin", "Aranđelovac", "Arilje", "Babušnica", "Bač", "Bačka Palanka", "Bačka Topola", "Bački Petrovac", "Bajina Bašta", "Batočina", "Bečej", "Bela Crkva", "Bela Palanka", "Beočin", "Beograd", "Blace", "Bogatić", "Bojnik", "Boljevac", "Bor", "Bosilegrad", "Brus", "Bujanovac", "Crna Trava", "Čačak", "Čajetina", "Čoka", "Ćićevac", "Ćuprija", "Despotovac", "Dimitrovgrad", "Doljevac", "Gadžin Han", "Golubac", "Gornji Milanovac", "Inđija", "Irig", "Ivanjica", "Jagodina", "Kanjiža", "Kikinda", "Kladovo", "Knić", "Knjaževac", "Koceljeva", "Kosjerić", "Kostolac", "Kovačica", "Kovin", "Kragujevac", "Kraljevo", "Krupanj", "Kruševac", "Kučevo", "Kula", "Kuršumlija", "Lajkovac", "Lapovo", "Lazarevac", "Lebane", "Leskovac", "Loznica", "Lučani", "Ljig", "Ljubovija", "Majdanpek", "Mali Iđoš", "Mali Zvornik", "Malo Crniće", "Medveđa", "Merošina", "Mionica", "Mladenovac", "Negotin", "Niš", "Nova Crnja", "Nova Varoš", "Novi Bečej", "Novi Kneževac", "Novi Pazar", "Novi Sad", "Obrenovac", "Odžaci", "Opovo", "Osečina", "Pančevo", "Paraćin", "Pećinci", "Petrovac na Mlavi", "Pirot", "Plandište", "Požarevac", "Požega", "Preševo", "Priboj", "Prijepolje", "Prokuplje", "Rača", "Raška", "Ražanj", "Rekovac", "Ruma", "Sečanj", "Senta", "Sjenica", "Smederevo", "Smederevska Palanka", "Sokobanja", "Sombor", "Srbobran", "Sremska Mitrovica", "Sremski Karlovci", "Stara Pazova", "Subotica", "Surdulica", "Svilajnac", "Svrljig", "Šabac", "Šid", "Temerin", "Titel", "Topola", "Trgovište", "Trstenik", "Tutin", "Ub", "Užice", "Valjevo", "Varvarin", "Velika Plana", "Veliko Gradište", "Vladičin Han", "Vladimirci", "Vlasotince", "Vranje", "Vrbas", "Vrnjačka Banja", "Vršac", "Zaječar", "Zrenjanin", "Žabalj", "Žabari", "Žagubica", "Žitište", "Žitorađa"];

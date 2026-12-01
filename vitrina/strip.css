@@ -681,3 +681,33 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .potrosnja-traka > span { display: block; height: 100%; background: var(--cijan, #0E7C86); }
 .potrosnja-red.blizu .potrosnja-traka > span { background: var(--primary); }
 .potrosnja-red.kriticno .potrosnja-traka > span { background: var(--danger); }
+
+/* ---------------------------------------------------------------- stanje predmeta: boja + merač (predlog B) */
+:root { --st-novo: #6FE0E9; --st-mint: #5EE38A; --st-kor: #FFE14D; --st-ost: #FF7B7B; }
+.st-novo { --st: var(--st-novo); } .st-mint { --st: var(--st-mint); } .st-kor { --st: var(--st-kor); } .st-ost { --st: var(--st-ost); }
+.badge.stanje { background: var(--st); color: #0F0F0F; border-color: #0F0F0F; gap: 6px; }
+.merac { display: inline-flex; gap: 2px; }
+.merac i { width: 4px; height: 10px; background: #0F0F0F; border-radius: 1px; }
+.merac i.prazno { background: rgba(15,15,15,.22); }
+.tacka { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--st); border: 2px solid #0F0F0F; }
+:root .chip-stanje { gap: 7px; border-color: var(--st); }
+.chip-stanje:hover { background: var(--st); color: #0F0F0F; border-color: #0F0F0F; }
+.chip-stanje:hover .muted { color: #0F0F0F; }
+.filters .f-stanje span { display: inline-flex; align-items: center; gap: 6px; }
+.filters .f-stanje:has(input:checked) { background: var(--st); border-color: #0F0F0F; color: #0F0F0F; }
+.dd-stanje { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dd-stanje .badge { position: static; }
+.skala-stanja { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; max-width: 320px; }
+.skala-stanja i { height: 8px; border-radius: 2px; background: rgba(15,15,15,.14); }
+.skala-stanja i.puno { background: var(--st); outline: 1.5px solid #0F0F0F; }
+.izbor-stanja { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.izbor-stanja label { position: relative; display: grid; align-content: start; gap: 3px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.izbor-stanja label:hover { border-color: var(--st); }
+.izbor-stanja input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.izbor-stanja b { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink); }
+.izbor-stanja small { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.izbor-stanja label:has(input:checked) { background: var(--st); border-color: #0F0F0F; box-shadow: 3px 3px 0 #0F0F0F; }
+.izbor-stanja label:has(input:checked) b, .izbor-stanja label:has(input:checked) small { color: #0F0F0F; }
+.izbor-stanja label:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 700px) { .izbor-stanja { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.modal-box .izbor-stanja { grid-template-columns: repeat(2, minmax(0, 1fr)); }

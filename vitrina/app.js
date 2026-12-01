@@ -60,7 +60,7 @@ function art(o) {
 }
 
 function bedževi(o) {
-  const b = [`<span class="badge">${esc(o.stanje)}</span>`, ocenaStanjaBedz(o)];
+  const b = [bedzStanja(o.stanje), ocenaStanjaBedz(o)];
   if (o.licitacija) b.push(`<span class="badge b-auction">${ikona("gavel")}Licitacija</span>`);
   if (o.razmena) b.push(`<span class="badge b-trade">${ikona("swap")}Razmena</span>`);
   if (o.paket) b.push(`<span class="badge b-bundle">${ikona("package")}Paket</span>`);
@@ -208,7 +208,7 @@ function početna() {
       <a class="cat cat-nav nar" href="/serijali">${ikona("tag")}<div><b>Serijali →</b><small>šta ti fali</small></div></a>
     </div>
     <button type="button" class="btn cats-vise" data-sve-kategorije>Sve kategorije (${KATEGORIJE.length})</button>
-    <div class="cond-row">${!svi.length ? "" : `<span class="small muted">Po stanju</span>`}${!svi.length ? "" : STANJA.map((s) => `<a class="chip" href="/oglasi?stanje=${encodeURIComponent(s)}">${esc(s)}<span class="muted">${svi.filter((o) => o.stanje === s).length}</span></a>`).join("")}
+    <div class="cond-row">${!svi.length ? "" : `<span class="small muted">Po stanju</span>`}${!svi.length ? "" : STANJA.map((s) => `<a class="chip chip-stanje st-${stanjeInfo(s).k}" href="/oglasi?stanje=${encodeURIComponent(s)}"><i class="tacka" aria-hidden="true"></i>${esc(s)}<span class="muted">${svi.filter((o) => o.stanje === s).length}</span></a>`).join("")}
       <a class="chip" href="/gradovi">${ikona("pin", "sm")}Po gradovima</a></div>
   </div></section>
   ${gsIvica("#FFFFFF", "#0F0F0F", 0)}
@@ -336,7 +336,7 @@ function oglasi(params) {
         <select name="tip">${[["", "Svi tipovi"], ["fiksna", "Fiksna cena"], ["licitacija", "Licitacija"], ["razmena", "Moguća razmena"], ["paket", "Paket"], ["snizeno", "Sniženo"]]
           .map(([v, t]) => `<option value="${v}" ${f.tip === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <fieldset class="f-row"><legend class="lg">Stanje</legend>
-        <div class="f-chips">${STANJA.map((s) => `<label class="f-chip"><input type="checkbox" name="stanje" value="${s}" ${f.stanje.includes(s) ? "checked" : ""}><span>${s === "Novo neotvoreno" ? "Novo" : s}</span></label>`).join("")}</div></fieldset>
+        <div class="f-chips">${STANJA.map((s) => `<label class="f-chip f-stanje st-${stanjeInfo(s).k}"><input type="checkbox" name="stanje" value="${s}" ${f.stanje.includes(s) ? "checked" : ""}><span><i class="tacka" aria-hidden="true"></i>${s === "Novo neotvoreno" ? "Novo" : s}</span></label>`).join("")}</div></fieldset>
       <label class="f-row"><span class="lg">Grad</span>
         <select name="grad"><option value="">Svi gradovi</option>${GRADOVI.map((g) => `<option ${f.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
       <fieldset class="f-row"><legend class="lg">Cena (RSD)</legend>
@@ -460,7 +460,7 @@ function oglas(id) {
           ${ikona("arrow")}</a>`; })()}
       <div class="panel papir"><h2 class="papir-naslov">Podaci o predmetu</h2>
         <dl class="facts">
-          <dt>Stanje</dt><dd>${esc(o.stanje)}${ocenaStanjaOpis(o)}</dd>
+          <dt>Stanje</dt><dd class="dd-stanje">${bedzStanja(o.stanje)} <span>${esc(stanjeInfo(o.stanje).opis)}</span>${ocenaStanjaOpis(o)}${skalaStanja(o.stanje)}</dd>
           <dt>Lokacija</dt><dd>${gradLink(grad(o))}</dd>
           ${o.ponude !== false && !o.licitacija ? `<dt>Ponude</dt><dd>Prodavac prima ponude za nižu cenu</dd>` : ""}
           ${o.dostava?.length ? `<dt>Preuzimanje</dt><dd>${o.dostava.map((d) => d === "posta" ? "Slanje poštom" : "Lično").join(", ")}</dd>` : ""}
@@ -498,10 +498,8 @@ function dodaj(params = new URLSearchParams()) {
         <span class="help">Navedi naziv, izdanje i jezik ako je bitno.</span></label>
       ${poljeKataloga(kt?.id)}
       ${uploaderHtml()}
-      <div class="two">
-        <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
-        <label class="field"><span>Stanje</span><select name="stanje">${STANJA.map((s) => `<option ${v.stanje === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
-      </div>
+      <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
+      ${izborStanja(v.stanje)}
       ${poljePodkategorije(v.kat || KATEGORIJE[0].id, prepoznajPodkategoriju(v.kat || KATEGORIJE[0].id, v.naslov))}
       ${poljeOceneStanja(v.kat || KATEGORIJE[0].id)}
       <div class="field"><span id="nacinLbl">Način prodaje</span>
@@ -1071,10 +1069,8 @@ document.addEventListener("click", (e) => {
     ${uploaderHtml()}
     <label class="field"><span>Naslov</span><input name="naslov" required minlength="3" maxlength="120" value="${esc(o.naslov)}"></label>
     ${PODKATEGORIJE[o.kat] ? poljePodkategorije(o.kat, o.pod || "") : ""}
-    <div class="two">
-      <label class="field"><span>Stanje</span><select name="stanje">${STANJA.map((s) => `<option ${o.stanje === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
-      <label class="field"><span>Grad</span><select name="grad">${[...new Set([grad(o), ...GRADOVI].filter(Boolean))].map((g) => `<option ${grad(o) === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
-    </div>
+    ${izborStanja(o.stanje)}
+    <label class="field"><span>Grad</span><select name="grad">${[...new Set([grad(o), ...GRADOVI].filter(Boolean))].map((g) => `<option ${grad(o) === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
     ${o.licitacija ? "" : `<label class="field"><span>Cena (RSD)</span><input name="cena" type="number" min="100" step="1" required inputmode="numeric" value="${o.cena}">
       <span class="help">Ako spustiš cenu, stara ostaje precrtana, a ko prati oglas dobija obaveštenje.</span></label>`}
     <label class="field"><span>Opis</span><textarea name="opis" rows="5" maxlength="2000">${esc(o.opis || "")}</textarea></label>

@@ -227,7 +227,7 @@ RUTE.forum = ([deo, id], params) => {
         .catch((err) => { const el = document.getElementById("forumLista"); if (el) el.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }) };
   }
   return { naslov: "Forum", html: `<section class="section forum">
-    ${forumGlava(`${ikona("message", "sm")} Zajednica`, "Forum", "Pitaj, pokaži kolekciju, proveri izdanje i koliko nešto vredi. Isti nalog kao za oglase.")}
+    ${forumGlava(`${ikona("forum", "sm")} Zajednica`, "Forum", "Pitaj, pokaži kolekciju, proveri izdanje i koliko nešto vredi. Isti nalog kao za oglase.")}
     ${pretragaForuma("")}
     <div class="f-kat-grid">${FORUM_OPSTE.map((k) => katKartica(k)).join("")}</div>
     <div class="section-head" style="margin-top:34px"><div><span class="eyebrow">Sveže</span><h2>Najnovije teme</h2></div></div>

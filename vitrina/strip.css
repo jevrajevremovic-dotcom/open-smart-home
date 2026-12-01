@@ -874,3 +874,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .f-kat-grid .cat b { font-size: clamp(16px, 1.7vw, 21px); overflow-wrap: anywhere; hyphens: auto; }
 .f-tema-dugmad .btn { flex: none; }
 @media (max-width: 760px) { .f-tema-broj span { font-size: 9px; letter-spacing: .02em; } .f-tema { grid-template-columns: 38px minmax(0, 1fr) 58px; } }
+
+/* dugme Forum u zaglavlju: ikonica, a na širokom ekranu i natpis */
+.nav .nav-forum { gap: 6px; }
+.nav-forum-txt { display: none; font: 900 15px var(--font-d); letter-spacing: .05em; text-transform: uppercase; }
+@media (min-width: 1240px) { .nav .nav-forum { width: auto; padding: 0 12px; } .nav-forum-txt { display: inline; } }

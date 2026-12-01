@@ -153,6 +153,7 @@ RUTE.kolekcija = () => {
         <div class="stat"><span>Razlika</span><b class="num ${ukupno - ulozeno >= 0 ? "up" : "down"}">${ulozeno ? (ukupno - ulozeno >= 0 ? "+" : "−") + rsd(Math.abs(ukupno - ulozeno)) : "–"}</b><small class="muted">samo za procenjene predmete</small></div>
       </div>` : ""}
     ${uvozIzvozHtml()}
+    <p class="small muted" id="slikeStatus" aria-live="polite"></p>
     <form class="form-card add-shelf" id="kolekcijaForm">
       <label class="field"><span>Naziv predmeta</span><input name="naziv" required maxlength="90" placeholder="Funko Pop! Darth Vader #01"></label>
       <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((x) => `<option value="${x.id}">${x.naziv}</option>`).join("")}</select></label>
@@ -163,10 +164,11 @@ RUTE.kolekcija = () => {
     ${k.length ? `<ul class="collection">${procene.map(({ s, p }) => {
       const x = kat(s.kat);
       return `<li class="shelf-item big">
-        <span class="thumb" style="background:${x.boja}">${ikona(x.ikona)}</span>
-        <span class="ci-main"><b>${esc(s.naziv)}</b><span class="small muted">${esc(x.naziv)} · ${esc(s.stanje)}${s.nabavna ? ` · nabavljeno za ${rsd(s.nabavna)}` : ""}</span></span>
+        <button type="button" class="thumb thumb-slika" style="background:${x.boja}" data-kol-slika="${s.id}" aria-label="Slika za ${esc(s.naziv)}">${slikaPredmetaHtml(s, x)}</button>
+        <span class="ci-main"><b>${esc(s.naziv)}</b><span class="small muted">${esc(x.naziv)} · ${esc(s.stanje)}${s.nabavna ? ` · nabavljeno za ${rsd(s.nabavna)}` : ""}${tudjaSlika(s) ? ` · slika: ${esc(s.izvorSlike)}` : ""}</span></span>
         <span class="ci-value">${p ? `<b class="num">≈ ${rsd(p.vrednost)}</b><span class="small muted">${esc(p.osnov)}</span>` : `<span class="small muted">Nema dovoljno podataka za procenu</span>`}</span>
         <span class="ci-actions">
+          <button type="button" class="btn btn-sm-o" data-kol-slika="${s.id}" aria-label="Promeni sliku za ${esc(s.naziv)}">${ikona("camera", "sm")}Slika</button>
           <a class="btn btn-sm-o" href="/dodaj?iz=${s.id}">${ikona("tag", "sm")}Prodaj</a>
           <button type="button" class="btn btn-sm-o" data-kol-del="${s.id}" aria-label="Ukloni ${esc(s.naziv)} sa police">${ikona("trash", "sm")}</button>
         </span></li>`;
@@ -174,7 +176,7 @@ RUTE.kolekcija = () => {
       : `<div class="empty kadar"><p class="oblacic" aria-hidden="true">Polica je prazna. Pokaži šta imaš!</p><div class="ei">${ikona("shelf", "lg")}</div><p>Polica je prazna. Dodaj predmete iz svoje kolekcije ili učitaj primere.</p><button class="btn" type="button" data-kol-primeri>Učitaj primere</button></div>`}
     <p class="muted small" style="margin-top:16px">Procena je okvirna: medijana sličnih oglasa na Geek Srbiji, a ako ih nema, cena novog proizvoda u prodavnicama umanjena prema stanju.</p>
   </section>`;
-  return { html, naslov: "Moja kolekcija" };
+  return { html, naslov: "Moja kolekcija", posle: () => dopuniSlikePolice() };
 };
 
 document.addEventListener("submit", (e) => {

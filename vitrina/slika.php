@@ -6,7 +6,7 @@ define('GS_SEO', 1);
 require __DIR__ . '/seo/lib.php';
 
 $p = $_GET['p'] ?? '';
-if (!preg_match('#^[0-9a-f-]{36}/(?:\d+|katalog)/[A-Za-z0-9._-]{1,80}\.jpg$#', $p)) { http_response_code(404); header('Cache-Control: no-store'); exit; }
+if (!preg_match('#^[0-9a-f-]{36}/(?:\d+|katalog|polica)/[A-Za-z0-9._-]{1,80}\.jpg$#', $p)) { http_response_code(404); header('Cache-Control: no-store'); exit; }
 $c = curl_init(slika_izvor($p));
 curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_FOLLOWLOCATION => true]);
 $telo = curl_exec($c);

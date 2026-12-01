@@ -241,7 +241,7 @@ class Server {
       this.profili[ime] = true;
       PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true, pratilaca: prat || 0,
         recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
-        polica: (pol || []).map((x) => ({ naziv: x.name, kat: novaKategorija(x.category), stanje: x.condition })) };
+        polica: (pol || []).map((x) => ({ naziv: x.name, kat: novaKategorija(x.category), stanje: x.condition, slika: x.photo || undefined, izvorSlike: x.photo_source || undefined })) };
       if (trenutna().startsWith("/prodavac/")) prerender();
     });
   }
@@ -306,7 +306,7 @@ class Server {
     ]);
     this.stanje = {
       zelje: (fav || []).map((f) => f.listing_id),
-      kolekcija: (kol || []).map((k) => ({ id: k.id, naziv: k.name, kat: novaKategorija(k.category), stanje: k.condition, nabavna: k.purchase_price, javno: k.public })),
+      kolekcija: (kol || []).map((k) => ({ id: k.id, naziv: k.name, kat: novaKategorija(k.category), stanje: k.condition, nabavna: k.purchase_price, javno: k.public, slika: k.photo || undefined, izvorSlike: k.photo_source || undefined })),
       potrage: (pot || []).map((t) => ({ id: t.id, pojam: t.term, kat: novaKategorija(t.category) || "", maxCena: t.max_price, prodavnice: t.include_shops, javno: t.public, vidjeno: t.seen || [] })),
       idem: (idem || []).map((x) => (x.day ? `${x.event_id}~${x.day}` : x.event_id)),
       pratim: (prat || []).map((x) => x.seller?.username).filter(Boolean),
@@ -364,8 +364,14 @@ class Server {
     } else if (key === "kolekcija") {
       // jedan zahtev za sve nove (uvoz police može da doda stotine predmeta odjednom)
       for (let i = 0; i < dodato.length; i += 200)
-        ok(await sb.from("collection_items").insert(dodato.slice(i, i + 200).map((s) => ({ id: s.id, name: s.naziv, category: s.kat, condition: s.stanje, purchase_price: s.nabavna ?? null, public: s.javno ?? true }))));
-      for (const s of uklonjeno) ok(await sb.from("collection_items").delete().eq("id", s.id));
+        ok(await sb.from("collection_items").insert(dodato.slice(i, i + 200).map((s) => ({ id: s.id, name: s.naziv, category: s.kat, condition: s.stanje, purchase_price: s.nabavna ?? null, public: s.javno ?? true,
+          photo: s.slika || null, photo_source: s.izvorSlike || null }))));
+      for (const s of uklonjeno) {
+        ok(await sb.from("collection_items").delete().eq("id", s.id));
+        if (s.izvorSlike === "svoja" && this.putanjaSlike(s.slika)) await sb.storage.from("oglasi").remove([this.putanjaSlike(s.slika)]).catch(() => {});
+      }
+      // posle dodavanja: slike za nove predmete (u pozadini)
+      if (dodato.length && typeof dopuniSlikePolice === "function") setTimeout(dopuniSlikePolice, 300);
     } else if (key === "potrage") {
       for (const t of dodato) ok(await sb.from("saved_searches").insert({ id: t.id, term: t.pojam, category: t.kat || null, max_price: t.maxCena, include_shops: t.prodavnice, public: !!t.javno, seen: t.vidjeno }));
       for (const t of uklonjeno) ok(await sb.from("saved_searches").delete().eq("id", t.id));
@@ -625,6 +631,22 @@ class Server {
   }
 
   // Izmena sopstvenog oglasa (baza beleži datum izmene)
+  // Slika predmeta na polici (url sa drugog sajta ili svoja fotografija); izvor „nema“ = pretraga ništa nije našla
+  async postaviSlikuPolice(id, url, izvor) {
+    const s = (this.stanje.kolekcija || []).find((x) => x.id === id);
+    const { error } = await this.sb.from("collection_items").update({ photo: url, photo_source: izvor || null }).eq("id", id);
+    if (error) throw error;
+    const stara = s?.izvorSlike === "svoja" ? this.putanjaSlike(s.slika) : null;
+    if (s) { s.slika = url || undefined; s.izvorSlike = izvor || undefined; }
+    if (stara && stara !== this.putanjaSlike(url || "")) await this.sb.storage.from("oglasi").remove([stara]).catch(() => {});
+  }
+  async otpremiSlikuPolice(id, dataUrl) {
+    const put = `${this.korisnik.id}/polica/${String(id).replace(/[^A-Za-z0-9_-]/g, "")}-${Date.now()}.jpg`;
+    const up = await this.sb.storage.from("oglasi").upload(put, uBlob(dataUrl), { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    await this.postaviSlikuPolice(id, this.url(put), "svoja");
+  }
+
   // Fotografija za proveru: predmet sa papirićem (korisničko ime i datum); vreme beleži server
   async postaviProveru(id, dataUrl, stara) {
     let put = null;

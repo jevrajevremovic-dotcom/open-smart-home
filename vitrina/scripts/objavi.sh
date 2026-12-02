@@ -93,7 +93,7 @@ RewriteRule ^ https://www.geeksrbija.in.rs%{REQUEST_URI} [L,R=301]
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   # CSP samo za Geek Srbiju (ne za druge sajtove u podfasciklama)
-  <If "%{REQUEST_URI} !~ m#^/andrijana-portfolio#">
+  <If "%{REQUEST_URI} !~ m#^/(andrijana-portfolio|portfolio(/|$))#">
     Header always set Content-Security-Policy "__CSP__"
   </If>
   <FilesMatch "\.(js|css|woff2)$">

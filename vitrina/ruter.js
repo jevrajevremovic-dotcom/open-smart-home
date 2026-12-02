@@ -34,7 +34,7 @@ document.addEventListener("click", (e) => {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
   // Pravi fajlovi i fascikle sa sopstvenim stranama (portfolio) idu mimo rutera
-  if (/\.[a-z0-9]+$/i.test(url.pathname) || url.pathname.startsWith("/andrijana-portfolio")) return;
+  if (/\.[a-z0-9]+$/i.test(url.pathname) || /^\/(andrijana-portfolio|portfolio(\/|$))/.test(url.pathname)) return;
   e.preventDefault();
   idiNa(url.pathname + url.search);
 });

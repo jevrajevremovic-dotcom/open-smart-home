@@ -24,7 +24,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   // Podaci (Supabase) i sve ostalo sa drugih adresa idu direktno na mrežu
   if (url.origin !== location.origin && !spoljniStatican(url)) return;
-  if (url.pathname.startsWith("/andrijana-portfolio")) return;
+  // Zasebni sajtovi u podfasciklama (portfoliji) idu mimo service workera
+  if (/^\/(andrijana-portfolio|portfolio(\/|$))/.test(url.pathname)) return;
 
   // Strane: prvo mreža, a bez interneta poslednja sačuvana aplikacija (ruter sam bira stranu)
   if (req.mode === "navigate") {

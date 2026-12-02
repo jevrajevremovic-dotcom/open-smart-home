@@ -228,6 +228,32 @@ if ($prvi === '') {
     $s['telo'] = '<h1>' . h($x['name']) . '</h1><p>' . nl2br(h($x['description'])) . '</p>';
   }
 
+} elseif ($prvi === 'vodic') {
+  // Vodiči: isti tekst kao na sajtu (vodici.json), ceo članak za Google
+  $vodici = json_decode(@file_get_contents(__DIR__ . '/vodici.json') ?: '[]', true) ?: [];
+  if ($drugi === '') {
+    $s['naslov'] = 'Vodiči za kolekcionare | Geek Srbija';
+    $s['opis'] = 'Praktični vodiči za kolekcionare: procena stripova, prvo izdanje, pakovanje paketa, ocena stanja karata i popis kolekcije.';
+    $s['kanon'] = GS_BAZA . '/vodic';
+    $s['telo'] = '<h1>Vodiči za kolekcionare</h1><ul class="seo-lista">';
+    foreach ($vodici as $v) $s['telo'] .= '<li><a href="/vodic/' . h($v['slug']) . '">' . h($v['naslov']) . '</a>: ' . h($v['kratko']) . '</li>';
+    $s['telo'] .= '</ul>';
+  } else {
+    $v = null;
+    foreach ($vodici as $x) if ($x['slug'] === $drugi) $v = $x;
+    if (!$v) nema($s, 'Vodič ne postoji');
+    else {
+      $s['naslov'] = $v['naslov'] . ' | Geek Srbija';
+      $s['opis'] = kratko($v['kratko']);
+      $s['kanon'] = GS_BAZA . '/vodic/' . rawurlencode($v['slug']);
+      $s['tip'] = 'article';
+      $s['ld'][] = mrvice([['Vodiči', '/vodic'], [$v['naslov'], '/vodic/' . $v['slug']]]);
+      $s['ld'][] = ['@context' => 'https://schema.org', '@type' => 'Article', 'headline' => $v['naslov'], 'description' => $v['kratko'],
+        'url' => $s['kanon'], 'inLanguage' => 'sr', 'publisher' => ['@type' => 'Organization', 'name' => 'Geek Srbija', 'logo' => GS_BAZA . '/icon-512.png']];
+      $s['telo'] = '<article><h1>' . h($v['naslov']) . '</h1><p>' . h($v['kratko']) . '</p>' . $v['telo'] . '</article>';
+    }
+  }
+
 } elseif ($prvi === 'forum') {
   // Forum: naslovi i tekst tema za pretraživače (pregledač posle crta pravu stranu)
   $FORUM_OPSTE = ['pomoc' => 'Pomoć i pitanja', 'procena' => 'Procena i identifikacija', 'exyu' => 'Ex-YU kolekcionarstvo', 'susreti' => 'Sajmovi i susreti', 'caskanje' => 'Ćaskanje'];

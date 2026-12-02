@@ -221,7 +221,7 @@ function nitHtml(c) {
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
       ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "dogovor" ? dogovorUPoruci(m, c) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
       ${m.sender_id && m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
-    ${akcijeRazgovora(c)}
+    ${akcijeRazgovora(c)}${brziOdgovoriHtml(c)}
     <form class="reply" id="odgovorForm" data-conv="${c.id}"><label class="sr" for="odgovorTekst">Odgovor</label>
       <label class="btn btn-ghost poruka-foto" title="Pošalji fotografiju" aria-label="Pošalji fotografiju">${ikona("camera")}<input type="file" accept="image/*" class="sr" data-poruka-foto="${c.id}"></label>
       <textarea id="odgovorTekst" name="tekst" rows="2" maxlength="2000" placeholder="Napiši poruku…" required></textarea>

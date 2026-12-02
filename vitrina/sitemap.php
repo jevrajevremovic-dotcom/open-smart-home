@@ -27,6 +27,8 @@ foreach (sb('events?select=id,created_at&status=eq.odobren&ends_at=gte.' . rawur
 foreach (sb('catalog_items?select=id&status=eq.odobren&limit=10000', 600) ?: [] as $x) $dodaj('/katalog/' . rawurlencode($x['id']));
 foreach (sb('series?select=id&status=eq.odobren', 600) ?: [] as $x) $dodaj('/serijali/' . rawurlencode($x['id']));
 $dodaj('/forum');
+$dodaj('/vodic');
+foreach (json_decode(@file_get_contents(__DIR__ . '/vodici.json') ?: '[]', true) ?: [] as $v) $dodaj('/vodic/' . rawurlencode($v['slug']));
 $forum_kat = [];
 foreach (sb('forum_threads?select=id,category,last_post_at&removed=is.false&order=last_post_at.desc&limit=5000', 600) ?: [] as $t) {
   $dodaj('/forum/tema/' . (int)$t['id'], substr($t['last_post_at'], 0, 10));

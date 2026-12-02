@@ -167,18 +167,18 @@ class Server {
       svez: Date.parse(l.bumped_at || l.created_at),
       // rezervacija važi dok ne istekne (čas posle isteka je ukida i server)
       rezervacija: l.reserved_for && Date.parse(l.reserved_until) > Date.now() ? { za: l.reserved_for, do: Date.parse(l.reserved_until) } : undefined,
-      minPonuda: l.min_offer ?? undefined,
+      minPonuda: l.min_offer ?? undefined, pregledi: l.views || 0,
       provera: l.proof_photo ? { slika: this.url(l.proof_photo), put: l.proof_photo, kad: Date.parse(l.proof_at) } : undefined,
     };
     if (l.is_auction) {
       o.licitacija = {
         kraj: Date.parse(l.ends_at), start: l.price,
-        ponude: (l.bids || []).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((b) => ({ ko: b.bidder?.username, iznos: b.amount })),
+        ponude: (l.bids || []).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((b) => ({ ko: b.bidder?.username, iznos: b.amount, auto: !!b.automatski })),
       };
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,edited_at,expires_at,bumped_at,reserved_for,reserved_until,min_offer,proof_photo,proof_at,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,edited_at,expires_at,bumped_at,reserved_for,reserved_until,min_offer,proof_photo,proof_at,views,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,automatski,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
     const [{ data, error }, { data: cuv }, { data: kb }, { data: prodato }] = await Promise.all([
@@ -693,7 +693,7 @@ class Server {
     if (error) throw error;
   }
   async mojiSviOglasi() {
-    const { data, error } = await this.sb.from("listings").select("id,title,status,removed_reason,price,final_price,is_auction,ends_at,created_at,edited_at,expires_at,bumped_at,category,subcategory,photos,thumb").eq("seller_id", this.korisnik.id).order("created_at", { ascending: false });
+    const { data, error } = await this.sb.from("listings").select("id,title,status,removed_reason,price,final_price,is_auction,ends_at,created_at,edited_at,expires_at,bumped_at,category,subcategory,photos,thumb,views").eq("seller_id", this.korisnik.id).order("created_at", { ascending: false });
     if (error) throw error;
     return data;
   }

@@ -415,8 +415,13 @@ function oglas(id) {
       ${zavrseno || o.status === "sold" || o.status === "ended" ? ishodLicitacije(o) : `<form id="bidForm" class="row">
         <input id="bidAmount" type="number" name="iznos" min="${min}" step="100" value="${min}" required aria-label="Iznos ponude u dinarima" aria-describedby="bidHelp">
         <button class="btn btn-bid" type="submit">${ikona("gavel")}Licitiraj</button></form>
-        <p class="small muted" id="bidHelp" style="margin-top:8px">Najmanja ponuda: ${rsd(min)} · korak ${rsd(korak(cur))}</p>`}
-      <ul class="bids" aria-label="Ponude">${[...L.ponude].sort((a, b) => b.iznos - a.iznos).map((b) => `<li><span>@${esc(b.ko)}</span><b class="num">${rsd(b.iznos)}</b></li>`).join("") || `<li><span class="muted">Još nema ponuda. Budi prvi.</span></li>`}</ul>
+        <p class="small muted" id="bidHelp" style="margin-top:8px">Najmanja ponuda: ${rsd(min)} · korak ${rsd(korak(cur))}</p>
+        ${SERVER && o.prodavac !== ja() ? `<details class="auto-lic" id="autoLic"><summary>${ikona("gavel", "sm")}<b>Automatsko licitiranje</b> <span class="muted small">upiši do koliko ideš</span></summary>
+          <p class="small muted">Sajt licitira umesto tebe, po korak, samo koliko treba da vodiš. Tvoju najvišu ponudu niko ne vidi. Kod jednakih iznosa pobeđuje onaj ko je ranije postavio.</p>
+          <p class="small" id="mojaMax" hidden></p>
+          <form id="maxForm" class="row"><input type="number" name="max" min="${min}" step="100" required inputmode="numeric" placeholder="npr. ${rsd(min * 2).replace(" RSD", "")}" aria-label="Najviša ponuda u dinarima">
+            <button class="btn" type="submit">Postavi najvišu</button></form></details>` : ""}`}
+      <ul class="bids" aria-label="Ponude">${[...L.ponude].sort((a, b) => b.iznos - a.iznos).map((b) => `<li><span>@${esc(b.ko)}${b.auto ? ` <span class="muted small" title="Ponudu je upisao sajt po najvišoj ponudi">auto</span>` : ""}</span><b class="num">${rsd(b.iznos)}</b></li>`).join("") || `<li><span class="muted">Još nema ponuda. Budi prvi.</span></li>`}</ul>
     </div>`;
   } else {
     cenaBlok = `<div class="panel">
@@ -444,7 +449,7 @@ function oglas(id) {
       <h1>${esc(o.naslov)}</h1>
       <div class="title-row"><button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Na listi želja" : "Sačuvaj"}</button>
         <button class="btn" data-podeli="${o.id}">${ikona("upload")}Podeli</button>${proveraChip(o)}
-        <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${o.izmenjeno ? ` · <span class="izmenjeno" title="${esc(new Date(o.izmenjeno).toLocaleString("sr-Latn-RS"))}">${ikona("clock", "sm")}izmenjeno ${esc(kadIzmenjeno(o.izmenjeno))}</span>` : ""}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}</span></div>
+        <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${o.izmenjeno ? ` · <span class="izmenjeno" title="${esc(new Date(o.izmenjeno).toLocaleString("sr-Latn-RS"))}">${ikona("clock", "sm")}izmenjeno ${esc(kadIzmenjeno(o.izmenjeno))}</span>` : ""}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}${o.pregledi ? ` · ${pregledaTekst(o.pregledi)}` : ""}</span></div>
       ${on && !o.licitacija ? `<p class="small muted" style="margin:-6px 0 12px">${ikona("bell", "sm")} Pratiš oglas: javićemo ti ako pojeftini.</p>` : ""}
       ${cenaBlok}
       ${nosimPanel(o) || (o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : "")}
@@ -546,7 +551,7 @@ function ishodLicitacije(o) {
 function vlasnikDugmad(o) {
   const cena = o.licitacija ? "" : `<button class="btn" data-nova-cena="${o.id}">${ikona("tag")}Promeni cenu</button>`;
   if (!SERVER) return `<span class="muted small">Ovo je tvoj oglas.</span>${cena}`;
-  return `${istekHtml(o)}<button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
+  return `${istekHtml(o)}<div class="uvid" id="uvidOglasa" aria-live="polite"></div><button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
     ${o.status === "active" || !o.status ? `<button class="btn" data-izmeni-oglas="${o.id}">${ikona("tag")}Izmeni oglas</button>` : ""}${cena}
     ${(o.status === "active" || !o.status) && !o.licitacija ? `<button class="btn" data-nosim-otvori="${o.id}">${ikona("calendar")}Nosim na događaj</button>` : ""}
     <button class="btn" data-provera-otvori="${o.id}">${ikona("camera")}${o.provera ? "Fotografija za proveru" : "Slikaj za proveru"}</button>
@@ -764,6 +769,7 @@ function ruta() {
   }
   $("#app").innerHTML = html;
   posle?.();
+  if (delovi[0] === "oglas") { const o = nadjiOglas(delovi[1]); if (o) { zabeleziPregled(o); if (o.prodavac === ja() && SERVER) crtajUvid(o); if (o.licitacija) prikaziMojuNajvisu(o.id); } }
   // Pri prvom učitavanju server (index.php) je već postavio pun naslov i opis za Google; posle ih menja pregledač
   if (serverskaStrana !== location.pathname + location.search) { serverskaStrana = null; document.title = naslov; osveziMetaOznake(delovi, params); }
   $("#searchInput").value = params.get("q") || "";
@@ -871,7 +877,7 @@ document.addEventListener("submit", (e) => {
       if (trebaPrijava()) return;
       const dugme = f.querySelector("button"); dugme.disabled = true;
       SERVER.licitiraj(id, iznos)
-        .then((r) => { bam(dugme, "BAM!"); toast(`Tvoja ponuda od ${rsd(iznos)} vodi`, "gavel"); if (Date.parse(r.kraj) - Date.now() <= 121e3) toast("Licitacija je produžena za 2 minuta", "clock"); const y = scrollY; ruta(); scrollTo(0, y); })
+        .then((r) => { bam(dugme, "BAM!"); toast(r.najvisa > iznos ? `Neko ima višu automatsku ponudu. Sada je ${rsd(r.najvisa)}.` : `Tvoja ponuda od ${rsd(iznos)} vodi`, "gavel"); if (Date.parse(r.kraj) - Date.now() <= 121e3) toast("Licitacija je produžena za 2 minuta", "clock"); const y = scrollY; ruta(); scrollTo(0, y); })
         .catch((err) => { toast(porukaGreske(err), "close"); dugme.disabled = false; SERVER.osveziOglas(id).then(prerender); });
       return;
     }

@@ -369,6 +369,7 @@ async function mojiOglasiHtml() {
     const k = kat(o.category), slika = o.thumb || o.photos?.[0], aktivan = o.status === "active";
     const cena = o.final_price || o.price, pod = podkategorija(o.category, o.subcategory);
     return `<article class="moj-oglas ${aktivan ? "" : "neaktivan"}">
+      ${aktivan ? `<label class="mo-izbor" title="Izaberi za masovne izmene"><input type="checkbox" value="${o.id}" data-mo-izbor aria-label="Izaberi: ${esc(o.title)}"></label>` : ""}
       <a class="mo-slika" href="${o.status === "removed" ? "#" : `/oglas/${o.id}`}" style="background:${k.boja}" ${o.status === "removed" ? 'tabindex="-1" aria-hidden="true"' : ""}>
         ${slika ? `<img src="${SERVER.url(slika)}" alt="" loading="lazy" decoding="async">` : ikona(k.ikona)}
         <span class="mo-status s-${o.status}">${STATUS_OGLASA[o.status] || o.status}</span>
@@ -377,6 +378,7 @@ async function mojiOglasiHtml() {
         <span class="small muted">${esc(k.naziv)}${pod ? ` · ${esc(pod.naziv)}` : ""}${o.is_auction ? " · licitacija" : ""}</span>
         <b>${o.status === "removed" ? esc(o.title) : `<a href="/oglas/${o.id}">${esc(o.title)}</a>`}</b>
         <span class="small muted">Objavljeno ${vremeKratko(o.created_at)}${o.edited_at ? ` · izmenjeno ${esc(kadIzmenjeno(Date.parse(o.edited_at)))}` : ""}</span>
+        ${aktivan ? `<span class="small muted">${pregledaTekst(o.views || 0)}${SERVER.cuvanja?.[o.id] ? ` · sačuvalo ${SERVER.cuvanja[o.id]}` : ""}</span>` : ""}
         ${aktivan && o.expires_at ? `<span class="small ${Date.parse(o.expires_at) - Date.now() < 5 * 864e5 ? "down" : "muted"}">Važi još ${Math.max(0, Math.ceil((Date.parse(o.expires_at) - Date.now()) / 864e5))} dana</span>` : ""}
         ${o.removed_reason ? `<span class="small down">Razlog uklanjanja: ${esc(o.removed_reason)}</span>` : ""}
       </div>
@@ -392,6 +394,11 @@ async function mojiOglasiHtml() {
   return `${od ? `<p class="rez-panel">${ikona("clock", "sm")}<span>Na odmoru si do <b>${esc(kadDan(od.do))}</b>: ${broj("paused")} ${broj("paused") === 1 ? "oglas je pauziran" : "oglasa je pauzirano"}.</span><button type="button" class="btn btn-sm-o" data-odmor-kraj>Vrati se sada</button></p>` : ""}
     <div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span>${broj("expired") ? `<span><b>${broj("expired")}</b> isteklih</span>` : ""}<span><b>${broj("removed")}</b> uklonjenih</span>
       <a class="btn btn-primary btn-sm" href="/dodaj">${ikona("plus", "sm")}Novi oglas</a></div>
+    ${broj("active") > 1 ? `<div class="mo-masovno"><label class="check-inline small"><input type="checkbox" data-mo-svi> Izaberi sve aktivne</label>
+      <div class="mo-traka" id="moTraka" hidden><b data-mo-broj>Izabrano: 0</b>
+        <button type="button" class="btn btn-sm-o" data-mo-akcija="osvezi">${ikona("arrow", "sm")}Osveži</button>
+        <button type="button" class="btn btn-sm-o" data-mo-akcija="snizi">${ikona("tag", "sm")}Sniži…</button>
+        <button type="button" class="btn btn-sm-o" data-mo-akcija="ukloni">${ikona("trash", "sm")}Ukloni</button></div></div>` : ""}
     <div class="moji-oglasi">${oglasi.map(kartica).join("")}</div>`;
 }
 

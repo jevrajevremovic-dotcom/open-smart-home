@@ -970,3 +970,10 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .badge.rec-lose { background: var(--st-ost, #FF7B7B); color: #0F0F0F; border-color: #0F0F0F; }
 .nit-akcije .ocena-kupca { flex: 1 1 100%; display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
 .nit-akcije .ocena-kupca .ico { color: #CA8A04; fill: #FFE14D; }
+/* „Kome si prodao?“ */
+.kome-lista { display: grid; gap: 8px; max-height: min(50vh, 420px); overflow: auto; margin-top: 10px; }
+.kome-izbor { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.kome-izbor input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.kome-izbor .avatar { width: 40px; height: 40px; flex: none; }
+.kome-izbor:has(input:checked) { border-color: var(--ink); background: color-mix(in srgb, var(--st-mint, #5EE38A) 30%, var(--surface)); box-shadow: 3px 3px 0 var(--ink); }
+.kome-izbor:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }

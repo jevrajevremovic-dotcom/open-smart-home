@@ -149,10 +149,39 @@ document.addEventListener("click", async (e) => {
   const st = e.target.closest("[data-status]");
   if (st) {
     const [id, status] = st.dataset.status.split(":");
+    if (status === "sold") return pitajKomeProdato(id);
     if (status === "removed" && !confirm("Ukloniti oglas? Neće se više prikazivati na sajtu.")) return;
     try { await SERVER.promeniStatus(id, status); toast(status === "sold" ? "Oglas je označen kao prodat" : "Oglas je uklonjen", "check"); trenutna().startsWith("/prijava") ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja())); }
     catch (err) { toast(porukaGreske(err), "close"); }
   }
+});
+
+// „Označi kao prodato“: kome je prodato (neko ko je pisao o oglasu, ili van sajta). Poznat kupac = oboje dobijaju poziv na ocenu.
+async function pitajKomeProdato(id) {
+  const { data } = await SERVER.sb.from("conversations").select("buyer_id,created_at,buyer:profiles!conversations_buyer_id_fkey(username)").eq("listing_id", id).order("created_at", { ascending: false });
+  const kupci = (data || []).filter((c) => c.buyer?.username);
+  prikaziModal(`<form class="modal-box" id="prodatoForm" data-id="${esc(id)}" role="dialog" aria-modal="true" aria-labelledby="prodatoNaslov">
+    <h3 id="prodatoNaslov">Kome si prodao?</h3>
+    <p class="muted small">Kad izabereš kupca, oboje dobijate poziv da ocenite jedno drugo, a kupovina mu se računa za bedževe.</p>
+    <div class="kome-lista" role="radiogroup" aria-label="Kupac">
+      ${kupci.map((c, i) => `<label class="kome-izbor"><input type="radio" name="kupac" value="${c.buyer_id}" ${i === 0 ? "checked" : ""}>
+        <span class="avatar" aria-hidden="true">${esc(c.buyer.username[0].toUpperCase())}</span><span><b>@${esc(c.buyer.username)}</b><span class="small muted" style="display:block">pisao ${new Date(c.created_at).toLocaleDateString("sr-Latn-RS")}</span></span></label>`).join("")}
+      <label class="kome-izbor"><input type="radio" name="kupac" value="" ${kupci.length ? "" : "checked"}><span class="avatar" aria-hidden="true">?</span><span><b>Nekom van sajta</b><span class="small muted" style="display:block">bez ocena i obaveštenja</span></span></label>
+    </div>
+    <p class="form-msg" id="prodatoMsg" role="alert"></p>
+    <div class="row" style="margin-top:14px"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">${ikona("check")}Označi kao prodato</button></div></form>`);
+}
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "prodatoForm") return;
+  e.preventDefault();
+  const b = f.querySelector("[type=submit]"); b.disabled = true;
+  try {
+    await SERVER.rpc("oznaci_prodato", { p_id: +f.dataset.id, p_kupac: f.kupac.value || null });
+    await SERVER.osveziOglas(f.dataset.id);
+    zatvoriModal(); toast(f.kupac.value ? "Prodato. Oboje ćete dobiti poziv da ocenite jedno drugo." : "Oglas je označen kao prodat", "check");
+    trenutna().startsWith("/prijava") ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja()));
+  } catch (err) { document.getElementById("prodatoMsg").textContent = porukaGreske(err); b.disabled = false; }
 });
 
 /* ---------- poruke ---------- */

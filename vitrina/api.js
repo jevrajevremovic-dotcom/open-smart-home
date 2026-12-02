@@ -241,7 +241,7 @@ class Server {
     ]).then(([{ data: r }, { data: pol }, { data: prat }]) => {
       this.profili[ime] = true;
       PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true, pratilaca: prat || 0,
-        recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, kupovina: x.oglas?.title, uloga: x.uloga || "prodavac", oznake: x.oznake || [], slike: x.photos || [], dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
+        recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, kupovina: x.oglas?.title, potvrdjena: !!x.listing_id, uloga: x.uloga || "prodavac", oznake: x.oznake || [], slike: x.photos || [], dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
         polica: (pol || []).map((x) => ({ naziv: x.name, kat: novaKategorija(x.category), stanje: x.condition, slika: x.photo || undefined, izvorSlike: x.photo_source || undefined })) };
       if (trenutna().startsWith("/prodavac/")) prerender();
     });

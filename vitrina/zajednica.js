@@ -107,13 +107,15 @@ RUTE.prodavac = ([ime]) => {
         <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošlo?"></textarea></label>
         <ul class="f-nove-slike" id="recSlikeLista"></ul>
         <label class="btn btn-ghost f-foto" style="margin-top:8px">${ikona("camera")}<span>Dodaj fotografije (do 3)</span><input type="file" accept="image/*" multiple class="sr" data-rec-foto></label>
+        <span class="help">Slikaj kako je predmet stigao. Drugi kupci najviše veruju recenzijama sa fotografijom.</span>
         <p class="form-msg" id="recMsg" role="alert"></p>
         <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form>
       <p class="muted small" id="recNema" style="margin-top:12px">Proveravam tvoje kupovine…</p></details></section>` : ""}
     <section class="section" id="recenzije"><div class="section-head"><div><span class="eyebrow">Posle kupovine i prodaje</span><h2>Recenzije</h2></div></div>
       <div class="rec-tabovi" role="tablist" aria-label="Recenzije">
         <button type="button" role="tab" class="chip on" data-rec-tab="prodavac" aria-selected="true">Kao prodavac <span class="muted">${kaoProdavac.length}</span></button>
-        <button type="button" role="tab" class="chip" data-rec-tab="kupac" aria-selected="false">Kao kupac <span class="muted">${kaoKupac.length}</span></button></div>
+        <button type="button" role="tab" class="chip" data-rec-tab="kupac" aria-selected="false">Kao kupac <span class="muted">${kaoKupac.length}</span></button>
+        ${p.recenzije.some((r) => r.slike?.length) ? `<label class="chip rec-samo-foto"><input type="checkbox" class="sr" data-rec-samo-foto>${ikona("camera", "sm")}Samo sa fotografijama <span class="muted">${p.recenzije.filter((r) => r.slike?.length).length}</span></label>` : ""}</div>
       ${[["prodavac", kaoProdavac, "Još nema ocena kao prodavac."], ["kupac", kaoKupac, "Još nema ocena kao kupac."]].map(([u, lista, prazna]) => `<div class="rec-lista" data-rec-lista="${u}" ${u === "kupac" ? "hidden" : ""}>
         ${lista.length ? `<ul class="reviews">${lista.map(recenzijaHtml).join("")}</ul>` : `<p class="muted">${prazna}</p>`}</div>`).join("")}</section>`;
   return { html, naslov: `@${ime}`, posle: () => {
@@ -442,7 +444,8 @@ const OZNAKE_OCENE = {
 const nazivOznake = (u, id) => (OZNAKE_OCENE[u] || []).find((x) => x[0] === id);
 function recenzijaHtml(r) {
   const u = r.uloga || "prodavac";
-  return `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div>
+  return `<li class="review ${r.slike?.length ? "sa-slikom" : ""}"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div>
+    ${r.potvrdjena || r.slike?.length ? `<p class="rec-dokaz">${r.potvrdjena ? `<span class="badge rec-potvrda" title="Ocena je vezana za stvarnu kupovinu preko sajta">${ikona("verified")}Potvrđena kupovina</span>` : ""}${r.slike?.length ? `<span class="badge rec-foto">${ikona("camera")}Sa fotografijom</span>` : ""}</p>` : ""}
     ${r.kupovina ? `<p class="small muted">Predmet: ${esc(r.kupovina)}</p>` : ""}
     ${r.oznake?.length ? `<p class="rec-oznake-lista">${r.oznake.map((id) => { const o = nazivOznake(u, id); return o ? `<span class="badge ${o[2] ? "rec-dobro" : "rec-lose"}">${esc(o[1])}</span>` : ""; }).join("")}</p>` : ""}
     ${r.tekst ? `<p>${esc(r.tekst)}</p>` : ""}
@@ -487,4 +490,10 @@ document.addEventListener("click", (e) => {
   if (u) { const [x] = REC_SLIKE.splice(+u.dataset.recSlikaUkloni, 1); crtajSlikeRecenzije(); forumObrisiSlike([x]); return; }
   const s = e.target.closest("[data-rec-slika]");
   if (s) { try { otvoriLightbox(JSON.parse(s.dataset.sve), +s.dataset.recSlika, "Fotografija iz recenzije"); } catch { /* neispravni podaci */ } }
+});
+document.addEventListener("change", (e) => {
+  if (!e.target.matches?.("[data-rec-samo-foto]")) return;
+  const samo = e.target.checked;
+  e.target.closest(".rec-samo-foto").classList.toggle("on", samo);
+  document.querySelectorAll("#recenzije .review").forEach((li) => { li.hidden = samo && !li.classList.contains("sa-slikom"); });
 });

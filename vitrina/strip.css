@@ -979,3 +979,10 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .kome-izbor:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
 .rec-slike { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rec-slike .f-slika img { width: 92px; height: 92px; }
+.rec-dokaz { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.badge.rec-potvrda { background: var(--st-novo, #6FE0E9); color: #0F0F0F; border-color: #0F0F0F; }
+.badge.rec-foto { background: #FFE14D; color: #0F0F0F; border-color: #0F0F0F; }
+.rec-samo-foto { cursor: pointer; }
+.rec-samo-foto.on { background: #FFE14D; color: #0F0F0F; border-color: #0F0F0F; }
+.rec-samo-foto.on .muted { color: inherit; }
+.review.sa-slikom { border-color: #FFE14D; }

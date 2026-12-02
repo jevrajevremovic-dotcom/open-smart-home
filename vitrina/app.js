@@ -24,7 +24,12 @@ const sviOglasi = () => {
     return { ...o, licitacija: { ...o.licitacija, ponude: [...o.licitacija.ponude, ...dodatne] } };
   });
 };
-const nadjiOglas = (id) => sviOglasi().find((o) => String(o.id) === String(id)) || (typeof ZAVRSENI !== "undefined" && ZAVRSENI[id]) || undefined;
+// Adresa oglasa: /oglas/123-naziv-proizvoda (broj ostaje, jer se naslov može menjati; stari /oglas/123 i dalje radi)
+const idOglasa = (x) => String(x ?? "").replace(/^([a-z]?\d+)-.*$/i, "$1");
+const slugOglasa = (naslov) => { const s = String(naslov || "").toLowerCase().replace(/đ/g, "dj").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (s.length <= 60) return s; const k = s.slice(0, 60); return (k.lastIndexOf("-") > 30 ? k.slice(0, k.lastIndexOf("-")) : k).replace(/-+$/, ""); };
+const urlOglasa = (o) => { const s = slugOglasa(o?.naslov ?? o?.title); return `/oglas/${o?.id}${s ? "-" + s : ""}`; };
+const nadjiOglas = (id) => { id = idOglasa(id); return sviOglasi().find((o) => String(o.id) === id) || (typeof ZAVRSENI !== "undefined" && ZAVRSENI[id]) || undefined; };
 const zelje = () => store.get("zelje", []);
 
 /* ---------- pomoćne ---------- */
@@ -94,7 +99,7 @@ function kartica(o) {
     ${skriven ? `<span class="blocked-tag">${ikona("ban", "sm")}Blokiran prodavac</span>` : ""}${bedževi(o)}${srce(o)}
     <div class="kart-slika ${holo ? "holo" : ""}">${art(o)}${nalepnica}${prasak ? `<span class="prasak p-${prasak[0]}" aria-hidden="true">${prasak[1]}</span>` : ""}</div>
     <div class="info">
-      <h3><a class="stretched" href="/oglas/${o.id}">${esc(o.naslov)}</a></h3>
+      <h3><a class="stretched" href="${urlOglasa(o)}">${esc(o.naslov)}</a></h3>
       <div class="meta">${p.proveren ? `<span class="verified">${ikona("verified", "sm")}Proveren</span>` : ""}${o.provera ? `<span class="slikano" title="Slikano za proveru">${ikona("camera", "sm")}Slikano</span>` : ""}${ocenaHtml(p)}<span>${ikona("pin", "sm")}${esc(grad(o))}</span>${dostavaHtml(o)}${pratiociKartica(o)}</div>
       <div class="price-row">${cenaRed}</div>
     </div></article>`;
@@ -107,7 +112,7 @@ function izlog(o, lic) {
   o = o || lic;
   if (!o) return "";
   const k = kat(o.kat), p = prodavac(o);
-  return `<section class="section"><a class="showcase" href="/oglas/${o.id}">
+  return `<section class="section"><a class="showcase" href="${urlOglasa(o)}">
     <div class="sc-art">${bedževi(o)}${art(o)}</div>
     <div class="sc-info"><span class="eyebrow">${ikona("star", "sm")} Izdvojeno · ${esc(k.naziv)}</span>
       <h2>${esc(o.naslov)}</h2>
@@ -156,7 +161,7 @@ function početna() {
   const prodavci = Object.values(PRODAVCI).filter((p) => p.proveren).sort((a, b) => b.prodato - a.prodato).slice(0, 4);
 
   const feed = licitacije.slice(0, 4).map((o) => `
-    <a class="feed-item" href="/oglas/${o.id}">
+    <a class="feed-item" href="${urlOglasa(o)}">
       <span class="thumb" style="background:${kat(o.kat).boja}">${ikona(kat(o.kat).ikona)}</span>
       <span><b>${esc(o.naslov)}</b><span class="meta">${ponudaTekst(o.licitacija.ponude.length)} · ${esc(grad(o))}</span></span>
       <span class="right"><span class="bidv">${rsd(trenutnaCena(o))}</span><br><span class="t ${vruce(o.licitacija.kraj) ? "hot" : ""}" data-end="${o.licitacija.kraj}"><span>${preostalo(o.licitacija.kraj)}</span></span></span>
@@ -164,12 +169,12 @@ function početna() {
 
   const naslovnice = najnoviji.slice(0, 3).map((o, i) => {
     const k = kat(o.kat), slika = o.slike?.length ? (o.mala || o.slike[0]) : "";
-    return `<a class="gs-nasl n${i + 1} ${slika ? "slika" : ""}" href="/oglas/${o.id}" tabindex="-1"><span style="background:${slika ? "#1A1A1A" : k.boja}">
+    return `<a class="gs-nasl n${i + 1} ${slika ? "slika" : ""}" href="${urlOglasa(o)}" tabindex="-1"><span style="background:${slika ? "#1A1A1A" : k.boja}">
       ${slika ? `<img src="${slika}" alt="" loading="eager" decoding="async">` : ikona(k.ikona)}<i>${esc(k.naziv)}</i><b>${esc(o.naslov)}</b></span></a>`;
   }).join("");
   const nTraka = KATEGORIJE.map((k) => k.naziv.split(/[:(]/)[0].trim().toUpperCase()).join(" ✦ ") + " ✦ ";
   const nRadnje = "KUPI ✦ PRODAJ ✦ RAZMENI ✦ LICITIRAJ ✦ ".repeat(8);
-  const licKartice = licitacije.slice(0, 3).map((o) => `<a href="/oglas/${o.id}">${art(o)}
+  const licKartice = licitacije.slice(0, 3).map((o) => `<a href="${urlOglasa(o)}">${art(o)}
     <span><b>${esc(o.naslov)}</b><span class="v">${rsd(trenutnaCena(o))}</span>
     <span class="m">${ponudaTekst(o.licitacija.ponude.length)} · ističe za <span data-end="${o.licitacija.kraj}"><span>${preostalo(o.licitacija.kraj)}</span></span></span></span></a>`).join("");
 
@@ -757,7 +762,7 @@ function ruta() {
   if (!CENE_UKLJUCENE && ["cene", "cena", "za-prodavnice"].includes(delovi[0])) return idiNa("/", { zameni: true });
   switch (delovi[0]) {
     case "oglasi": html = oglasi(params); naslov = "Oglasi – Geek Srbija"; break;
-    case "oglas": html = oglas(delovi[1]); { const o = nadjiOglas(delovi[1]); if (o) naslov = o.naslov + " – Geek Srbija"; } break;
+    case "oglas": html = oglas(idOglasa(delovi[1])); { const o = nadjiOglas(delovi[1]); if (o) naslov = o.naslov + " – Geek Srbija"; } break;
     case "cene": html = cene(params); naslov = "Uporedi cene – Geek Srbija"; break;
     case "cena": html = cenaStrana(delovi[1]); { const p = proizvod(decodeURIComponent(delovi[1] || "")); if (p) naslov = p.naziv + " – cene – Geek Srbija"; } break;
     case "za-prodavnice": html = zaProdavnice(); naslov = "Za prodavnice – Geek Srbija"; break;
@@ -769,7 +774,8 @@ function ruta() {
   }
   $("#app").innerHTML = html;
   posle?.();
-  if (delovi[0] === "oglas") { const o = nadjiOglas(delovi[1]); if (o) { zabeleziPregled(o); if (o.prodavac === ja() && SERVER) crtajUvid(o); if (o.licitacija) prikaziMojuNajvisu(o.id); } }
+  if (delovi[0] === "oglas") { const o = nadjiOglas(delovi[1]); if (o) {
+    if (/^[a-z]?\d+$/i.test(delovi[1] || "") && slugOglasa(o.naslov)) { history.replaceState(null, "", urlOglasa(o) + location.search + location.hash); serverskaStrana = location.pathname + location.search; } zabeleziPregled(o); if (o.prodavac === ja() && SERVER) crtajUvid(o); if (o.licitacija) prikaziMojuNajvisu(o.id); } }
   // Pri prvom učitavanju server (index.php) je već postavio pun naslov i opis za Google; posle ih menja pregledač
   if (serverskaStrana !== location.pathname + location.search) { serverskaStrana = null; document.title = naslov; osveziMetaOznake(delovi, params); }
   $("#searchInput").value = params.get("q") || "";
@@ -849,7 +855,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-prijava]")) return otvoriModal("Prijava prodavnice", "Naziv prodavnice:\nSajt:\nLink do feeda:\nKontakt telefon ili e-mail:", "Prijava je poslata. Javićemo se uskoro.");
   const sc = e.target.closest("[data-scroll]");
   if (sc) { e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({ block: "start" }); return; }
-  if (e.target.closest("[data-trade]")) return trebaPrijava() || ponudiRazmenu(trenutna().split("/")[2]);
+  if (e.target.closest("[data-trade]")) return trebaPrijava() || ponudiRazmenu(idOglasa(trenutna().split("?")[0].split("/")[2]));
   const ft = e.target.closest("#filterToggle");
   if (ft) { const open = $("#filters").classList.toggle("open"); ft.setAttribute("aria-expanded", open); }
   if (e.target.closest("[data-close]") || e.target.id === "modal") zatvoriModal();
@@ -871,7 +877,7 @@ document.addEventListener("submit", (e) => {
     e.preventDefault(); filterUHash(f);
   } else if (f.id === "bidForm") {
     e.preventDefault();
-    const id = trenutna().split("/")[2];
+    const id = idOglasa(trenutna().split("?")[0].split("/")[2]);
     const iznos = +new FormData(f).get("iznos");
     if (SERVER) {
       if (trebaPrijava()) return;
@@ -907,7 +913,7 @@ document.addEventListener("submit", (e) => {
         SLIKE_FORMA = [];
         const n = koTrazi(novi);
         toast(n ? `Oglas je objavljen. ${n} ${n === 1 ? "kolekcionar traži" : "kolekcionara traže"} baš ovo.` : "Oglas je objavljen", "verified");
-        idiNa("/oglas/" + id);
+        idiNa(urlOglasa({ id, naslov: novi.naslov }));
       }).catch((err) => { toast("Objava nije uspela: " + porukaGreske(err), "close"); dugme.disabled = false; dugme.lastChild.textContent = "Objavi oglas"; });
       return;
     }
@@ -917,7 +923,7 @@ document.addEventListener("submit", (e) => {
     SLIKE_FORMA = [];
     const n = koTrazi(novi);
     toast(n ? `Oglas je objavljen. ${n} ${n === 1 ? "kolekcionar traži" : "kolekcionara traže"} baš ovo.` : "Oglas je objavljen", "verified");
-    idiNa("/oglas/" + novi.id);
+    idiNa(urlOglasa(novi));
   } else if (f.id === "modalForm") {
     e.preventDefault();
     if (SERVER && f.dataset.oglas) {
@@ -1141,7 +1147,7 @@ document.addEventListener("click", async (e) => {
 
 // „Podeli“: gotov tekst za Facebook grupu (slika oglasa se pojavi sama kad se nalepi link), Viber i sistemsko deljenje
 function tekstZaDeljenje(o) {
-  const k = kat(o.kat), pod = podkategorija(o.kat, o.pod), link = `${location.origin}/oglas/${o.id}`;
+  const k = kat(o.kat), pod = podkategorija(o.kat, o.pod), link = `${location.origin}${urlOglasa(o)}`;
   return [`${o.licitacija ? "🔨 LICITACIJA: " : ""}${o.naslov}`,
     `💰 ${o.licitacija ? `trenutno ${rsd(trenutnaCena(o))}` : rsd(o.cena)} · ${o.stanje}${pod ? ` · ${pod.naziv}` : ` · ${k.naziv}`}`,
     `📍 ${grad(o)}${o.razmena ? " · moguća razmena" : ""}${o.dostava?.includes("posta") ? " · šaljem poštom" : ""}`,
@@ -1153,7 +1159,7 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const o = nadjiOglas(b.dataset.podeli);
   if (!o) return;
-  const tekst = tekstZaDeljenje(o), link = `${location.origin}/oglas/${o.id}`;
+  const tekst = tekstZaDeljenje(o), link = `${location.origin}${urlOglasa(o)}`;
   prikaziModal(`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="podeliNaslov">
     <h3 id="podeliNaslov">Podeli oglas</h3>
     <p class="small muted" style="margin:-4px 0 10px">U Facebook grupi: kopiraj tekst i nalepi ga u objavu. Kad se nalepi link, slika oglasa sa cenom se pojavi sama.</p>

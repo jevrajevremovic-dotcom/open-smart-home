@@ -115,7 +115,7 @@ function stavkePaketaHtml(o) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-deo]");
   if (!b || trebaPrijava()) return;
-  const o = nadjiOglas(trenutna().split("/")[2]), s = o.stavke[+b.dataset.deo];
+  const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]), s = o.stavke[+b.dataset.deo];
   otvoriModal("Poruka prodavcu", `Zdravo, zanima me samo „${s.naziv}” za ${rsd(s.cena)}. Da li je još dostupno?`, "Poruka je poslata prodavcu.");
   document.getElementById("modalForm").dataset.oglas = o.id;
 });
@@ -167,7 +167,7 @@ document.addEventListener("click", (e) => {
       <p class="muted small">${esc(o.stanje)} · ${esc(grad(o))} · @${esc(p.ime)} ${ocenaHtml(p)}</p>
       <div class="meta">${dostavaHtml(o)}</div>
       ${o.opis ? `<p class="qv-opis">${esc(o.opis)}</p>` : ""}
-      <div class="row" style="margin-top:14px"><a class="btn btn-primary" href="/oglas/${o.id}" data-close>${ikona("arrow")}Ceo oglas</a>${srceDugme(o)}</div>
+      <div class="row" style="margin-top:14px"><a class="btn btn-primary" href="${urlOglasa(o)}" data-close>${ikona("arrow")}Ceo oglas</a>${srceDugme(o)}</div>
     </div></div>`, "modal-quick");
 }, true);
 const srceDugme = (o) => { const on = zelje().includes(o.id); return `<button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Sačuvano" : "Sačuvaj"}</button>`; };

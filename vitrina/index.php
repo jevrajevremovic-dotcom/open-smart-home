@@ -41,7 +41,7 @@ function spisak_oglasa($oglasi) {
   if (!$oglasi) return '';
   $h = '<ul class="seo-lista">';
   foreach ($oglasi as $o) {
-    $h .= '<li><a href="/oglas/' . (int)$o['id'] . '">' . h($o['title']) . '</a> · ' . rsd($o['price']) . ' · ' . h($o['city']) . '</li>';
+    $h .= '<li><a href="' . h(url_oglasa($o['id'], $o['title'])) . '">' . h($o['title']) . '</a> · ' . rsd($o['price']) . ' · ' . h($o['city']) . '</li>';
   }
   return $h . '</ul>';
 }
@@ -126,19 +126,23 @@ if ($prvi === '') {
   if (count($q) > count($poznato) || (isset($q['kat']) && !$k)) $s['robots'] = 'noindex,follow';
   $s['telo'] = '<h1>' . h(preg_replace('/ \|.*$/', '', $s['naslov'])) . '</h1>' . spisak_oglasa(sb("listings?select=$POLJA&$filter&order=created_at.desc&limit=200") ?: []);
 
-} elseif ($prvi === 'oglas' && ctype_digit($drugi)) {
-  $r = sb('listings?select=id,title,description,price,final_price,photos,status,condition,city,category,is_auction,ends_at,created_at,grade,seller:profiles!listings_seller_id_fkey(username)&id=eq.' . $drugi);
+} elseif ($prvi === 'oglas' && preg_match('/^(\d+)(-[a-z0-9-]*)?$/', $drugi, $mo)) {
+  $r = sb('listings?select=id,title,description,price,final_price,photos,status,condition,city,category,is_auction,ends_at,created_at,grade,seller:profiles!listings_seller_id_fkey(username)&id=eq.' . $mo[1]);
   $o = $r[0] ?? null;
   if ($r === null) { /* baza nije odgovorila: obična strana, bez 404 */ }
   elseif (!$o) nema($s, 'Oglas ne postoji ili je uklonjen');
   else {
+    // stara adresa bez naziva (/oglas/123) trajno vodi na adresu sa nazivom
+    if (empty($mo[2]) && slug_oglasa($o['title']) !== '') {
+      header('Location: ' . GS_BAZA . url_oglasa($o['id'], $o['title']) . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : ''), true, 301); exit;
+    }
     $k = kategorija($o['category']);
     $cena = $o['final_price'] ?: $o['price'];
     $prodato = $o['status'] !== 'active';
     $oznaka = ['expired' => 'istekao', 'paused' => 'pauziran'][$o['status']] ?? 'prodato';
     $s['naslov'] = $o['title'] . ' – ' . rsd($cena) . ($prodato ? " ($oznaka)" : '') . ' | Geek Srbija';
     $s['opis'] = kratko(($prodato ? ucfirst($oznaka) . '. ' : '') . $o['title'] . ', ' . mb_strtolower($o['condition'], 'UTF-8') . ', ' . rsd($cena) . ', ' . $o['city'] . '. ' . $o['description']);
-    $s['kanon'] = GS_BAZA . '/oglas/' . (int)$o['id'];
+    $s['kanon'] = GS_BAZA . url_oglasa($o['id'], $o['title']);
     $s['tip'] = 'product';
     $slike = array_map('slika', $o['photos'] ?: []);
     // Slika za deljenje: fotografija oglasa sa cenom i logom (pravi je og-slika.php); v= menja adresu kad se oglas promeni
@@ -153,7 +157,7 @@ if ($prvi === '') {
         'areaServed' => 'RS']];
     if ($slike) $proizvod['image'] = $slike;
     $s['ld'][] = array_filter($proizvod);
-    $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'] ?? 'Oglasi', '/oglasi?kat=' . $o['category']], [$o['title'], '/oglas/' . (int)$o['id']]]);
+    $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'] ?? 'Oglasi', '/oglasi?kat=' . $o['category']], [$o['title'], url_oglasa($o['id'], $o['title'])]]);
     $s['telo'] = '<h1>' . h($o['title']) . '</h1><p><b>' . rsd($cena) . '</b>' . ($prodato ? " ($oznaka)" : '') . ' · ' . h($o['condition']) . ' · ' . h($o['city'])
       . ($o['is_auction'] ? ' · licitacija' : '') . '</p>'
       . ($slike ? '<img src="' . h($slike[0]) . '" alt="' . h($o['title']) . '" width="600" height="600" style="max-width:100%;height:auto">' : '')

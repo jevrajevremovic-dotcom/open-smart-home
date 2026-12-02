@@ -55,6 +55,18 @@ function slika($put) {
 function slika_izvor($put) {
   return GS_SB_URL . '/storage/v1/object/public/oglasi/' . str_replace('%2F', '/', rawurlencode($put));
 }
+// Adresa oglasa: /oglas/123-naziv-proizvoda (isto pravilo kao urlOglasa u app.js)
+function slug_oglasa($naslov) {
+  $s = mb_strtolower((string)$naslov, 'UTF-8');
+  $s = strtr($s, ['đ' => 'dj', 'č' => 'c', 'ć' => 'c', 'š' => 's', 'ž' => 'z', 'á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a', 'å' => 'a',
+    'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i', 'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'ö' => 'o', 'õ' => 'o',
+    'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ñ' => 'n', 'ç' => 'c', 'ý' => 'y', 'ÿ' => 'y']);
+  $s = trim(preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+  if (strlen($s) <= 60) return $s;
+  $k = substr($s, 0, 60); $p = strrpos($k, '-');
+  return rtrim($p > 30 ? substr($k, 0, $p) : $k, '-');
+}
+function url_oglasa($id, $naslov) { $s = slug_oglasa($naslov); return '/oglas/' . (int)$id . ($s !== '' ? '-' . $s : ''); }
 function rsd($n) { return number_format((float)$n, 0, ',', '.') . ' RSD'; }
 function kratko($t, $n = 155) {
   $t = trim(preg_replace('/\s+/u', ' ', (string)$t));

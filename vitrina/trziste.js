@@ -321,7 +321,7 @@ function paketPanel(o) {
     ${pp ? `<p class="deal">${ikona("tag", "sm")}<b>${pp.od}+ stvari = −${pp.pct}%</b> <span class="muted small">popust prodavca</span></p>` : `<p class="small muted">Spoji više oglasa ovog prodavca u jednu ponudu: jedno slanje, jedna cena.</p>`}
     <div class="row"><button type="button" class="btn ${unutra ? "" : "btn-primary"} btn-sm" data-korpa="${o.id}">${ikona(unutra ? "check" : "plus", "sm")}${unutra ? "U paketu" : "Dodaj u paket"}</button>
       <a class="link small" href="/prodavac/${encodeURIComponent(p.ime)}">Još ${oglasaTekst(drugi.length)} ovog prodavca</a></div>
-    ${u.length ? `<ul class="bundle-list">${u.map((x) => `<li><a class="link" href="/oglas/${x.id}">${esc(x.naslov)}</a><b class="num">${rsd(x.cena)}</b></li>`).join("")}</ul>
+    ${u.length ? `<ul class="bundle-list">${u.map((x) => `<li><a class="link" href="${urlOglasa(x)}">${esc(x.naslov)}</a><b class="num">${rsd(x.cena)}</b></li>`).join("")}</ul>
       <p style="margin-top:8px">Ukupno: ${pct ? `<span class="old">${rsd(zbir)}</span> ` : ""}<b>${rsd(ukupno)}</b>${pct ? ` <span class="off">−${pct}%</span>` : pp ? ` <span class="small muted">· još ${pp.od - u.length} do popusta</span>` : ""}</p>
       <button type="button" class="btn btn-primary btn-block" data-ponuda-paket="${esc(p.ime)}" style="margin-top:10px" ${u.length < 2 ? "disabled" : ""}>${ikona("tag")}${u.length < 2 ? "Dodaj još bar jednu stvar" : "Pošalji ponudu za paket"}</button>` : ""}
   </div>`;

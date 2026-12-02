@@ -216,7 +216,7 @@ function crtajPoruke(convId) {
 function nitHtml(c) {
   const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
-      <div style="flex:1"><b>@${esc(c.sagovornik)}</b> ${novBedz(PRODAVCI[c.sagovornik])}${c.listing_id ? `<a class="small link" href="/oglas/${c.listing_id}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
+      <div style="flex:1"><b>@${esc(c.sagovornik)}</b> ${novBedz(PRODAVCI[c.sagovornik])}${c.listing_id ? `<a class="small link" href="${urlOglasa({ id: c.listing_id, naslov: c.listing?.title })}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
     <ol class="msgs" id="poruke-lista"><li class="msg system chat-tip">${SAVETI_KRATKO}</li>${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""} ${m.kind === "dogovor" ? "offer-msg dogovor-msg" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
       ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "dogovor" ? dogovorUPoruci(m, c) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
@@ -238,24 +238,24 @@ document.addEventListener("keydown", (e) => {
 /* ---------- obaveštenja ---------- */
 const OBAV = {
   nova_poruka: ["message", (p) => p.direktno ? `@${p.od} ti je poslao poruku: „${p.isecak}”` : `@${p.od} ti je pisao o „${p.naslov}”`, (p, n) => `/poruke/${p.razgovor}`],
-  nadmasen: ["gavel", (p) => `Neko je ponudio ${rsd(p.iznos)} za „${p.naslov}”`, (p, n) => `/oglas/${n.listing_id}`],
-  nova_ponuda: ["gavel", (p) => `Nova ponuda ${rsd(p.iznos)} na „${p.naslov}”`, (p, n) => `/oglas/${n.listing_id}`],
+  nadmasen: ["gavel", (p) => `Neko je ponudio ${rsd(p.iznos)} za „${p.naslov}”`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
+  nova_ponuda: ["gavel", (p) => `Nova ponuda ${rsd(p.iznos)} na „${p.naslov}”`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
   pobeda: ["check", (p) => `Pobedio si: „${p.naslov}” za ${rsd(p.iznos)}`, (p) => `/poruke/${p.razgovor}`],
   prodato: ["check", (p) => `„${p.naslov}” je prodat za ${rsd(p.iznos)}, kupac @${p.kupac}`, (p) => `/poruke/${p.razgovor}`],
-  bez_ponuda: ["clock", (p) => `Licitacija „${p.naslov}” je završena bez ponuda`, (p, n) => `/oglas/${n.listing_id}`],
-  istice: ["clock", (p) => `„${p.naslov}” ističe za manje od sat vremena`, (p, n) => `/oglas/${n.listing_id}`],
-  pracenje: ["user", (p) => `@${p.prodavac} je objavio „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
-  trazim: ["bell", (p) => `Za tvoju potragu „${p.pojam}”: „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => `/oglas/${n.listing_id}`],
+  bez_ponuda: ["clock", (p) => `Licitacija „${p.naslov}” je završena bez ponuda`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
+  istice: ["clock", (p) => `„${p.naslov}” ističe za manje od sat vremena`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
+  pracenje: ["user", (p) => `@${p.prodavac} je objavio „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
+  trazim: ["bell", (p) => `Za tvoju potragu „${p.pojam}”: „${p.naslov}” (${rsd(p.iznos)})`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
   proba: ["bell", () => "Probno obaveštenje: obaveštenja rade", () => "/obavestenja"],
   prijava: ["shield", (p) => `${p.automatski ? "Automatska prijava" : "Nova prijava"} za pregled: ${p.detalji || p.razlog}${p.otvorenih > 1 ? ` (otvorenih: ${p.otvorenih})` : ""}`, () => "/admin?t=prijave"],
   dogadjaj: ["calendar", (p) => `@${p.prodavac} dolazi da prodaje na „${p.naslov}” (${p.grad})${p.napomena ? ": " + p.napomena : ""}`, (p) => `/dogadjaj/${p.dogadjaj}`],
   podsetnik: ["calendar", (p) => `Sutra: „${p.naslov}” u ${p.vreme}, ${p.mesto}, ${p.grad}`, (p) => `/dogadjaj/${p.dogadjaj}`],
-  istek: ["clock", (p) => `Tvoj oglas „${p.naslov}” uskoro ističe: produži ga jednim klikom`, (p, n) => `/oglas/${n.listing_id}`],
+  istek: ["clock", (p) => `Tvoj oglas „${p.naslov}” uskoro ističe: produži ga jednim klikom`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
   oceni: ["star", (p) => `Kako je prošla kupovina „${p.naslov}”? Oceni @${p.prodavac}`, (p, n) => `/prodavac/${encodeURIComponent(p.prodavac)}?kupovina=${n.listing_id}#oceni`],
-  pojeftinilo: ["tag", (p) => `„${p.naslov}” je pojeftinio: ${rsd(p.iznos)} umesto ${rsd(p.staro)}`, (p, n) => `/oglas/${n.listing_id}`],
+  pojeftinilo: ["tag", (p) => `„${p.naslov}” je pojeftinio: ${rsd(p.iznos)} umesto ${rsd(p.staro)}`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
   ponuda: ["tag", (p) => `@${p.od} je ${p.odluka === "prihvati" ? "prihvatio" : "odbio"} tvoju ponudu od ${rsd(p.iznos)} za „${p.naslov}”`, (p) => `/poruke/${p.razgovor}`],
   rezervisano: ["clock", (p) => `@${p.prodavac} je rezervisao „${p.naslov}” za tebe do ${new Date(p.do).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, (p) => `/poruke/${p.razgovor}`],
-  rezervacija_istekla: ["clock", (p) => `Rezervacija za „${p.naslov}” je istekla: oglas je ponovo u prodaji`, (p, n) => `/oglas/${n.listing_id}`],
+  rezervacija_istekla: ["clock", (p) => `Rezervacija za „${p.naslov}” je istekla: oglas je ponovo u prodaji`, (p, n) => urlOglasa({ id: n.listing_id, naslov: p.naslov })],
   dogovor: ["check", (p) => ({ dogovoren: `@${p.od} je prihvatio dogovor za „${p.naslov}” (${rsd(p.cena)})`, odbijen: `@${p.od} je odbio predlog dogovora za „${p.naslov}”`,
     poslato: `@${p.od} je poslao „${p.naslov}”${p.posiljka ? `, broj pošiljke ${p.posiljka}` : ""}`, primljeno: `@${p.od} je potvrdio prijem „${p.naslov}”. Prodaja je završena`,
     otkazan: `@${p.od} je otkazao dogovor za „${p.naslov}”`, povucen: `@${p.od} je povukao predlog dogovora za „${p.naslov}”` }[p.korak] || `Dogovor za „${p.naslov}”`), (p) => `/poruke/${p.razgovor}`],

@@ -24,7 +24,7 @@ foreach ($oglasi as $o) {
   $opis = trim($o['description']) !== '' ? $o['description'] : $o['title'] . ' – ' . ($k['naziv'] ?? 'kolekcionarski predmet') . ', ' . $o['city'];
   echo '<item><g:id>' . (int)$o['id'] . '</g:id><g:title>' . $x(mb_substr($o['title'], 0, 150)) . '</g:title>'
     . '<g:description>' . $x(mb_substr($opis, 0, 4900)) . '</g:description>'
-    . '<g:link>' . GS_BAZA . '/oglas/' . (int)$o['id'] . '</g:link><g:image_link>' . $x($slike[0]) . '</g:image_link>';
+    . '<g:link>' . $x(GS_BAZA . url_oglasa($o['id'], $o['title'])) . '</g:link><g:image_link>' . $x($slike[0]) . '</g:image_link>';
   foreach (array_slice($slike, 1) as $d) echo '<g:additional_image_link>' . $x($d) . '</g:additional_image_link>';
   echo '<g:availability>in_stock</g:availability><g:price>' . (int)$o['price'] . '.00 RSD</g:price>'
     . '<g:condition>' . (in_array($o['condition'], ['Novo neotvoreno'], true) ? 'new' : 'used') . '</g:condition>'

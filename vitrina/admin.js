@@ -130,7 +130,7 @@ async function tabPrijave(params) {
       <div class="ai-main">
         <div class="ai-top"><span class="badge ${r.reason === "automatski" ? "b-auction" : "b-trade"}">${esc(RAZLOZI[r.reason])}</span>
           <span class="muted small">${vremeKratko(r.created_at)} · ${r.reporter ? "prijavio @" + esc(r.reporter.username) : "sistem"}</span></div>
-        ${r.listing ? `<p><b>Oglas:</b> <a class="link" href="/oglas/${r.listing.id}">${esc(r.listing.title)}</a> <span class="muted small">(${STATUS_OGLASA[r.listing.status]}${r.listing.removed_reason ? ": " + esc(r.listing.removed_reason) : ""})</span></p>` : ""}
+        ${r.listing ? `<p><b>Oglas:</b> <a class="link" href="${urlOglasa(r.listing)}">${esc(r.listing.title)}</a> <span class="muted small">(${STATUS_OGLASA[r.listing.status]}${r.listing.removed_reason ? ": " + esc(r.listing.removed_reason) : ""})</span></p>` : ""}
         ${r.message ? `<blockquote class="quoted">${esc(r.message.body)}</blockquote>
           <button type="button" class="btn btn-sm-o" data-razgovor-prijave="${r.id}">${ikona("message", "sm")}Prikaži razgovor oko poruke</button>
           <span class="small muted">do 10 poruka pre i posle; upisuje se u dnevnik</span><div class="razgovor-prijave" id="rzp-${r.id}"></div>` : ""}
@@ -161,7 +161,7 @@ async function tabOglasi(params) {
       <select name="s" aria-label="Status"><option value="">Svi statusi</option>${Object.entries(STATUS_OGLASA).map(([v, t]) => `<option value="${v}" ${st === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       <button class="btn btn-primary" type="submit">Traži</button></form>
     <div class="table-wrap"><table class="spec admin-table"><thead><tr><th>Oglas</th><th>Prodavac</th><th>Status</th><th>Radnje</th></tr></thead><tbody>
-    ${data.map((o) => `<tr><td><a class="link" href="/oglas/${o.id}">${esc(o.title)}</a><div class="small muted">${rsd(o.price)}${o.is_auction ? " · licitacija" : ""} · ${vremeKratko(o.created_at)}${o.featured ? ` · <span class="verified">istaknut</span>` : ""}</div></td>
+    ${data.map((o) => `<tr><td><a class="link" href="${urlOglasa(o)}">${esc(o.title)}</a><div class="small muted">${rsd(o.price)}${o.is_auction ? " · licitacija" : ""} · ${vremeKratko(o.created_at)}${o.featured ? ` · <span class="verified">istaknut</span>` : ""}</div></td>
       <td><a class="link" href="/prodavac/${encodeURIComponent(o.seller.username)}">@${esc(o.seller.username)}</a></td>
       <td>${STATUS_OGLASA[o.status]}${o.removed_reason ? `<div class="small muted">${esc(o.removed_reason)}</div>` : ""}</td>
       <td class="ai-actions">${o.status === "removed"
@@ -370,13 +370,13 @@ async function mojiOglasiHtml() {
     const cena = o.final_price || o.price, pod = podkategorija(o.category, o.subcategory);
     return `<article class="moj-oglas ${aktivan ? "" : "neaktivan"}">
       ${aktivan ? `<label class="mo-izbor" title="Izaberi za masovne izmene"><input type="checkbox" value="${o.id}" data-mo-izbor aria-label="Izaberi: ${esc(o.title)}"></label>` : ""}
-      <a class="mo-slika" href="${o.status === "removed" ? "#" : `/oglas/${o.id}`}" style="background:${k.boja}" ${o.status === "removed" ? 'tabindex="-1" aria-hidden="true"' : ""}>
+      <a class="mo-slika" href="${o.status === "removed" ? "#" : urlOglasa(o)}" style="background:${k.boja}" ${o.status === "removed" ? 'tabindex="-1" aria-hidden="true"' : ""}>
         ${slika ? `<img src="${SERVER.url(slika)}" alt="" loading="lazy" decoding="async">` : ikona(k.ikona)}
         <span class="mo-status s-${o.status}">${STATUS_OGLASA[o.status] || o.status}</span>
         <span class="nalepnica mala">${rsd(cena)}</span></a>
       <div class="mo-info">
         <span class="small muted">${esc(k.naziv)}${pod ? ` · ${esc(pod.naziv)}` : ""}${o.is_auction ? " · licitacija" : ""}</span>
-        <b>${o.status === "removed" ? esc(o.title) : `<a href="/oglas/${o.id}">${esc(o.title)}</a>`}</b>
+        <b>${o.status === "removed" ? esc(o.title) : `<a href="${urlOglasa(o)}">${esc(o.title)}</a>`}</b>
         <span class="small muted">Objavljeno ${vremeKratko(o.created_at)}${o.edited_at ? ` · izmenjeno ${esc(kadIzmenjeno(Date.parse(o.edited_at)))}` : ""}</span>
         ${aktivan ? `<span class="small muted">${pregledaTekst(o.views || 0)}${SERVER.cuvanja?.[o.id] ? ` · sačuvalo ${SERVER.cuvanja[o.id]}` : ""}</span>` : ""}
         ${aktivan && o.expires_at ? `<span class="small ${Date.parse(o.expires_at) - Date.now() < 5 * 864e5 ? "down" : "muted"}">Važi još ${Math.max(0, Math.ceil((Date.parse(o.expires_at) - Date.now()) / 864e5))} dana</span>` : ""}

@@ -13,10 +13,10 @@ foreach ($GS_PODACI['kategorije'] as $k) {
   foreach ($k['vrste'] ?? [] as $v) if ($v['id'] !== 'ostalo') $dodaj('/oglasi?kat=' . rawurlencode($k['id']) . '&pod=' . rawurlencode($v['id']));
 }
 
-$oglasi = sb('listings?select=id,city,seller_id,created_at&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];
+$oglasi = sb('listings?select=id,title,city,seller_id,created_at&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];
 $gradovi = []; $prodavci = [];
 foreach ($oglasi as $o) {
-  $dodaj('/oglas/' . (int)$o['id'], substr($o['created_at'], 0, 10));
+  $dodaj(url_oglasa($o['id'], $o['title']), substr($o['created_at'], 0, 10));
   $gradovi[$o['city']] = true; $prodavci[$o['seller_id']] = true;
 }
 foreach (array_keys($gradovi) as $g) if (isset($GS_PODACI['gradovi'][slug_grada($g)])) $dodaj('/grad/' . slug_grada($g));

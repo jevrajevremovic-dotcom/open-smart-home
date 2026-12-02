@@ -18,7 +18,7 @@ document.addEventListener("submit", async (e) => {
   if (f.id !== "maxForm") return;
   e.preventDefault();
   if (trebaPrijava()) return;
-  const id = trenutna().split("?")[0].split("/")[2], b = f.querySelector("button"), max = +f.max.value;
+  const id = idOglasa(trenutna().split("?")[0].split("/")[2]), b = f.querySelector("button"), max = +f.max.value;
   b.disabled = true;
   try {
     const [r] = await SERVER.rpc("postavi_najvisu_ponudu", { p_listing: +id, p_max: max });

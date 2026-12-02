@@ -929,4 +929,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .profile-head .karta-prodavca.okrenuta .kp-nalicje { transform: rotate(-1deg) rotateY(360deg); }
 }
 /* raster tačke iza naslova sekcije se završavaju na dnu naslova (ne ulaze u prvu karticu ispod) */
-.gs-sek .section-head::before, .gs-kat-head::before, .cene-head::before { top: -70px; bottom: 0; height: auto; }
+.gs-sek .section-head::before, .gs-kat-head::before, .cene-head::before { top: -24px; bottom: 0; height: auto; }
+/* telefon: kartice prodavaca položene (slovo levo, ime i ocena desno), da stane više na ekran */
+@media (max-width: 560px) {
+  .seller-card { flex-direction: row; align-items: center; gap: 14px; padding: 10px 12px; }
+  .seller-card .avatar { width: 64px; height: 64px; flex: none; font-size: 38px; }
+  .seller-card > div { min-width: 0; }
+  .seller-card b { font-size: clamp(17px, 5.4vw, 21px); overflow-wrap: anywhere; }
+  .sellers { gap: 12px; }
+}

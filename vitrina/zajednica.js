@@ -100,15 +100,7 @@ RUTE.prodavac = ([ime]) => {
         : ime === ja() ? prazno("shelf", "Dodaj predmete iz kolekcije, i one koji nisu na prodaju.", "/kolekcija", "Dodaj na policu") : `<p class="muted">Polica je prazna.</p>`}</section>
     ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel" id="oceni" ${location.hash === "#oceni" ? "open" : ""}><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
       <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px" hidden>
-        <label class="field"><span>Šta ocenjuješ</span><select name="oglas" id="recKupovina" required></select>
-          <span class="help">Svaka kupovina i prodaja se ocenjuje posebno. Ako ste trgovali više puta, možeš da oceniš svaki put.</span></label>
-        <fieldset class="field rec-oznake"><legend class="small">Šta je bilo dobro (ili loše)?</legend><div class="chips" id="recOznake"></div></fieldset>
-        <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
-        <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošlo?"></textarea></label>
-        <ul class="f-nove-slike" id="recSlikeLista"></ul>
-        <label class="btn btn-ghost f-foto" style="margin-top:8px">${ikona("camera")}<span>Dodaj fotografije (do 3)</span><input type="file" accept="image/*" multiple class="sr" data-rec-foto></label>
-        <span class="help">Slikaj kako je predmet stigao. Drugi kupci najviše veruju recenzijama sa fotografijom.</span>
-        <p class="form-msg" id="recMsg" role="alert"></p>
+        ${poljaOcene()}
         <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form>
       <p class="muted small" id="recNema" style="margin-top:12px">Proveravam tvoje kupovine…</p></details></section>` : ""}
     <section class="section" id="recenzije"><div class="section-head"><div><span class="eyebrow">Posle kupovine i prodaje</span><h2>Recenzije</h2></div></div>
@@ -126,8 +118,8 @@ RUTE.prodavac = ([ime]) => {
     if (SERVER?.korisnik && ime !== ja() && PRODAVCI[ime]) SERVER.rpc("kupovine_za_ocenu", { p_korisnik: PRODAVCI[ime].id }).then((lista) => {
       const f = document.getElementById("recenzijaForm"), nema = document.getElementById("recNema");
       if (!f) return;
-      if (!lista?.length) { nema.textContent = "Ocenu možeš da ostaviš posle kupovine ili prodaje sa ovim korisnikom: licitacija, prihvaćena ponuda ili dogovor, ili kad je oglas označen kao prodat posle vašeg dopisivanja."; return; }
-      document.getElementById("recKupovina").innerHTML = lista.map((k) => `<option value="${k.listing_id}:${k.uloga}" ${String(k.listing_id) === kupovina ? "selected" : ""}>${k.uloga === "prodavac" ? "Kupio sam" : "Prodao sam"}: ${esc(k.naslov)} · ${new Date(k.kada).toLocaleDateString("sr-Latn-RS")}</option>`).join("");
+      if (!lista?.length) { nema.textContent = NEMA_KUPOVINE; return; }
+      document.getElementById("recKupovina").innerHTML = opcijeKupovina(lista, kupovina);
       crtajOznakeOcene(); f.hidden = false; nema.hidden = true;
     }).catch(() => { const n = document.getElementById("recNema"); if (n) n.textContent = "Kupovine trenutno ne mogu da se učitaju."; });
   } };
@@ -451,6 +443,43 @@ function recenzijaHtml(r) {
     ${r.tekst ? `<p>${esc(r.tekst)}</p>` : ""}
     ${r.slike?.length ? `<div class="rec-slike">${r.slike.map((u, i) => `<button type="button" class="f-slika" data-rec-slika="${i}" data-sve='${esc(JSON.stringify(r.slike))}' aria-label="Uvećaj fotografiju ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}</li>`;
 }
+// Polja forme za ocenu: na profilu i u prozoru „Oceni“ iz poruka
+function poljaOcene() {
+  return `<label class="field"><span>Šta ocenjuješ</span><select name="oglas" id="recKupovina" required></select>
+          <span class="help">Svaka kupovina i prodaja se ocenjuje posebno. Ako ste trgovali više puta, možeš da oceniš svaki put.</span></label>
+        <fieldset class="field rec-oznake"><legend class="small">Šta je bilo dobro (ili loše)?</legend><div class="chips" id="recOznake"></div></fieldset>
+        <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
+        <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošlo?"></textarea></label>
+        <ul class="f-nove-slike" id="recSlikeLista"></ul>
+        <label class="btn btn-ghost f-foto" style="margin-top:8px">${ikona("camera")}<span>Dodaj fotografije (do 3)</span><input type="file" accept="image/*" multiple class="sr" data-rec-foto></label>
+        <span class="help">Slikaj kako je predmet stigao. Drugi kupci najviše veruju recenzijama sa fotografijom.</span>
+        <p class="form-msg" id="recMsg" role="alert"></p>`;
+}
+const NEMA_KUPOVINE = "Ocenu možeš da ostaviš posle kupovine ili prodaje sa ovim korisnikom: licitacija, prihvaćena ponuda ili dogovor, ili kad je oglas označen kao prodat posle vašeg dopisivanja.";
+const opcijeKupovina = (lista, izabrano) => lista.map((k) => `<option value="${k.listing_id}:${k.uloga}" ${String(k.listing_id) === String(izabrano) ? "selected" : ""}>${k.uloga === "prodavac" ? "Kupio sam" : "Prodao sam"}: ${esc(k.naslov)} · ${new Date(k.kada).toLocaleDateString("sr-Latn-RS")}</option>`).join("");
+// Prozor „Oceni“ (iz poruka): iste kupovine i polja kao na profilu
+async function otvoriOcenu(ime, oglasId) {
+  if (!SERVER?.korisnik || !PRODAVCI[ime] || ime === ja()) return;
+  REC_SLIKE = [];
+  prikaziModal(`<form class="modal-box wide" id="recenzijaForm" data-prodavac="${esc(ime)}" data-u-prozoru="1" role="dialog" aria-modal="true" aria-labelledby="ocenaNaslov">
+    <h3 id="ocenaNaslov">${ikona("star")} Oceni @${esc(ime)}</h3>
+    <p class="muted small" id="recNema">Proveravam vaše kupovine…</p>
+    <div id="recPolja" hidden>${poljaOcene()}</div>
+    <div class="row" style="margin-top:14px"><button type="button" class="btn btn-ghost" data-close>Zatvori</button><button class="btn btn-primary" type="submit" id="recPosalji" hidden>${ikona("star")}Pošalji ocenu</button></div></form>`);
+  try {
+    const lista = await SERVER.rpc("kupovine_za_ocenu", { p_korisnik: PRODAVCI[ime].id });
+    const nema = document.getElementById("recNema");
+    if (!nema) return;
+    if (!lista?.length) { nema.textContent = NEMA_KUPOVINE; return; }
+    document.getElementById("recKupovina").innerHTML = opcijeKupovina(lista, oglasId);
+    crtajOznakeOcene(); nema.hidden = true;
+    document.getElementById("recPolja").hidden = false; document.getElementById("recPosalji").hidden = false;
+  } catch { const n = document.getElementById("recNema"); if (n) n.textContent = "Kupovine trenutno ne mogu da se učitaju."; }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-oceni-korisnika]");
+  if (b) otvoriOcenu(b.dataset.oceniKorisnika, b.dataset.oglas);
+});
 function crtajOznakeOcene() {
   const sel = document.getElementById("recKupovina"), box = document.getElementById("recOznake");
   if (!sel || !box) return;

@@ -131,7 +131,11 @@ document.addEventListener("submit", async (e) => {
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("recMsg");
     if (!d.oglas) { msg.textContent = "Izaberi kupovinu ili prodaju koju ocenjuješ."; return; }
     const [oglas, uloga] = d.oglas.split(":"), oznake = new FormData(f).getAll("oznake");
-    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +oglas, uloga || "prodavac", oznake, REC_SLIKE); REC_SLIKE = []; toast("Hvala na recenziji", "star"); history.replaceState(null, "", location.pathname); ruta(); }
+    try {
+      await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +oglas, uloga || "prodavac", oznake, REC_SLIKE); REC_SLIKE = []; toast("Hvala na oceni", "star");
+      if (f.dataset.uProzoru) { zatvoriModal(); delete OCENE_SAGOVORNIKA[PRODAVCI[f.dataset.prodavac]?.id]; if (trenutna().startsWith("/poruke/")) otvoriRazgovor(trenutna().split("?")[0].split("/")[2]); else ruta(); }
+      else { history.replaceState(null, "", location.pathname); ruta(); }
+    }
     catch (err) { msg.textContent = /row-level/i.test(err.message) ? "Ovu kupovinu ne možeš da oceniš: oglas mora biti označen kao prodat tebi." : /duplicate/i.test(err.message) ? "Ovu kupovinu si već ocenio." : porukaGreske(err); }
   }
 });
@@ -215,8 +219,19 @@ function crtajPoruke(convId) {
 }
 function nitHtml(c) {
   const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const ime = c.sagovornik || "", profil = `/prodavac/${encodeURIComponent(ime)}`, l = c.listing;
+  const slika = l && (l.thumb || l.photos?.[0]) ? SERVER.url(l.thumb || l.photos[0]) : "";
+  setTimeout(() => ucitajOceneSagovornika(c), 0);
   return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
-      <div style="flex:1"><b>@${esc(c.sagovornik)}</b> ${novBedz(PRODAVCI[c.sagovornik])}${c.listing_id ? `<a class="small link" href="${urlOglasa({ id: c.listing_id, naslov: c.listing?.title })}">${esc(c.listing?.title || "Oglas")}</a>` : `<a class="small link" href="/prodavac/${encodeURIComponent(c.sagovornik || "")}">Direktna poruka · profil</a>`}</div>${dugmeBlokiraj(c.sagovornik, "btn-sm-o")}</header>
+      <div class="th-ko"><a href="${profil}"><b>@${esc(ime)}</b></a> ${novBedz(PRODAVCI[ime])}<span class="th-ocene" id="thOcene">${oceneSagovornikaHtml(c)}</span></div>
+      <div class="th-akcije"><a class="btn btn-ghost btn-sm" href="${profil}">${ikona("tag", "sm")}Svi oglasi</a>
+        ${PRODAVCI[ime] ? `<button type="button" class="btn btn-primary btn-sm" data-oceni-korisnika="${esc(ime)}" data-oglas="${c.listing_id || ""}">${ikona("star", "sm")}Oceni</button>` : ""}
+        ${dugmeBlokiraj(ime, "btn-sm-o")}</div></header>
+    ${c.listing_id ? `<a class="th-oglas" href="${urlOglasa({ id: c.listing_id, naslov: l?.title })}">
+      <span class="th-slika">${slika ? `<img src="${esc(slika)}" alt="" loading="lazy" decoding="async">` : ikona(kat(novaKategorija(l?.category || ""))?.ikona || "package")}</span>
+      <span class="th-oglas-tekst"><b>${STATUS_OGLASA_PORUKE[l?.status] ? `<em class="th-status">${STATUS_OGLASA_PORUKE[l.status]}</em> · ` : ""}${esc(l?.title || "Oglas")}</b>
+        ${l?.price ? `<span class="th-cena">${rsd(l.final_price || l.price)}</span>` : ""}</span></a>` : ""}
+    <div id="ocenaPoziv">${pozivNaOcenuHtml(c)}</div>
     <ol class="msgs" id="poruke-lista"><li class="msg system chat-tip">${SAVETI_KRATKO}</li>${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""} ${m.kind === "dogovor" ? "offer-msg dogovor-msg" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
       ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "dogovor" ? dogovorUPoruci(m, c) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
@@ -226,6 +241,40 @@ function nitHtml(c) {
       <label class="btn btn-ghost poruka-foto" title="Pošalji fotografiju" aria-label="Pošalji fotografiju">${ikona("camera")}<input type="file" accept="image/*" class="sr" data-poruka-foto="${c.id}"></label>
       <textarea id="odgovorTekst" name="tekst" rows="2" maxlength="2000" placeholder="Napiši poruku…" required></textarea>
       <button class="btn btn-primary" type="submit" aria-label="Pošalji">${ikona("arrow")}</button></form>`;
+}
+// Zaglavlje razgovora: ocene sagovornika (palac gore 4–5, palac dole 1–2) i poziv na ocenu posle završene kupovine
+const STATUS_OGLASA_PORUKE = { sold: "PRODATO", removed: "UKLONJEN", paused: "PAUZIRAN", expired: "ISTEKAO" };
+const OCENE_SAGOVORNIKA = {};
+function oceneSagovornikaHtml(c) {
+  const o = OCENE_SAGOVORNIKA[PRODAVCI[c.sagovornik]?.id];
+  if (!o) return "";
+  return `<span class="palac gore" title="Pozitivne ocene (4 i 5 zvezdica)">${ikona("palac", "sm")}${o.plus}</span><span class="palac dole" title="Negativne ocene (1 i 2 zvezdice)">${ikona("palacDole", "sm")}${o.minus}</span>`;
+}
+function pozivNaOcenuHtml(c) {
+  const k = OCENE_SAGOVORNIKA[PRODAVCI[c.sagovornik]?.id]?.ceka?.find((x) => String(x.listing_id) === String(c.listing_id));
+  if (!k) return "";
+  return `<div class="ocena-poziv">${ikona("star")}<span><b>${k.uloga === "prodavac" ? "Kupovina je završena." : "Prodaja je završena."}</b> Oceni @${esc(c.sagovornik)} kao ${k.uloga === "prodavac" ? "prodavca" : "kupca"}: ocene pomažu drugima da znaju s kim trguju.</span>
+    <button type="button" class="btn btn-primary btn-sm" data-oceni-korisnika="${esc(c.sagovornik)}" data-oglas="${c.listing_id}">Oceni</button></div>`;
+}
+async function ucitajOceneSagovornika(c) {
+  const id = PRODAVCI[c.sagovornik]?.id;
+  if (!id || !SERVER?.korisnik || OCENE_SAGOVORNIKA[id]?.ucitava) return;
+  // nova poruka u razgovoru (npr. druga strana je potvrdila prijem): ocene i poziv se učitavaju ponovo
+  const posl = c.poslednja?.id ?? null;
+  if (OCENE_SAGOVORNIKA[id] && OCENE_SAGOVORNIKA[id].posl !== posl) delete OCENE_SAGOVORNIKA[id];
+  if (!OCENE_SAGOVORNIKA[id]) {
+    OCENE_SAGOVORNIKA[id] = { ucitava: true, plus: 0, minus: 0, ceka: [], posl };
+    try {
+      const [{ data: ocene }, ceka] = await Promise.all([SERVER.sb.from("reviews").select("rating").eq("seller_id", id), SERVER.rpc("kupovine_za_ocenu", { p_korisnik: id })]);
+      Object.assign(OCENE_SAGOVORNIKA[id], { plus: (ocene || []).filter((r) => r.rating >= 4).length, minus: (ocene || []).filter((r) => r.rating <= 2).length, ceka: ceka || [] });
+    } catch { /* bez ocena u zaglavlju */ }
+    OCENE_SAGOVORNIKA[id].ucitava = false;
+  }
+  // samo delovi zaglavlja, da se ne izgubi nacrt poruke
+  if (tekuciRazgovor?.() !== String(c.id)) return;
+  const t = document.getElementById("thOcene"), p = document.getElementById("ocenaPoziv");
+  if (t) t.innerHTML = oceneSagovornikaHtml(c);
+  if (p) p.innerHTML = pozivNaOcenuHtml(c);
 }
 async function otvoriRazgovor(convId) {
   razgovoriKes = await SERVER.razgovori();

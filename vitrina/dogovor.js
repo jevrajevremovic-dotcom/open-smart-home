@@ -314,7 +314,7 @@ document.addEventListener("click", async (e) => {
       if (c?.listing_id) await SERVER.osveziOglas(c.listing_id);
       toast({ prihvati: "Dogovor je prihvaćen", odbij: "Predlog je odbijen", povuci: "Predlog je povučen", primljeno: "Prijem je potvrđen. Hvala!", otkazi: "Dogovor je otkazan" }[k] || "Sačuvano", "check");
       await otvoriRazgovor(tekuciRazgovor());
-      if (k === "primljeno" && c) setTimeout(() => toast(`Oceni @${c.sagovornik}: ocene pomažu drugima`, "star"), 1200);
+      if (k === "primljeno" && c) { delete OCENE_SAGOVORNIKA[PRODAVCI[c.sagovornik]?.id]; setTimeout(() => otvoriOcenu(c.sagovornik, c.listing_id), 700); }
     } catch (err) { toast(porukaGreske(err), "close"); korak.disabled = false; }
     return;
   }

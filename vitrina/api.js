@@ -496,7 +496,7 @@ class Server {
   }
   async razgovori() {
     const { data, error } = await this.sb.from("conversations")
-      .select("id,listing_id,buyer_id,seller_id,created_at,listing:listings(id,title,category,photos),buyer:profiles!conversations_buyer_id_fkey(username),seller:profiles!conversations_seller_id_fkey(username),messages(id,body,kind,payload,sender_id,read_at,created_at)")
+      .select("id,listing_id,buyer_id,seller_id,created_at,listing:listings(id,title,category,photos,thumb,status,price,final_price),buyer:profiles!conversations_buyer_id_fkey(username),seller:profiles!conversations_seller_id_fkey(username),messages(id,body,kind,payload,sender_id,read_at,created_at)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data.map((c) => {

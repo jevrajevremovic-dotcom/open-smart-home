@@ -1030,3 +1030,35 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .vodic-tekst p, .vodic-tekst li { font-size: 17px; line-height: 1.65; }
 .vodic-tekst ul, .vodic-tekst ol { padding-left: 22px; display: grid; gap: 6px; }
 .vodic-tekst a { color: var(--primary); font-weight: 600; text-decoration: underline; }
+
+/* Razgovor: ko je sagovornik (ocene, svi oglasi, oceni) i oglas o kome se piše */
+.thread-head .th-ko { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.thread-head .th-ko > a { color: inherit; text-decoration: none; }
+.th-ocene { display: flex; gap: 12px; font-size: 14px; font-weight: 700; min-height: 20px; }
+.th-ocene .palac { display: inline-flex; align-items: center; gap: 4px; }
+.th-ocene .palac.gore { color: #3FA34D; }
+.th-ocene .palac.dole { color: #D9483B; }
+.thread-head .th-akcije { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-direction: row; }
+.th-oglas { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 2px solid var(--line); color: inherit; text-decoration: none; }
+.th-oglas:hover b { text-decoration: underline; }
+.th-slika { flex: 0 0 64px; height: 64px; border-radius: 10px; border: 2px solid var(--line); overflow: hidden; display: grid; place-items: center; background: var(--surface-2, var(--bg)); color: var(--muted); }
+.th-slika img { width: 100%; height: 100%; object-fit: cover; }
+.th-oglas-tekst { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.th-oglas-tekst b { overflow-wrap: anywhere; line-height: 1.3; }
+.th-status { font-style: normal; color: #D9483B; }
+.th-cena { font-weight: 800; color: var(--primary); }
+.ocena-poziv { display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 10px 12px; border: 2px solid var(--primary); border-radius: 12px; background: color-mix(in srgb, var(--primary) 12%, transparent); font-size: 14px; }
+.ocena-poziv > .ico { flex: none; color: var(--primary); }
+.ocena-poziv > span { flex: 1; }
+.ocena-poziv .btn { flex: none; }
+@media (max-width: 600px) {
+  .thread-head .th-akcije { width: 100%; }
+  .thread-head .th-akcije .btn { flex: 1; justify-content: center; }
+}
+.thread-head .th-akcije .btn { white-space: nowrap; }
+/* Forma ocene (profil i prozor): oznake se prelamaju, ništa ne izlazi van ekrana */
+#recenzijaForm fieldset.rec-oznake { min-width: 0; }
+#recenzijaForm #recOznake { flex-wrap: wrap; overflow: visible; }
+#recenzijaForm select { min-width: 0; max-width: 100%; }
+#recenzijaForm .f-foto + .help { display: block; }
+.modal > .modal-box { min-width: 0; }

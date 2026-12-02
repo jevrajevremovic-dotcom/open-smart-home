@@ -484,7 +484,7 @@ class Server {
   }
 
   async posaljiPoruku(oglasId, tekst, vrsta = "text", payload = null) {
-    const { data: conv, error } = await this.sb.rpc("razgovor_za_oglas", { p_listing: +oglasId });
+    const { data: conv, error } = await this.sb.rpc("razgovor_za_oglas", { p_listing: +idOglasa(oglasId) });
     if (error) throw error;
     const r = await this.sb.from("messages").insert({ conversation_id: conv, sender_id: this.korisnik.id, body: tekst, kind: vrsta, payload });
     if (r.error) throw r.error;

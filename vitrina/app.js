@@ -857,7 +857,7 @@ document.addEventListener("click", (e) => {
     const y = window.scrollY; ruta(); window.scrollTo(0, y);
     return;
   }
-  if (e.target.closest("[data-msg]")) { if (trebaPrijava()) return; otvoriModal("Poruka prodavcu", "Zdravo, da li je oglas još aktuelan?", "Poruka je poslata prodavcu."); $("#modalForm").dataset.oglas = trenutna().split("/")[2]; return; }
+  if (e.target.closest("[data-msg]")) { if (trebaPrijava()) return; otvoriModal("Poruka prodavcu", "Zdravo, da li je oglas još aktuelan?", "Poruka je poslata prodavcu."); $("#modalForm").dataset.oglas = idOglasa(trenutna().split("?")[0].split("/")[2]); return; }
   if (e.target.closest("[data-prijava]")) return otvoriModal("Prijava prodavnice", "Naziv prodavnice:\nSajt:\nLink do feeda:\nKontakt telefon ili e-mail:", "Prijava je poslata. Javićemo se uskoro.");
   const sc = e.target.closest("[data-scroll]");
   if (sc) { e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({ block: "start" }); return; }

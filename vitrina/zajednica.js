@@ -53,6 +53,7 @@ function kontaktHtml(ime, mali = false) {
 
 RUTE.prodavac = ([ime]) => {
   ime = decodeURIComponent(ime || "");
+  if (window.__recIme !== ime) { REC_SLIKE = []; window.__recIme = ime; } // fotografije iz nezavršene recenzije za drugog korisnika se ne prenose
   SERVER?.ucitajProfil(ime);
   const p = profilPodaci(ime);
   const oglasi = sviOglasi().filter((o) => o.prodavac === ime);
@@ -104,6 +105,8 @@ RUTE.prodavac = ([ime]) => {
         <fieldset class="field rec-oznake"><legend class="small">Šta je bilo dobro (ili loše)?</legend><div class="chips" id="recOznake"></div></fieldset>
         <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
         <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošlo?"></textarea></label>
+        <ul class="f-nove-slike" id="recSlikeLista"></ul>
+        <label class="btn btn-ghost f-foto" style="margin-top:8px">${ikona("camera")}<span>Dodaj fotografije (do 3)</span><input type="file" accept="image/*" multiple class="sr" data-rec-foto></label>
         <p class="form-msg" id="recMsg" role="alert"></p>
         <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form>
       <p class="muted small" id="recNema" style="margin-top:12px">Proveravam tvoje kupovine…</p></details></section>` : ""}
@@ -114,6 +117,7 @@ RUTE.prodavac = ([ime]) => {
       ${[["prodavac", kaoProdavac, "Još nema ocena kao prodavac."], ["kupac", kaoKupac, "Još nema ocena kao kupac."]].map(([u, lista, prazna]) => `<div class="rec-lista" data-rec-lista="${u}" ${u === "kupac" ? "hidden" : ""}>
         ${lista.length ? `<ul class="reviews">${lista.map(recenzijaHtml).join("")}</ul>` : `<p class="muted">${prazna}</p>`}</div>`).join("")}</section>`;
   return { html, naslov: `@${ime}`, posle: () => {
+    crtajSlikeRecenzije();
     const kupovina = new URLSearchParams(location.search).get("kupovina");
     if (location.hash === "#oceni" || kupovina) { const d = document.getElementById("oceni"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }
     // Kupovine od ovog prodavca koje još nisu ocenjene
@@ -441,7 +445,8 @@ function recenzijaHtml(r) {
   return `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div>
     ${r.kupovina ? `<p class="small muted">Predmet: ${esc(r.kupovina)}</p>` : ""}
     ${r.oznake?.length ? `<p class="rec-oznake-lista">${r.oznake.map((id) => { const o = nazivOznake(u, id); return o ? `<span class="badge ${o[2] ? "rec-dobro" : "rec-lose"}">${esc(o[1])}</span>` : ""; }).join("")}</p>` : ""}
-    ${r.tekst ? `<p>${esc(r.tekst)}</p>` : ""}</li>`;
+    ${r.tekst ? `<p>${esc(r.tekst)}</p>` : ""}
+    ${r.slike?.length ? `<div class="rec-slike">${r.slike.map((u, i) => `<button type="button" class="f-slika" data-rec-slika="${i}" data-sve='${esc(JSON.stringify(r.slike))}' aria-label="Uvećaj fotografiju ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}</li>`;
 }
 function crtajOznakeOcene() {
   const sel = document.getElementById("recKupovina"), box = document.getElementById("recOznake");
@@ -459,4 +464,27 @@ document.addEventListener("click", (e) => {
   document.querySelectorAll(".rec-tabovi [data-rec-tab]").forEach((b) => { const on = b.dataset.recTab === u; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
   document.querySelectorAll("[data-rec-lista]").forEach((l) => { l.hidden = l.dataset.recLista !== u; });
   if (t.tagName === "A") { e.preventDefault(); document.getElementById("recenzije")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+
+// Fotografije u recenziji (do 3): otpremaju se na hosting kao i na forumu
+let REC_SLIKE = [];
+function crtajSlikeRecenzije() {
+  const ul = document.getElementById("recSlikeLista");
+  if (ul) ul.innerHTML = REC_SLIKE.map((u, i) => `<li><img src="${esc(u)}" alt=""><button type="button" data-rec-slika-ukloni="${i}" aria-label="Ukloni fotografiju">${ikona("close", "sm")}</button></li>`).join("");
+}
+document.addEventListener("change", async (e) => {
+  const inp = e.target;
+  if (!inp.matches?.("[data-rec-foto]") || !inp.files?.length) return;
+  const msg = document.getElementById("recMsg"), fajlovi = [...inp.files].slice(0, 3 - REC_SLIKE.length);
+  inp.value = "";
+  if (!fajlovi.length) { msg.textContent = "Najviše 3 fotografije u recenziji."; return; }
+  msg.textContent = "Otpremam fotografije…";
+  try { for (const f of fajlovi) { REC_SLIKE.push(await forumOtpremi(f)); crtajSlikeRecenzije(); } msg.textContent = ""; }
+  catch (err) { msg.textContent = err.message.replace("na forumu ", ""); }
+});
+document.addEventListener("click", (e) => {
+  const u = e.target.closest("[data-rec-slika-ukloni]");
+  if (u) { const [x] = REC_SLIKE.splice(+u.dataset.recSlikaUkloni, 1); crtajSlikeRecenzije(); forumObrisiSlike([x]); return; }
+  const s = e.target.closest("[data-rec-slika]");
+  if (s) { try { otvoriLightbox(JSON.parse(s.dataset.sve), +s.dataset.recSlika, "Fotografija iz recenzije"); } catch { /* neispravni podaci */ } }
 });

@@ -131,7 +131,7 @@ document.addEventListener("submit", async (e) => {
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("recMsg");
     if (!d.oglas) { msg.textContent = "Izaberi kupovinu ili prodaju koju ocenjuješ."; return; }
     const [oglas, uloga] = d.oglas.split(":"), oznake = new FormData(f).getAll("oznake");
-    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +oglas, uloga || "prodavac", oznake); toast("Hvala na recenziji", "star"); history.replaceState(null, "", location.pathname); ruta(); }
+    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +oglas, uloga || "prodavac", oznake, REC_SLIKE); REC_SLIKE = []; toast("Hvala na recenziji", "star"); history.replaceState(null, "", location.pathname); ruta(); }
     catch (err) { msg.textContent = /row-level/i.test(err.message) ? "Ovu kupovinu ne možeš da oceniš: oglas mora biti označen kao prodat tebi." : /duplicate/i.test(err.message) ? "Ovu kupovinu si već ocenio." : porukaGreske(err); }
   }
 });

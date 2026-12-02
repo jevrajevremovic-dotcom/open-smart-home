@@ -977,3 +977,5 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .kome-izbor .avatar { width: 40px; height: 40px; flex: none; }
 .kome-izbor:has(input:checked) { border-color: var(--ink); background: color-mix(in srgb, var(--st-mint, #5EE38A) 30%, var(--surface)); box-shadow: 3px 3px 0 var(--ink); }
 .kome-izbor:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.rec-slike { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rec-slike .f-slika img { width: 92px; height: 92px; }

@@ -235,13 +235,13 @@ class Server {
     const id = PRODAVCI[ime]?.id;
     if (!id) return;
     Promise.all([
-      this.sb.from("reviews").select("rating,body,created_at,listing_id,uloga,oznake,reviewer:profiles!reviews_reviewer_id_fkey(username),oglas:listings(title)").eq("seller_id", id).order("created_at", { ascending: false }),
+      this.sb.from("reviews").select("rating,body,created_at,listing_id,uloga,oznake,photos,reviewer:profiles!reviews_reviewer_id_fkey(username),oglas:listings(title)").eq("seller_id", id).order("created_at", { ascending: false }),
       this.sb.rpc("javna_polica", { p_user: id }),
       this.sb.rpc("broj_pratilaca", { p_seller: id }),
     ]).then(([{ data: r }, { data: pol }, { data: prat }]) => {
       this.profili[ime] = true;
       PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true, pratilaca: prat || 0,
-        recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, kupovina: x.oglas?.title, uloga: x.uloga || "prodavac", oznake: x.oznake || [], dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
+        recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, kupovina: x.oglas?.title, uloga: x.uloga || "prodavac", oznake: x.oznake || [], slike: x.photos || [], dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
         polica: (pol || []).map((x) => ({ naziv: x.name, kat: novaKategorija(x.category), stanje: x.condition, slika: x.photo || undefined, izvorSlike: x.photo_source || undefined })) };
       if (trenutna().startsWith("/prodavac/")) prerender();
     });
@@ -540,8 +540,8 @@ class Server {
 
   // Ocena se daje za svaku kupovinu (oglas), ne jednom zauvek po prodavcu
   // uloga: u kojoj ulozi ocenjujem korisnika ('prodavac' kad sam kupio od njega, 'kupac' kad sam mu prodao)
-  async recenzija(prodavacIme, ocena, tekst, oglas, uloga = "prodavac", oznake = []) {
-    const { error } = await this.sb.from("reviews").insert({ seller_id: PRODAVCI[prodavacIme].id, reviewer_id: this.korisnik.id, rating: ocena, body: tekst, listing_id: oglas, uloga, oznake });
+  async recenzija(prodavacIme, ocena, tekst, oglas, uloga = "prodavac", oznake = [], slike = []) {
+    const { error } = await this.sb.from("reviews").insert({ seller_id: PRODAVCI[prodavacIme].id, reviewer_id: this.korisnik.id, rating: ocena, body: tekst, listing_id: oglas, uloga, oznake, photos: slike });
     if (error) throw error;
     delete this.profili[prodavacIme];
     await this.ucitajProdavce();

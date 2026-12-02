@@ -1004,6 +1004,10 @@ setInterval(() => document.querySelectorAll("[data-end]").forEach((el) => {
 $("#searchIco").innerHTML = ikona("search");
 document.querySelectorAll("[data-ico]").forEach((el) => (el.innerHTML = ikona(el.dataset.ico)));
 primeniTemu(store.get("izgled", "auto"));
+// Širina prozora bez trake za skrolovanje (za trake preko cele širine, .puna u strip.css)
+const postaviVw = () => document.documentElement.style.setProperty("--vw", document.documentElement.clientWidth / 100 + "px");
+postaviVw(); addEventListener("resize", postaviVw);
+if (typeof ResizeObserver === "function") new ResizeObserver(postaviVw).observe(document.documentElement);
 $("#addBtn").innerHTML = ikona("plus") + `<span class="lbl">Dodaj oglas</span>`;
 $("#addBtn").setAttribute("aria-label", "Dodaj oglas");
 

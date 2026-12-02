@@ -13,12 +13,14 @@ foreach ($GS_PODACI['kategorije'] as $k) {
   foreach ($k['vrste'] ?? [] as $v) if ($v['id'] !== 'ostalo') $dodaj('/oglasi?kat=' . rawurlencode($k['id']) . '&pod=' . rawurlencode($v['id']));
 }
 
-$oglasi = sb('listings?select=id,title,city,seller_id,created_at&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];
-$gradovi = []; $prodavci = [];
+$oglasi = sb('listings?select=id,title,city,seller_id,created_at,category,publisher&status=eq.active&order=created_at.desc&limit=10000', 600) ?: [];
+$gradovi = []; $prodavci = []; $izdavaci = [];
 foreach ($oglasi as $o) {
   $dodaj(url_oglasa($o['id'], $o['title']), substr($o['created_at'], 0, 10));
   $gradovi[$o['city']] = true; $prodavci[$o['seller_id']] = true;
+  if (!empty($o['publisher']) && $o['publisher'] !== 'ostalo') $izdavaci[$o['category'] . '|' . $o['publisher']] = true;
 }
+foreach (array_keys($izdavaci) as $ki) { [$kk, $ii] = explode('|', $ki, 2); $dodaj('/oglasi?kat=' . rawurlencode($kk) . '&izd=' . rawurlencode($ii)); }
 foreach (array_keys($gradovi) as $g) if (isset($GS_PODACI['gradovi'][slug_grada($g)])) $dodaj('/grad/' . slug_grada($g));
 if ($prodavci) {
   foreach (sb('profiles?select=id,username', 600) ?: [] as $p) if (isset($prodavci[$p['id']])) $dodaj('/prodavac/' . rawurlencode($p['username']));

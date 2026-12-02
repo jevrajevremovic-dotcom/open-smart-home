@@ -162,7 +162,7 @@ class Server {
       pobednik: l.winner?.username, konacnaCena: l.final_price ?? undefined,
       stavke: l.items || [], dostava: l.shipping || [],
       katalog: l.catalog_id ?? undefined, ocenaStanja: l.grade ?? undefined, ponude: l.accepts_offers !== false,
-      pod: l.subcategory ?? undefined, izmenjeno: l.edited_at ? Date.parse(l.edited_at) : undefined,
+      pod: l.subcategory ?? undefined, izd: l.publisher ?? undefined, izmenjeno: l.edited_at ? Date.parse(l.edited_at) : undefined,
       istice: l.expires_at ? Date.parse(l.expires_at) : undefined, osvezeno: l.bumped_at ? Date.parse(l.bumped_at) : undefined,
       svez: Date.parse(l.bumped_at || l.created_at),
       // rezervacija važi dok ne istekne (čas posle isteka je ukida i server)
@@ -178,7 +178,7 @@ class Server {
     }
     return o;
   }
-  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,edited_at,expires_at,bumped_at,reserved_for,reserved_until,min_offer,proof_photo,proof_at,views,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,automatski,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
+  static SELECT_OGLAS = "id,title,category,condition,price,old_price,city,description,trade,bundle,featured,gtin,photos,is_auction,ends_at,status,created_at,items,shipping,catalog_id,grade,accepts_offers,thumb,subcategory,publisher,edited_at,expires_at,bumped_at,reserved_for,reserved_until,min_offer,proof_photo,proof_at,views,seller:profiles!listings_seller_id_fkey(username),bids(amount,created_at,automatski,bidder:profiles!bids_bidder_id_fkey(username)),winner:profiles!listings_winner_id_fkey(username),final_price";
 
   async ucitajOglase() {
     const [{ data, error }, { data: cuv }, { data: kb }, { data: prodato }] = await Promise.all([
@@ -402,6 +402,7 @@ class Server {
       catalog_id: o.katalog || null, grade: o.ocenaStanja || null, accepts_offers: o.ponude !== false,
       min_offer: o.ponude !== false && !o.licitacija && o.minPonuda ? o.minPonuda : null,
       subcategory: PODKATEGORIJE[o.kat] ? o.pod || null : null,
+      publisher: IZDAVACI[o.kat] ? o.izd || null : null,
       ends_at: o.licitacija ? new Date(o.licitacija.kraj).toISOString() : null,
     };
     const { data, error } = await this.sb.from("listings").insert(red).select("id").single();

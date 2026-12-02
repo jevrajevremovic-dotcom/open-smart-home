@@ -99,7 +99,16 @@ if ($prvi === '') {
   $filter = 'status=eq.active';
   $v = null;
   if ($k && isset($q['pod'])) foreach ($k['vrste'] ?? [] as $x) if ($x['id'] === $q['pod']) $v = $x;
-  if ($k && $v) {
+  $iz = null;
+  if ($k && !$v && isset($q['izd'])) foreach ($k['izdavaci'] ?? [] as $x) if ($x['id'] === $q['izd'] && $x['id'] !== 'ostalo') $iz = $x;
+  if ($k && $iz) {
+    // Izdavač u kategoriji (npr. stripovi Veselog četvrtka): svoja strana za Google
+    $s['naslov'] = $k['naziv'] . ' – ' . $iz['naziv'] . ': oglasi kolekcionara | Geek Srbija';
+    $s['opis'] = $k['naziv'] . ' (' . $iz['naziv'] . ') na prodaju u Srbiji. Kupuj, licitiraj i menjaj sa kolekcionarima na Geek Srbiji.';
+    $s['kanon'] = GS_BAZA . '/oglasi?kat=' . rawurlencode($k['id']) . '&izd=' . rawurlencode($iz['id']);
+    $filter .= '&category=eq.' . rawurlencode($k['id']) . '&publisher=eq.' . rawurlencode($iz['id']);
+    $s['ld'][] = mrvice([['Oglasi', '/oglasi'], [$k['naziv'], '/oglasi?kat=' . $k['id']], [$iz['naziv'], '/oglasi?kat=' . $k['id'] . '&izd=' . $iz['id']]]);
+  } elseif ($k && $v) {
     // Vrsta u kategoriji (npr. Bonelli stripovi, Funko Pop figure): svoja strana za Google
     $s['naslov'] = $v['naziv'] . ' – ' . $k['naziv'] . ': oglasi kolekcionara | Geek Srbija';
     $s['opis'] = $v['naziv'] . ($v['opis'] ? ' (' . rtrim($v['opis'], '…') . ')' : '') . ' – ' . mb_strtolower($k['naziv'], 'UTF-8') . ' na prodaju u Srbiji. Kupuj, licitiraj i menjaj sa kolekcionarima na Geek Srbiji.';
@@ -122,7 +131,8 @@ if ($prvi === '') {
     $s['kanon'] = GS_BAZA . '/oglasi';
   }
   // Pretraga i ostali filteri: Google prati linkove, ali ih ne indeksira kao zasebne strane
-  $poznato = array_intersect_key($q, ['kat' => 1, 'tip' => 1]);
+  // vrsta i izdavač imaju svoje strane (u mapi sajta), pa se indeksiraju
+  $poznato = array_intersect_key($q, array_filter(['kat' => 1, 'tip' => 1, 'pod' => (bool)$v, 'izd' => (bool)$iz]));
   if (count($q) > count($poznato) || (isset($q['kat']) && !$k)) $s['robots'] = 'noindex,follow';
   $s['telo'] = '<h1>' . h(preg_replace('/ \|.*$/', '', $s['naslov'])) . '</h1>' . spisak_oglasa(sb("listings?select=$POLJA&$filter&order=created_at.desc&limit=200") ?: []);
 

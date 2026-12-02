@@ -121,6 +121,52 @@ const PODKATEGORIJE = {
     { id: "decje", naziv: "Dečje knjige", opis: "Slikovnice, bajke, omladinske", re: /de[čc]j|bajk|slikovnic|omladinsk|lektir/ },
     { id: "ostalo", naziv: "Ostalo", opis: "" }],
 };
+// Izdavači (stripovi i knjige): filter u pretrazi i polje u oglasu. Za oglase bez izabranog izdavača
+// izdavač se prepoznaje iz naslova i opisa. „ostalo“ = drugi izdavači.
+const IZDAVACI = {
+  stripovi: [
+    { id: "veseli-cetvrtak", naziv: "Veseli četvrtak", re: /veseli [čc]etvrtak/ },
+    { id: "dnevnik", naziv: "Dnevnik", opis: "Lunov magnus strip, Zlatna serija, Stripoteka", re: /\bdnevnik\b|lunov magnus|\blms\b|zlatna serija|stripotek/ },
+    { id: "decje-novine", naziv: "Dečje novine", re: /de[čc]je novine|eks almanah/ },
+    { id: "politika", naziv: "Politika", opis: "Politikin Zabavnik", re: /politikin zabavnik|\bpolitika\b/ },
+    { id: "vjesnik", naziv: "Vjesnik", re: /vjesnik/ },
+    { id: "marketprint", naziv: "Marketprint", re: /market ?print/ },
+    { id: "ludens", naziv: "Ludens", re: /ludens/ },
+    { id: "libellus", naziv: "Libellus", re: /libellus/ },
+    { id: "darkwood", naziv: "Darkwood", re: /darkwood/ },
+    { id: "system-comics", naziv: "System Comics", re: /system comics/ },
+    { id: "carobna-knjiga", naziv: "Čarobna knjiga", re: /[čc]arobna knjiga/ },
+    { id: "makondo", naziv: "Makondo", re: /makondo/ },
+    { id: "phoenix", naziv: "Phoenix Press", re: /phoenix press/ },
+    { id: "golconda", naziv: "Golconda", re: /golconda/ },
+    { id: "stripforum", naziv: "Stripforum", re: /stripforum/ },
+    { id: "fibra", naziv: "Fibra", re: /\bfibra\b/ },
+    { id: "strani", naziv: "Strani izdavači", opis: "Marvel, DC, Image, Viz, Bonelli…", re: /marvel comics|dc comics|image comics|\bviz\b|kodansha|dark horse|sergio bonelli editore|panini comics|dargaud|casterman/ },
+    { id: "ostalo", naziv: "Ostali izdavači", opis: "" }],
+  knjige: [
+    { id: "laguna", naziv: "Laguna", re: /\blaguna\b/ },
+    { id: "vulkan", naziv: "Vulkan", re: /vulkan/ },
+    { id: "carobna-knjiga", naziv: "Čarobna knjiga", re: /[čc]arobna knjiga/ },
+    { id: "prosveta", naziv: "Prosveta", re: /prosvet[ae]/ },
+    { id: "nolit", naziv: "Nolit", re: /\bnolit/ },
+    { id: "bigz", naziv: "BIGZ", re: /\bbigz\b/ },
+    { id: "matica-srpska", naziv: "Matica srpska", re: /matic[ae] srpsk/ },
+    { id: "skz", naziv: "Srpska književna zadruga", re: /srpsk[ae] knji[žz]evn[ae] zadrug|\bskz\b/ },
+    { id: "narodna-knjiga", naziv: "Narodna knjiga", re: /narodn[ae] knjig/ },
+    { id: "rad", naziv: "Rad", opis: "Reč i misao", re: /re[čc] i misao|izdava[čc]ko preduze[ćc]e rad/ },
+    { id: "dereta", naziv: "Dereta", re: /dereta/ },
+    { id: "geopoetika", naziv: "Geopoetika", re: /geopoetik/ },
+    { id: "plato", naziv: "Plato", re: /\bplato\b/ },
+    { id: "evro-book", naziv: "Evro Book", re: /evro[ -]?(book|giunti)/ },
+    { id: "kreativni-centar", naziv: "Kreativni centar", re: /kreativni centar/ },
+    { id: "booka", naziv: "Booka", re: /\bbooka\b/ },
+    { id: "strani", naziv: "Strani izdavači", opis: "Penguin, Bloomsbury, HarperCollins…", re: /penguin|bloomsbury|harper ?collins|vintage books|tor books|gollancz|orbit books/ },
+    { id: "ostalo", naziv: "Ostali izdavači", opis: "" }],
+};
+const izdavac = (k, id) => (IZDAVACI[k] || []).find((p) => p.id === id);
+const prepoznajIzdavaca = (k, tekst) => (IZDAVACI[k] || []).find((p) => p.re && p.re.test(String(tekst).toLowerCase()))?.id || "";
+// Izdavač oglasa: izabran u oglasu, a ako nije, prepoznat iz naslova i opisa
+const izdavacOglasa = (o) => (IZDAVACI[o.kat] ? o.izd || prepoznajIzdavaca(o.kat, o.naslov + " " + (o.opis || "")) : "");
 const podkategorija = (k, id) => (PODKATEGORIJE[k] || []).find((p) => p.id === id);
 const prepoznajPodkategoriju = (k, tekst) => (PODKATEGORIJE[k] || []).find((p) => p.re && p.re.test(String(tekst).toLowerCase()))?.id || "";
 // Spojene kategorije (stari linkovi, keš u pregledaču, stari oglasi): stari id → novi

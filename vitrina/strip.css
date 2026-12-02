@@ -938,3 +938,15 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .seller-card b { font-size: clamp(17px, 5.4vw, 21px); overflow-wrap: anywhere; }
   .sellers { gap: 12px; }
 }
+/* telefon: na položenoj karti ime u jednom redu (veličina prema dužini imena), ocena ispod, sve zbijeno uz sredinu */
+@media (max-width: 560px) {
+  .profile-head .kp-lice { container-type: inline-size; grid-template-rows: 1fr 1fr; row-gap: 8px; }
+  .profile-head .kp-vrh { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px; align-self: end; min-width: 0; }
+  /* kratko ime: jedan red, što veća slova; dugo ime: prelom na donjoj crti, najviše dva reda */
+  .profile-head .kp-vrh span:first-child { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: .95;
+    font-size: clamp(17px, calc((100cqi - 150px) / (min(var(--n, 12), 15) * .56)), 30px);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .profile-head .kp-ocena { display: inline-flex; align-items: center; padding: 3px 8px 2px; background: #0F0F0F; color: #FFE14D; border-radius: 4px; font-size: 14px; line-height: 1; }
+  .profile-head .kp-info { align-self: start; }
+}
+@media (max-width: 560px) { .profile-head .kp-lice { text-align: left; } }

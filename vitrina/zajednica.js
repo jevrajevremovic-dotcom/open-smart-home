@@ -59,7 +59,7 @@ RUTE.prodavac = ([ime]) => {
   const ocena = p.recenzije.length ? (p.recenzije.reduce((s, r) => s + r.ocena, 0) / p.recenzije.length) : p.ocena;
   const html = `<section class="profile-head">
       <button type="button" class="karta-prodavca" data-okreni aria-pressed="false" aria-label="Karta kolekcionara @${esc(ime)} – okreni">
-        <span class="kp-lice"><span class="kp-vrh"><span>@${esc(ime)}</span><span>★ ${ocena ? ocena.toFixed(1) : "–"}</span></span>
+        <span class="kp-lice"><span class="kp-vrh" style="--n:${ime.length + 1}"><span>@${esc(ime).replace(/_/g, "_<wbr>")}</span><span class="kp-ocena">★ ${ocena ? ocena.toFixed(1) : "bez ocena"}</span></span>
           <span class="kp-slovo">${esc(ime[0].toUpperCase())}</span>
           <span class="kp-info">Prodato: <b>${p.prodato || 0}</b>${p.grad ? ` · ${esc(p.grad)}` : ""}<br>Aktivnih oglasa: <b>${oglasi.length}</b></span></span>
         <span class="kp-nalicje"><b>Geek<br>Srbija</b><small>${p.clanOd ? `Član od ${mesec(p.clanOd)}` : "Kolekcionar"}</small></span>

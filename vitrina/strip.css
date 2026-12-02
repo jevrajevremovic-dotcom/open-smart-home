@@ -950,3 +950,23 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .profile-head .kp-info { align-self: start; }
 }
 @media (max-width: 560px) { .profile-head .kp-lice { text-align: left; } }
+
+/* recenzije u oba smera: ocena kao prodavac i kao kupac */
+.profile-stats .stat-ocena { color: inherit; text-decoration: none; border-radius: 8px; }
+.profile-stats .stat-ocena b { display: inline-flex; align-items: center; gap: 4px; }
+.profile-stats .stat-ocena b .ico { width: .75em; height: .75em; color: #FFE14D; fill: #FFE14D; }
+.profile-stats .stat-ocena:hover span { color: var(--primary); }
+.rec-tabovi { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.rec-tabovi .chip.on { background: var(--ink); color: var(--bg); }
+.rec-tabovi .chip.on .muted { color: inherit; opacity: .75; }
+.rec-oznake { border: 0; padding: 0; margin: 10px 0 0; }
+.rec-oznake legend { margin-bottom: 6px; font-weight: 600; }
+.rec-oznaka { cursor: pointer; min-height: 38px; font-size: 14px; }
+.rec-oznaka:has(input:checked) { background: var(--st-mint, #5EE38A); color: #0F0F0F; border-color: #0F0F0F; }
+.rec-oznaka.lose:has(input:checked) { background: var(--st-ost, #FF7B7B); }
+.rec-oznaka:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.rec-oznake-lista { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.badge.rec-dobro { background: var(--st-mint, #5EE38A); color: #0F0F0F; border-color: #0F0F0F; }
+.badge.rec-lose { background: var(--st-ost, #FF7B7B); color: #0F0F0F; border-color: #0F0F0F; }
+.nit-akcije .ocena-kupca { flex: 1 1 100%; display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.nit-akcije .ocena-kupca .ico { color: #CA8A04; fill: #FFE14D; }

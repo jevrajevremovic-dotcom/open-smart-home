@@ -86,7 +86,10 @@ function akcijeRazgovora(c) {
       : !o.rezervacija ? `<button type="button" class="btn btn-sm-o" data-rezervisi="${c.id}">${ikona("clock", "sm")}Rezerviši za @${esc(c.sagovornik)}</button>` : "";
   }
   const odmor = PRODAVCI[c.sagovornik]?.odmor;
-  return `<div class="nit-akcije">${odmor ? `<span class="small odmor-napomena">${ikona("clock", "sm")}@${esc(c.sagovornik)} je na odmoru do ${esc(kadDan(odmor.do))}</span>` : ""}
+  // prodavac pre dogovora vidi kako su kupca ocenili drugi prodavci
+  const kp = prodavac ? PRODAVCI[c.sagovornik] : null;
+  const ocenaKupca = kp ? `<a class="small ocena-kupca" href="/prodavac/${encodeURIComponent(c.sagovornik)}#recenzije">${ikona("star", "sm")}${kp.kupacRecenzija ? `Kao kupac: ${kp.kupacOcena.toFixed(1)} (${kp.kupacRecenzija})` : "Još nema ocena kao kupac"}</a>` : "";
+  return `<div class="nit-akcije">${ocenaKupca}${odmor ? `<span class="small odmor-napomena">${ikona("clock", "sm")}@${esc(c.sagovornik)} je na odmoru do ${esc(kadDan(odmor.do))}</span>` : ""}
     <button type="button" class="btn btn-sm-o" data-dogovor-novi="${c.id}">${ikona("check", "sm")}Predloži dogovor</button>${rez}</div>`;
 }
 

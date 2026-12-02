@@ -59,6 +59,7 @@ function stavka(o: Obavestenje): { naslov: string; tekst: string; link: string; 
     case "odmor": return { naslov: "Dobrodošao nazad", tekst: `Odmor je završen${p.oglasa ? ` i ${p.oglasa} ${p.oglasa === 1 ? "oglas je" : "oglasa je"} ponovo u prodaji` : ""}.`, link: `${SITE}/prijava`, dugme: "Moji oglasi" };
     case "forum_odgovor": return { naslov: `Novi odgovor u temi „${p.naslov}”`, tekst: `@${p.od}: „${p.isecak}”`, link: `${SITE}/forum/tema/${p.tema}?strana=posl&o=${p.objava}`, dugme: "Otvori temu" };
     case "forum_pominjanje": return { naslov: `@${p.od} te je pomenuo na forumu`, tekst: `U temi „${p.naslov}”: „${p.isecak}”`, link: `${SITE}/forum/tema/${p.tema}?strana=posl&o=${p.objava}`, dugme: "Otvori temu" };
+    case "oceni_kupca": return { naslov: `Kako je prošla prodaja @${p.kupac}?`, tekst: `Prodao si „${p.naslov}”. Oceni kupca: ocene pomažu drugim prodavcima da prepoznaju pouzdane kupce.`, link: `${SITE}/prodavac/${encodeURIComponent(String(p.kupac))}?kupovina=${o.listing_id}#oceni`, dugme: "Oceni kupca" };
     case "trazim": return { naslov: "Pojavilo se nešto što tražiš", tekst: `„${p.naslov}” za ${rsd(p.iznos)} (tvoja potraga „${p.pojam}”).`, link: oglas, dugme: "Pogledaj oglas" };
     default: return { naslov: "Novo obaveštenje", tekst: "", link: SITE, dugme: "Otvori Geek Srbiju" };
   }

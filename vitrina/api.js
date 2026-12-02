@@ -211,13 +211,14 @@ class Server {
   async ucitajProdavce() {
     const [{ data: profili }, { data: stat }] = await Promise.all([
       this.sb.from("profiles").select("id,username,city,verified,bio,created_at,bundle_min,bundle_pct,role,away_until,away_note"),
-      this.sb.from("seller_stats").select("id,rating,review_count,sold_count,bought_count"),
+      this.sb.from("seller_stats").select("id,rating,review_count,sold_count,bought_count,buyer_rating,buyer_review_count"),
     ]);
     const s = Object.fromEntries((stat || []).map((x) => [x.id, x]));
     isprazni(PRODAVCI);
     for (const p of profili || []) {
       const pr = { id: p.id, ime: p.username, grad: p.city, od: p.role && p.role !== "user" ? 0 : Date.parse(p.created_at), ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
-        recenzija: s[p.id]?.review_count || 0, clan: Date.parse(p.created_at), uloga: p.role || "user",
+        recenzija: s[p.id]?.review_count || 0, clan: Date.parse(p.created_at),
+        kupacOcena: s[p.id]?.buyer_rating ? +s[p.id].buyer_rating : null, kupacRecenzija: s[p.id]?.buyer_review_count || 0, uloga: p.role || "user",
         paketPopust: p.bundle_min && p.bundle_pct ? { od: p.bundle_min, pct: p.bundle_pct } : null,
         odmor: p.away_until && p.away_until >= new Date().toLocaleDateString("sv-SE") ? { do: p.away_until, poruka: p.away_note || "" } : null };
       // Proveren: ručno (administracija) ili automatski, posle dovoljno dobro ocenjenih prodaja
@@ -234,13 +235,13 @@ class Server {
     const id = PRODAVCI[ime]?.id;
     if (!id) return;
     Promise.all([
-      this.sb.from("reviews").select("rating,body,created_at,listing_id,reviewer:profiles!reviews_reviewer_id_fkey(username),oglas:listings(title)").eq("seller_id", id).order("created_at", { ascending: false }),
+      this.sb.from("reviews").select("rating,body,created_at,listing_id,uloga,oznake,reviewer:profiles!reviews_reviewer_id_fkey(username),oglas:listings(title)").eq("seller_id", id).order("created_at", { ascending: false }),
       this.sb.rpc("javna_polica", { p_user: id }),
       this.sb.rpc("broj_pratilaca", { p_seller: id }),
     ]).then(([{ data: r }, { data: pol }, { data: prat }]) => {
       this.profili[ime] = true;
       PROFILI[ime] = { ...(PROFILI[ime] || {}), ucitan: true, pratilaca: prat || 0,
-        recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, kupovina: x.oglas?.title, dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
+        recenzije: (r || []).map((x) => ({ ko: x.reviewer?.username, ocena: x.rating, tekst: x.body, kupovina: x.oglas?.title, uloga: x.uloga || "prodavac", oznake: x.oznake || [], dana: Math.floor((Date.now() - Date.parse(x.created_at)) / DAN_MS) })),
         polica: (pol || []).map((x) => ({ naziv: x.name, kat: novaKategorija(x.category), stanje: x.condition, slika: x.photo || undefined, izvorSlike: x.photo_source || undefined })) };
       if (trenutna().startsWith("/prodavac/")) prerender();
     });
@@ -538,8 +539,9 @@ class Server {
   }
 
   // Ocena se daje za svaku kupovinu (oglas), ne jednom zauvek po prodavcu
-  async recenzija(prodavacIme, ocena, tekst, oglas) {
-    const { error } = await this.sb.from("reviews").insert({ seller_id: PRODAVCI[prodavacIme].id, reviewer_id: this.korisnik.id, rating: ocena, body: tekst, listing_id: oglas });
+  // uloga: u kojoj ulozi ocenjujem korisnika ('prodavac' kad sam kupio od njega, 'kupac' kad sam mu prodao)
+  async recenzija(prodavacIme, ocena, tekst, oglas, uloga = "prodavac", oznake = []) {
+    const { error } = await this.sb.from("reviews").insert({ seller_id: PRODAVCI[prodavacIme].id, reviewer_id: this.korisnik.id, rating: ocena, body: tekst, listing_id: oglas, uloga, oznake });
     if (error) throw error;
     delete this.profili[prodavacIme];
     await this.ucitajProdavce();

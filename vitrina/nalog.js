@@ -129,8 +129,9 @@ document.addEventListener("submit", async (e) => {
   } else if (f.id === "recenzijaForm") {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("recMsg");
-    if (!d.oglas) { msg.textContent = "Izaberi kupovinu koju ocenjuješ."; return; }
-    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +d.oglas); toast("Hvala na recenziji", "star"); history.replaceState(null, "", location.pathname); ruta(); }
+    if (!d.oglas) { msg.textContent = "Izaberi kupovinu ili prodaju koju ocenjuješ."; return; }
+    const [oglas, uloga] = d.oglas.split(":"), oznake = new FormData(f).getAll("oznake");
+    try { await SERVER.recenzija(f.dataset.prodavac, +d.ocena, d.tekst.trim(), +oglas, uloga || "prodavac", oznake); toast("Hvala na recenziji", "star"); history.replaceState(null, "", location.pathname); ruta(); }
     catch (err) { msg.textContent = /row-level/i.test(err.message) ? "Ovu kupovinu ne možeš da oceniš: oglas mora biti označen kao prodat tebi." : /duplicate/i.test(err.message) ? "Ovu kupovinu si već ocenio." : porukaGreske(err); }
   }
 });
@@ -231,6 +232,7 @@ const OBAV = {
     otkazan: `@${p.od} je otkazao dogovor za „${p.naslov}”`, povucen: `@${p.od} je povukao predlog dogovora za „${p.naslov}”` }[p.korak] || `Dogovor za „${p.naslov}”`), (p) => `/poruke/${p.razgovor}`],
   forum_odgovor: ["message", (p) => `@${p.od} je odgovorio u temi „${p.naslov}”: „${p.isecak}”`, (p) => `/forum/tema/${p.tema}?strana=posl&o=${p.objava}`],
   forum_pominjanje: ["user", (p) => `@${p.od} te je pomenuo u temi „${p.naslov}”`, (p) => `/forum/tema/${p.tema}?strana=posl&o=${p.objava}`],
+  oceni_kupca: ["star", (p) => `Prodao si „${p.naslov}”. Oceni kupca @${p.kupac}`, (p, n) => `/prodavac/${encodeURIComponent(p.kupac)}?kupovina=${n.listing_id}#oceni`],
   odmor: ["clock", (p) => `Odmor je završen${p.oglasa ? `: ${p.oglasa} ${p.oglasa === 1 ? "oglas je" : "oglasa je"} ponovo u prodaji` : ""}`, () => "/prijava"],
 };
 RUTE.obavestenja = () => {

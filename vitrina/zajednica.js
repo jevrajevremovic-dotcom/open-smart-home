@@ -56,7 +56,11 @@ RUTE.prodavac = ([ime]) => {
   SERVER?.ucitajProfil(ime);
   const p = profilPodaci(ime);
   const oglasi = sviOglasi().filter((o) => o.prodavac === ime);
-  const ocena = p.recenzije.length ? (p.recenzije.reduce((s, r) => s + r.ocena, 0) / p.recenzije.length) : p.ocena;
+  // Ocene kao prodavac i kao kupac se računaju odvojeno
+  const kaoProdavac = p.recenzije.filter((r) => (r.uloga || "prodavac") === "prodavac"), kaoKupac = p.recenzije.filter((r) => r.uloga === "kupac");
+  const prosek = (l) => (l.length ? l.reduce((s, r) => s + r.ocena, 0) / l.length : null);
+  const ocena = prosek(kaoProdavac) ?? p.ocena, ocenaKupca = prosek(kaoKupac) ?? PRODAVCI[ime]?.kupacOcena;
+  const recTekst = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "ocena" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "ocene" : "ocena"}`;
   const html = `<section class="profile-head">
       <button type="button" class="karta-prodavca" data-okreni aria-pressed="false" aria-label="Karta kolekcionara @${esc(ime)} – okreni">
         <span class="kp-lice"><span class="kp-vrh" style="--n:${ime.length + 1}"><span>@${esc(ime).replace(/_/g, "_<wbr>")}</span><span class="kp-ocena">★ ${ocena ? ocena.toFixed(1) : "bez ocena"}</span></span>
@@ -77,7 +81,8 @@ RUTE.prodavac = ([ime]) => {
         ${ime !== ja() && PRODAVCI[ime] ? `<div class="report-row" style="margin-top:6px">${dugmeBlokiraj(ime, "report-btn")}${dugmePrijavi({ reported_user_id: PRODAVCI[ime].id }, "Prijavi korisnika")}</div>` : ""}
       </div>
       <div class="profile-stats">
-        <div><b class="num">${ocena ? ocena.toFixed(1) : "–"}</b><span>${p.recenzije.length ? `${p.recenzije.length} recenzij${p.recenzije.length === 1 ? "a" : "e"}` : "ocena"}</span></div>
+        <a class="stat-ocena" href="#recenzije" data-rec-tab="prodavac"><b class="num">${ikona("star")}${ocena ? ocena.toFixed(1) : "–"}</b><span>kao prodavac${kaoProdavac.length ? ` · ${recTekst(kaoProdavac.length)}` : ""}</span></a>
+        <a class="stat-ocena" href="#recenzije" data-rec-tab="kupac"><b class="num">${ikona("star")}${ocenaKupca ? ocenaKupca.toFixed(1) : "–"}</b><span>kao kupac${kaoKupac.length ? ` · ${recTekst(kaoKupac.length)}` : ""}</span></a>
         <div><b class="num">${p.prodato || 0}</b><span>prodatih</span></div>
         <div><b class="num">${p.kupljeno || 0}</b><span>kupljenih</span></div>
         <div><b class="num">${oglasi.length}</b><span>aktivnih oglasa</span></div>
@@ -94,25 +99,30 @@ RUTE.prodavac = ([ime]) => {
         : ime === ja() ? prazno("shelf", "Dodaj predmete iz kolekcije, i one koji nisu na prodaju.", "/kolekcija", "Dodaj na policu") : `<p class="muted">Polica je prazna.</p>`}</section>
     ${SERVER?.korisnik && ime !== ja() && PRODAVCI[ime] ? `<section class="section"><details class="panel" id="oceni" ${location.hash === "#oceni" ? "open" : ""}><summary class="link">${ikona("star", "sm")} Oceni @${esc(ime)}</summary>
       <form id="recenzijaForm" data-prodavac="${esc(ime)}" style="margin-top:12px" hidden>
-        <label class="field"><span>Kupovina koju ocenjuješ</span><select name="oglas" id="recKupovina" required></select>
-          <span class="help">Svaka kupovina se ocenjuje posebno: ako ponovo kupiš od istog prodavca, možeš ponovo da ga oceniš.</span></label>
+        <label class="field"><span>Šta ocenjuješ</span><select name="oglas" id="recKupovina" required></select>
+          <span class="help">Svaka kupovina i prodaja se ocenjuje posebno. Ako ste trgovali više puta, možeš da oceniš svaki put.</span></label>
+        <fieldset class="field rec-oznake"><legend class="small">Šta je bilo dobro (ili loše)?</legend><div class="chips" id="recOznake"></div></fieldset>
         <label class="field"><span>Ocena</span><select name="ocena">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select></label>
-        <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošla kupovina?"></textarea></label>
+        <label class="field"><span>Komentar</span><textarea name="tekst" rows="2" maxlength="500" placeholder="Kako je prošlo?"></textarea></label>
         <p class="form-msg" id="recMsg" role="alert"></p>
         <button class="btn btn-primary" type="submit" style="margin-top:12px">Pošalji recenziju</button></form>
       <p class="muted small" id="recNema" style="margin-top:12px">Proveravam tvoje kupovine…</p></details></section>` : ""}
-    ${p.recenzije.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Posle kupovine</span><h2>Recenzije</h2></div></div>
-      <ul class="reviews">${p.recenzije.map((r) => `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div>${r.kupovina ? `<p class="small muted">Kupio: ${esc(r.kupovina)}</p>` : ""}<p>${esc(r.tekst)}</p></li>`).join("")}</ul></section>` : ""}`;
+    <section class="section" id="recenzije"><div class="section-head"><div><span class="eyebrow">Posle kupovine i prodaje</span><h2>Recenzije</h2></div></div>
+      <div class="rec-tabovi" role="tablist" aria-label="Recenzije">
+        <button type="button" role="tab" class="chip on" data-rec-tab="prodavac" aria-selected="true">Kao prodavac <span class="muted">${kaoProdavac.length}</span></button>
+        <button type="button" role="tab" class="chip" data-rec-tab="kupac" aria-selected="false">Kao kupac <span class="muted">${kaoKupac.length}</span></button></div>
+      ${[["prodavac", kaoProdavac, "Još nema ocena kao prodavac."], ["kupac", kaoKupac, "Još nema ocena kao kupac."]].map(([u, lista, prazna]) => `<div class="rec-lista" data-rec-lista="${u}" ${u === "kupac" ? "hidden" : ""}>
+        ${lista.length ? `<ul class="reviews">${lista.map(recenzijaHtml).join("")}</ul>` : `<p class="muted">${prazna}</p>`}</div>`).join("")}</section>`;
   return { html, naslov: `@${ime}`, posle: () => {
     const kupovina = new URLSearchParams(location.search).get("kupovina");
     if (location.hash === "#oceni" || kupovina) { const d = document.getElementById("oceni"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }
     // Kupovine od ovog prodavca koje još nisu ocenjene
-    if (SERVER?.korisnik && ime !== ja() && PRODAVCI[ime]) SERVER.rpc("kupovine_za_ocenu", { p_prodavac: PRODAVCI[ime].id }).then((lista) => {
+    if (SERVER?.korisnik && ime !== ja() && PRODAVCI[ime]) SERVER.rpc("kupovine_za_ocenu", { p_korisnik: PRODAVCI[ime].id }).then((lista) => {
       const f = document.getElementById("recenzijaForm"), nema = document.getElementById("recNema");
       if (!f) return;
-      if (!lista?.length) { nema.textContent = "Ocenu možeš da ostaviš posle kupovine od ovog prodavca: licitacija, prihvaćena ponuda ili dogovor, ili kad prodavac označi kao prodat oglas o kom ste se dopisivali. Svaka kupovina se ocenjuje posebno."; return; }
-      document.getElementById("recKupovina").innerHTML = lista.map((k) => `<option value="${k.listing_id}" ${String(k.listing_id) === kupovina ? "selected" : ""}>${esc(k.naslov)} · ${new Date(k.kada).toLocaleDateString("sr-Latn-RS")}</option>`).join("");
-      f.hidden = false; nema.hidden = true;
+      if (!lista?.length) { nema.textContent = "Ocenu možeš da ostaviš posle kupovine ili prodaje sa ovim korisnikom: licitacija, prihvaćena ponuda ili dogovor, ili kad je oglas označen kao prodat posle vašeg dopisivanja."; return; }
+      document.getElementById("recKupovina").innerHTML = lista.map((k) => `<option value="${k.listing_id}:${k.uloga}" ${String(k.listing_id) === kupovina ? "selected" : ""}>${k.uloga === "prodavac" ? "Kupio sam" : "Prodao sam"}: ${esc(k.naslov)} · ${new Date(k.kada).toLocaleDateString("sr-Latn-RS")}</option>`).join("");
+      crtajOznakeOcene(); f.hidden = false; nema.hidden = true;
     }).catch(() => { const n = document.getElementById("recNema"); if (n) n.textContent = "Kupovine trenutno ne mogu da se učitaju."; });
   } };
 };
@@ -419,3 +429,34 @@ function pocetnaZajednica() {
   ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h2>Sledeći događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
     <div class="events">${ev.map(dogadjajKartica).join("")}</div></section>` : ""}`;
 }
+
+/* ---------- recenzije u oba smera: oznake i kartice ---------- */
+const OZNAKE_OCENE = {
+  prodavac: [["brzo_poslato", "Brzo poslato", 1], ["kao_u_opisu", "Kao u opisu", 1], ["dobro_upakovano", "Dobro upakovano", 1], ["ljubazan", "Ljubazan", 1], ["kasnio", "Kasnio sa slanjem", 0], ["ne_odgovara_opisu", "Ne odgovara opisu", 0]],
+  kupac: [["platio_odmah", "Platio odmah", 1], ["lako_dogovaranje", "Lako dogovaranje", 1], ["ispostovao_dogovor", "Ispoštovao dogovor", 1], ["ljubazan", "Ljubazan", 1], ["odustao", "Odustao od dogovora", 0], ["nije_se_javio", "Nije se javio", 0]],
+};
+const nazivOznake = (u, id) => (OZNAKE_OCENE[u] || []).find((x) => x[0] === id);
+function recenzijaHtml(r) {
+  const u = r.uloga || "prodavac";
+  return `<li class="review"><div class="review-top"><b>@${esc(r.ko)}</b>${zvezdice(r.ocena)}<span class="muted small">${pre(r.dana)}</span></div>
+    ${r.kupovina ? `<p class="small muted">Predmet: ${esc(r.kupovina)}</p>` : ""}
+    ${r.oznake?.length ? `<p class="rec-oznake-lista">${r.oznake.map((id) => { const o = nazivOznake(u, id); return o ? `<span class="badge ${o[2] ? "rec-dobro" : "rec-lose"}">${esc(o[1])}</span>` : ""; }).join("")}</p>` : ""}
+    ${r.tekst ? `<p>${esc(r.tekst)}</p>` : ""}</li>`;
+}
+function crtajOznakeOcene() {
+  const sel = document.getElementById("recKupovina"), box = document.getElementById("recOznake");
+  if (!sel || !box) return;
+  const u = (sel.value.split(":")[1]) || "prodavac";
+  box.innerHTML = OZNAKE_OCENE[u].map(([id, t, dobro]) => `<label class="chip rec-oznaka ${dobro ? "" : "lose"}"><input type="checkbox" name="oznake" value="${id}" class="sr">${esc(t)}</label>`).join("");
+  const t = document.querySelector("#recenzijaForm textarea");
+  if (t) t.placeholder = u === "kupac" ? "Kako je prošla prodaja ovom kupcu?" : "Kako je prošla kupovina?";
+}
+document.addEventListener("change", (e) => { if (e.target.id === "recKupovina") crtajOznakeOcene(); });
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-rec-tab]");
+  if (!t) return;
+  const u = t.dataset.recTab;
+  document.querySelectorAll(".rec-tabovi [data-rec-tab]").forEach((b) => { const on = b.dataset.recTab === u; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  document.querySelectorAll("[data-rec-lista]").forEach((l) => { l.hidden = l.dataset.recLista !== u; });
+  if (t.tagName === "A") { e.preventDefault(); document.getElementById("recenzije")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});

@@ -340,8 +340,8 @@ function oglasi(params) {
         <select name="kat"><option value="">Sve kategorije</option>${KATEGORIJE.map((k) => `<option value="${k.id}" ${f.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
       ${PODKATEGORIJE[f.kat] ? `<label class="f-row"><span class="lg">Vrsta</span>
         <select name="pod"><option value="">Sve vrste</option>${PODKATEGORIJE[f.kat].map((p) => `<option value="${p.id}" ${f.pod === p.id ? "selected" : ""}>${p.naziv}</option>`).join("")}</select></label>` : ""}
-      ${IZDAVACI[f.kat] ? `<label class="f-row"><span class="lg">Izdavač</span>
-        <select name="izd"><option value="">Svi izdavači</option>${IZDAVACI[f.kat].map((p) => `<option value="${p.id}" ${f.izd === p.id ? "selected" : ""}>${p.naziv}</option>`).join("")}</select></label>` : ""}
+      ${IZDAVACI[f.kat] ? `<label class="f-row"><span class="lg">${nazivIzdavaca(f.kat)}</span>
+        <select name="izd"><option value="">${MNOZINA_IZDAVACA[nazivIzdavaca(f.kat)]}</option>${IZDAVACI[f.kat].map((p) => `<option value="${p.id}" ${f.izd === p.id ? "selected" : ""}>${p.naziv}</option>`).join("")}</select></label>` : ""}
       <label class="f-row"><span class="lg">Tip oglasa</span>
         <select name="tip">${[["", "Svi tipovi"], ["fiksna", "Fiksna cena"], ["licitacija", "Licitacija"], ["razmena", "Moguća razmena"], ["paket", "Paket"], ["snizeno", "Sniženo"]]
           .map(([v, t]) => `<option value="${v}" ${f.tip === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -1051,12 +1051,12 @@ serverInit()
   if ("ResizeObserver" in window) new ResizeObserver(postavi).observe(top); else addEventListener("resize", postavi);
 })();
 
-// Polje „Izdavač“ u formi za oglas (stripovi i knjige)
+// Polje „Izdavač“ (ili „Proizvođač“, „Brend“) u formi za oglas
 function poljeIzdavaca(k, izabrano = "") {
   const lista = IZDAVACI[k];
   if (!lista) return `<div id="izdField" hidden></div>`;
-  return `<label class="field" id="izdField"><span>Izdavač <span class="muted small">(nije obavezno)</span></span><select name="izd"><option value="">Izaberi…</option>${lista.map((p) => `<option value="${p.id}" ${izabrano === p.id ? "selected" : ""}>${p.naziv}${p.opis ? ` (${p.opis})` : ""}</option>`).join("")}</select>
-    <span class="help">Kupci filtriraju oglase po izdavaču.</span></label>`;
+  return `<label class="field" id="izdField"><span>${nazivIzdavaca(k)} <span class="muted small">(nije obavezno)</span></span><select name="izd"><option value="">Izaberi…</option>${lista.map((p) => `<option value="${p.id}" ${izabrano === p.id ? "selected" : ""}>${p.naziv}${p.opis ? ` (${p.opis})` : ""}</option>`).join("")}</select>
+    <span class="help">Kupci filtriraju oglase i po ovome. Ako ne piše u spisku, izaberi „${lista[lista.length - 1].naziv}“.</span></label>`;
 }
 // Polje „Vrsta stripa“ u formi za oglas (samo za stripove)
 function poljePodkategorije(k, izabrano = "") {

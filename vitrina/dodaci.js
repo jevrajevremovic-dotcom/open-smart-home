@@ -106,10 +106,10 @@ function istorijaProdaja(o) {
 /* ---------- 5. paketi po delovima ---------- */
 function stavkePaketaHtml(o) {
   if (!o.stavke?.length) return "";
-  const zbir = o.stavke.reduce((a, s) => a + (+s.cena || 0), 0);
-  return `<div class="panel"><span class="eyebrow">${ikona("package", "sm")} Paket se prodaje i po delovima</span>
-    <ul class="bundle-list">${o.stavke.map((s, i) => `<li><span>${esc(s.naziv)}</span><b class="num">${rsd(s.cena)}</b>
-      ${o.prodavac !== ja() ? `<button type="button" class="btn-sm-o" data-deo="${i}">Hoću ovo</button>` : ""}</li>`).join("")}</ul>
+  const zbir = o.stavke.reduce((a, s) => a + (+s.cena || 0), 0), poDelovima = o.stavke.some((s) => +s.cena > 0);
+  return `<div class="panel"><span class="eyebrow">${ikona("package", "sm")} ${poDelovima ? "Paket se prodaje i po delovima" : `U paketu: ${o.stavke.length} predmeta`}</span>
+    <ul class="bundle-list">${o.stavke.map((s, i) => `<li><span>${esc(s.naziv)}${s.stanje ? ` <span class="badge st-${stanjeInfo(s.stanje).k} b-stanje-mini">${esc(s.stanje === "Novo neotvoreno" ? "Novo" : s.stanje)}</span>` : ""}</span>${+s.cena ? `<b class="num">${rsd(s.cena)}</b>` : ""}
+      ${o.prodavac !== ja() && +s.cena ? `<button type="button" class="btn-sm-o" data-deo="${i}">Hoću ovo</button>` : ""}</li>`).join("")}</ul>
     ${zbir > trenutnaCena(o) ? `<p class="small muted" style="margin-top:8px">Pojedinačno ukupno ${rsd(zbir)}: ceo paket je jeftiniji ${rsd(zbir - trenutnaCena(o))}.</p>` : ""}</div>`;
 }
 document.addEventListener("click", (e) => {
@@ -119,28 +119,73 @@ document.addEventListener("click", (e) => {
   otvoriModal("Poruka prodavcu", `Zdravo, zanima me samo „${s.naziv}” za ${rsd(s.cena)}. Da li je još dostupno?`, "Poruka je poslata prodavcu.");
   document.getElementById("modalForm").dataset.oglas = o.id;
 });
-const stavkeFormeHtml = () => `<div class="field bundle-field" id="stavkeField" hidden><span>Delovi paketa <span class="muted small">(nije obavezno: kupci mogu da traže i pojedinačne delove)</span></span>
-  <div id="stavkeLista"></div><button type="button" class="btn-sm-o" data-stavka-dodaj>${ikona("plus", "sm")}Dodaj deo</button></div>`;
-function redStavke() {
-  const d = document.createElement("div");
-  d.className = "bundle-row";
-  d.innerHTML = `<input name="stavka_naziv" maxlength="80" placeholder="Naziv dela" aria-label="Naziv dela"><input name="stavka_cena" type="number" min="0" step="100" placeholder="RSD" aria-label="Cena dela"><button type="button" class="btn-sm-o" data-stavka-ukloni aria-label="Ukloni deo">${ikona("close", "sm")}</button>`;
-  document.getElementById("stavkeLista").append(d);
+// Nova forma oglasa: predmeti u paketu (naziv, stanje i cena koja nije obavezna)
+function redStavke(naziv = "") {
+  const li = document.createElement("li");
+  li.className = "nf-predmet";
+  li.innerHTML = `<input name="stavka_naziv" maxlength="80" placeholder="Naziv predmeta" aria-label="Naziv predmeta" value="${esc(naziv)}">
+    <select name="stavka_stanje" aria-label="Stanje predmeta">${STANJA.map((st) => `<option ${st === "Korišćeno" ? "selected" : ""}>${st}</option>`).join("")}</select>
+    <input name="stavka_cena" type="number" min="0" step="50" placeholder="RSD" inputmode="numeric" aria-label="Cena predmeta (nije obavezno)">
+    <button type="button" class="btn nf-ukloni" data-stavka-ukloni aria-label="Ukloni predmet">${ikona("close", "sm")}</button>`;
+  document.getElementById("stavkeLista").append(li);
+}
+function dodajStavku() {
+  const inp = document.getElementById("noviPredmet");
+  if (!inp) return;
+  if (document.querySelectorAll(".nf-predmet").length >= 30) return toast("Najviše 30 predmeta u paketu", "package");
+  const v = inp.value.trim();
+  if (!v) { inp.focus(); return; }
+  redStavke(v); inp.value = ""; inp.focus();
+  nfOsvezi(inp.form);
+}
+// Pojedinačni predmet ili paket, fiksna cena ili licitacija: forma prikazuje samo polja koja važe
+function nfOsvezi(f) {
+  if (!f || f.id !== "addForm") return;
+  const paket = f.vrstaOglasa?.value === "paket", lic = f.nacin?.value === "licitacija";
+  f.dataset.vrsta = paket ? "paket" : "pojedinacni"; f.dataset.nacin = lic ? "licitacija" : "fiksna";
+  f.paket.checked = paket;
+  f.querySelector("[data-nf-tekst=naslov]").textContent = paket ? "Naziv paketa" : "Naslov";
+  f.naslov.placeholder = paket ? "npr. Paket strateških igara" : "npr. Funko Pop! Darth Vader #01";
+  document.getElementById("cenaLabel").textContent = lic ? "Početna cena (RSD)" : paket ? "Cena paketa (RSD)" : "Cena (RSD)";
+  document.getElementById("nfObjavi").textContent = paket ? (lic ? "Pokreni licitaciju za paket" : "Objavi paket") : (lic ? "Pokreni licitaciju" : "Objavi oglas");
+  const redovi = [...f.querySelectorAll(".nf-predmet")], poDelovima = f.poDelovima.checked;
+  f.classList.toggle("bez-cena-delova", !poDelovima);
+  document.getElementById("stavkeMalo").hidden = redovi.filter((r) => r.querySelector("[name=stavka_naziv]").value.trim()).length >= 2;
+  const cene = poDelovima ? redovi.map((r) => +r.querySelector("[name=stavka_cena]").value || 0).filter(Boolean) : [];
+  const zbir = cene.reduce((a, b) => a + b, 0), cena = +f.cena.value || 0;
+  document.getElementById("nfZbir").innerHTML = cene.length ? `<span>Zbir pojedinačnih cena (${cene.length} od ${redovi.length})</span><b class="num">${rsd(zbir)}</b>${cena && zbir > cena ? `<span class="nf-ustedi">Kupac u paketu štedi ${rsd(zbir - cena)}</span>` : ""}`
+    : `<span>${poDelovima ? "Upiši cene predmeta da kupci vide koliko štede kad uzmu ceo paket." : "Paket se prodaje samo u celini."}</span>`;
+  // pregled kartice: isti izgled kao u spisku oglasa
+  const pr = document.getElementById("nfPregled");
+  if (pr) {
+    const o = { id: "pregled", naslov: f.naslov.value.trim() || (paket ? "Naziv paketa" : "Naslov oglasa"), kat: f.kat.value, stanje: f.stanje?.value || "Korišćeno", cena,
+      prodavac: ja(), grad: f.grad.value, razmena: f.razmena.checked, paket, dana: 0, slike: SLIKE_FORMA.slice(0, 1), opis: "",
+      dostava: [...f.querySelectorAll("[name=dostava]:checked")].map((c) => c.value), stavke: [],
+      licitacija: lic ? { kraj: Date.now() + (+f.trajanje.value || 7) * 864e5, start: cena, ponude: [] } : undefined };
+    try { pr.innerHTML = kartica(o).replace(/href="[^"]*"/g, 'href="#" tabindex="-1"'); } catch { pr.innerHTML = ""; }
+  }
 }
 document.addEventListener("change", (e) => {
-  if (e.target.name !== "paket" || !e.target.closest("#addForm")) return;
-  document.getElementById("stavkeField").hidden = !e.target.checked;
-  if (e.target.checked && !document.querySelector(".bundle-row")) { redStavke(); redStavke(); }
+  const f = e.target.closest?.("#addForm");
+  if (!f) return;
+  // uvoz sa Facebooka može da označi paket: prebaci i izbor vrste
+  if (e.target.name === "paket") { const r = f.querySelector(`[name=vrstaOglasa][value=${e.target.checked ? "paket" : "pojedinacni"}]`); if (r) r.checked = true; }
+  if (e.target.name === "vrstaOglasa" && e.target.value === "paket" && !f.querySelector(".nf-predmet")) setTimeout(() => document.getElementById("noviPredmet")?.focus(), 0);
+  nfOsvezi(f);
 });
+document.addEventListener("input", (e) => { const f = e.target.closest?.("#addForm"); if (f) nfOsvezi(f); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "noviPredmet") { e.preventDefault(); dodajStavku(); } });
 document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-stavka-dodaj]")) redStavke();
-  const u = e.target.closest("[data-stavka-ukloni]"); if (u) u.parentElement.remove();
+  if (e.target.closest("[data-stavka-dodaj]")) return dodajStavku();
+  const u = e.target.closest("[data-stavka-ukloni]");
+  if (u) { const f = u.closest("form"); u.closest(".nf-predmet").remove(); nfOsvezi(f); }
+  if (e.target.closest("#nfPregled a")) e.preventDefault();
 });
 // Pre objave: delovi paketa i dostava iz forme ulaze u oglas (app.js zove ovo)
 function dodaciIzForme(f) {
-  const nazivi = [...f.querySelectorAll("[name=stavka_naziv]")], cene = [...f.querySelectorAll("[name=stavka_cena]")];
+  const nazivi = [...f.querySelectorAll("[name=stavka_naziv]")], cene = [...f.querySelectorAll("[name=stavka_cena]")], stanja = [...f.querySelectorAll("[name=stavka_stanje]")];
   return {
-    stavke: f.paket.checked ? nazivi.map((n, i) => ({ naziv: n.value.trim(), cena: +cene[i].value || 0 })).filter((s) => s.naziv) : [],
+    stavke: f.paket.checked ? nazivi.map((n, i) => ({ naziv: n.value.trim(), cena: f.poDelovima?.checked === false ? 0 : +cene[i].value || 0, stanje: stanja[i]?.value || undefined })).filter((s) => s.naziv) : [],
     dostava: [...f.querySelectorAll("[name=dostava]:checked")].map((c) => c.value),
   };
 }

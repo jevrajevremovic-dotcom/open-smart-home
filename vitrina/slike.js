@@ -34,6 +34,7 @@ function crtajSlikeForme() {
     ${i === 0 ? `<span class="badge">Naslovna</span>` : `<button type="button" class="photo-btn photo-first" data-photo-first="${i}" aria-label="Postavi fotografiju ${i + 1} kao naslovnu">${ikona("star", "sm")}</button>`}
     <button type="button" class="photo-btn photo-del" data-photo-del="${i}" aria-label="Ukloni fotografiju ${i + 1}">${ikona("close", "sm")}</button>
   </li>`).join("");
+  if (typeof nfOsvezi === "function") nfOsvezi(document.getElementById("addForm"));
 }
 
 async function dodajFajlove(fajlovi) {

@@ -504,43 +504,73 @@ function dodaj(params = new URLSearchParams()) {
   const kt = params.get("katalog") && katalogStavka(params.get("katalog"));
   const v = { naslov: iz?.naziv || kt?.naziv || params.get("naslov") || "", kat: iz?.kat || kt?.kat || novaKategorija(params.get("kat") || ""), stanje: iz?.stanje || "" };
   const procena = iz && proceni(iz);
-  return `<form class="form" id="addForm">${iz ? `<input type="hidden" name="izKolekcije" value="${esc(iz.id)}">` : ""}
+  const kat0 = v.kat || KATEGORIJE[0].id;
+  setTimeout(() => nfOsvezi(document.getElementById("addForm")), 0);
+  return `<form class="form nf" id="addForm" data-vrsta="pojedinacni" data-nacin="fiksna">${iz ? `<input type="hidden" name="izKolekcije" value="${esc(iz.id)}">` : ""}
     <span class="eyebrow">Novi oglas</span>
     <h1>Prodaj nešto iz kolekcije</h1>
-    <p class="muted">Oglas je besplatan.${SERVER ? " Fotografije i jasan opis stanja donose brži dogovor." : " U demo verziji se čuva samo u ovom pregledaču."}</p>
-    <div class="form-card">
-      ${uvozHtml()}
-      <label class="field"><span>Naslov</span><input name="naslov" required maxlength="90" placeholder="npr. Funko Pop! Darth Vader #01" value="${esc(v.naslov)}">
-        <span class="help">Navedi naziv, izdanje i jezik ako je bitno.</span></label>
-      ${poljeKataloga(kt?.id)}
-      ${uploaderHtml()}
-      <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
-      ${izborStanja(v.stanje)}
-      ${poljePodkategorije(v.kat || KATEGORIJE[0].id, prepoznajPodkategoriju(v.kat || KATEGORIJE[0].id, v.naslov))}
-      ${poljeIzdavaca(v.kat || KATEGORIJE[0].id, prepoznajIzdavaca(v.kat || KATEGORIJE[0].id, v.naslov))}
-      ${poljeOceneStanja(v.kat || KATEGORIJE[0].id)}
-      <div class="field"><span id="nacinLbl">Način prodaje</span>
-        <div class="seg" role="radiogroup" aria-labelledby="nacinLbl">
-          <label><input type="radio" name="nacin" value="fiksna" checked>${ikona("tag", "sm")}Fiksna cena</label>
-          <label><input type="radio" name="nacin" value="licitacija">${ikona("gavel", "sm")}Licitacija</label>
-        </div></div>
-      <div class="two">
-        <label class="field"><span id="cenaLabel">Cena (RSD)</span><input name="cena" type="number" min="100" step="100" required inputmode="numeric" value="${procena ? procena.vrednost : ""}">${procena ? `<span class="help">Predlog prema proceni: ${rsd(procena.vrednost)}</span>` : ""}<span class="help cena-savet" id="cenaSavet" aria-live="polite"></span></label>
-        <label class="field" id="trajanjeField" hidden><span>Trajanje licitacije</span><select name="trajanje"><option value="3">3 dana</option><option value="7" selected>7 dana</option><option value="10">10 dana</option></select></label>
-        <label class="field"><span>Grad</span><select name="grad">${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
-      </div>
-      <label class="field"><span>Opis</span><textarea name="opis" rows="4" maxlength="1000" placeholder="Stanje kutije, šta je uključeno, način slanja…"></textarea></label>
-      <div class="check-row">
-        <label><input type="checkbox" name="ponude" checked> Primam ponude za nižu cenu</label>
-        <label class="min-ponuda">Ne primam ponude ispod <input name="minPonuda" type="number" min="1" step="50" inputmode="numeric" placeholder="iznos" aria-label="Najniža ponuda u dinarima"> RSD <span class="muted small">(nije obavezno)</span></label>
-        <label><input type="checkbox" name="razmena"> Prihvatam razmenu</label>
-        <label><input type="checkbox" name="paket"> Paket više predmeta</label>
-        <label><input type="checkbox" name="dostava" value="posta" checked> Šaljem poštom</label>
-        <label><input type="checkbox" name="dostava" value="licno" checked> Lično preuzimanje</label>
-      </div>
-      ${stavkeFormeHtml()}
-      <button class="btn btn-primary btn-block" style="margin-top:24px" type="submit">${ikona("plus")}Objavi oglas</button>
+    <p class="muted">Oglas je besplatan. Prvo izaberi da li prodaješ jedan predmet ili paket.${SERVER ? "" : " U demo verziji oglas se čuva samo u ovom pregledaču."}</p>
+    <div class="nf-raspored"><div class="nf-kolona">
+      <section class="nf-blok"><h2 class="nf-naslov">Vrsta oglasa</h2>
+        <div class="nf-izbori" role="radiogroup" aria-label="Vrsta oglasa">
+          <label class="nf-izbor velik"><input type="radio" name="vrstaOglasa" value="pojedinacni" checked>${ikona("tag")}<span><b>Pojedinačni predmet</b><small>Jedan strip, figura, igra ili karta po oglasu</small></span></label>
+          <label class="nf-izbor velik"><input type="radio" name="vrstaOglasa" value="paket">${ikona("package")}<span><b>Paket</b><small>Više predmeta zajedno, npr. komplet stripova ili kolekcija karata</small></span></label>
+        </div>
+        <input type="checkbox" name="paket" hidden tabindex="-1" aria-hidden="true">
+        ${uvozHtml()}</section>
+
+      <section class="nf-blok"><h2 class="nf-naslov">Fotografije</h2>
+        <p class="nf-savet">${ikona("camera", "sm")}<span>Slikaj predmet na dnevnom svetlu, i izbliza uglove i hrbat. Kupci žele da vide pravo stanje, ne sliku sa interneta.</span></p>
+        ${uploaderHtml()}</section>
+
+      <section class="nf-blok"><h2 class="nf-naslov">Osnovni podaci</h2>
+        <label class="field"><span data-nf-tekst="naslov">Naslov</span><input name="naslov" required maxlength="90" placeholder="npr. Funko Pop! Darth Vader #01" value="${esc(v.naslov)}">
+          <span class="help" data-nf-samo="pojedinacni">Navedi naziv, izdanje i jezik ako je bitno.</span><span class="help" data-nf-samo="paket">npr. Zagor LMS komplet, 12 brojeva</span></label>
+        <div data-nf-samo="pojedinacni">${poljeKataloga(kt?.id)}</div>
+        <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
+        <div class="two nf-dva">${poljePodkategorije(kat0, prepoznajPodkategoriju(kat0, v.naslov))}
+          ${poljeIzdavaca(kat0, prepoznajIzdavaca(kat0, v.naslov))}</div>
+        <div class="field" data-nf-samo="paket" id="stavkeField"><span>Predmeti u paketu</span>
+          <ol class="nf-predmeti" id="stavkeLista"></ol>
+          <div class="nf-dodaj-predmet"><input id="noviPredmet" maxlength="80" placeholder="Naziv predmeta, npr. Zagor LMS br. 57" aria-label="Naziv predmeta koji dodaješ"><button type="button" class="btn" data-stavka-dodaj>${ikona("plus", "sm")}Dodaj</button></div>
+          <p class="nf-upozorenje" id="stavkeMalo">Dodaj bar 2 predmeta da napraviš paket.</p>
+          <label class="nf-prekidac"><input type="checkbox" name="poDelovima" checked><span><b>Prodajem i pojedinačno</b><small>Upiši cenu predmeta i kupci mogu da traže samo njega (dugme „Hoću ovo“ na oglasu)</small></span></label></div>
+        <div data-nf-tekst-stanje>${izborStanja(v.stanje)}</div>
+        <p class="help" data-nf-samo="paket" style="margin-top:-6px">Za paket izaberi stanje većine predmeta. Stanje svakog predmeta upiši gore.</p>
+        <div data-nf-samo="pojedinacni">${poljeOceneStanja(kat0)}</div>
+        <label class="field"><span>Opis <span class="muted small">(nije obavezno)</span></span><textarea name="opis" rows="4" maxlength="1000" placeholder="Šta je uključeno, oštećenja, izdanje, jezik…"></textarea></label></section>
+
+      <section class="nf-blok"><h2 class="nf-naslov">Način prodaje</h2>
+        <div class="nf-izbori" role="radiogroup" aria-label="Način prodaje">
+          <label class="nf-izbor"><input type="radio" name="nacin" value="fiksna" checked>${ikona("tag")}<span><b>Fiksna cena</b><small>Prodaješ za novac, kupci mogu da pošalju ponudu</small></span></label>
+          <label class="nf-izbor"><input type="radio" name="nacin" value="licitacija">${ikona("gavel")}<span><b>Licitacija</b><small>Kupci se nadmeću, pobeđuje najviša ponuda</small></span></label>
+        </div>
+        <label class="nf-prekidac"><input type="checkbox" name="razmena"><span><b>Prihvatam i razmenu</b><small>Kupci mogu da ponude svoj predmet umesto novca ili uz njega</small></span></label></section>
+
+      <section class="nf-blok"><h2 class="nf-naslov">Cena i detalji</h2>
+        <div class="two nf-dva">
+          <label class="field"><span id="cenaLabel">Cena (RSD)</span><input name="cena" type="number" min="100" step="100" required inputmode="numeric" value="${procena ? procena.vrednost : ""}">${procena ? `<span class="help">Predlog prema proceni: ${rsd(procena.vrednost)}</span>` : ""}<span class="help cena-savet" id="cenaSavet" aria-live="polite"></span></label>
+          <label class="field"><span>Grad</span><select name="grad">${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
+        </div>
+        <label class="field" id="trajanjeField" data-nf-samo="licitacija"><span>Trajanje licitacije</span><select name="trajanje"><option value="3">3 dana</option><option value="7" selected>7 dana</option><option value="10">10 dana</option></select>
+          <span class="help">Ako neko licitira u poslednja 2 minuta, licitacija se produžava za 2 minuta.</span></label>
+        <div class="nf-ponude" data-nf-samo="fiksna">
+          <label class="nf-prekidac"><input type="checkbox" name="ponude" checked><span><b>Primam ponude za nižu cenu</b><small>Kupac predloži cenu, ti prihvatiš, odbiješ ili predložiš drugu</small></span></label>
+          <label class="field"><span>Ne primam ponude ispod (RSD) <span class="muted small">(nije obavezno)</span></span><input name="minPonuda" type="number" min="1" step="50" inputmode="numeric" placeholder="bez ograničenja">
+            <span class="help">Niže ponude se odbijaju odmah, uz poruku kupcu koliko najmanje primaš.</span></label></div>
+        <p class="nf-zbir" id="nfZbir" data-nf-samo="paket"></p></section>
+
+      <section class="nf-blok"><h2 class="nf-naslov">Preuzimanje</h2>
+        <div class="nf-izbori">
+          <label class="nf-izbor"><input type="checkbox" name="dostava" value="licno" checked>${ikona("pin")}<span><b>Lično</b><small>Preuzimanje u gradu</small></span><i class="nf-kvacica">${ikona("check", "sm")}</i></label>
+          <label class="nf-izbor"><input type="checkbox" name="dostava" value="posta" checked>${ikona("truck")}<span><b>Pošta</b><small>Post Express ili kurir, broj pošiljke u porukama</small></span><i class="nf-kvacica">${ikona("check", "sm")}</i></label>
+        </div>
+        <p class="nf-info">${ikona("message", "sm")}<span>Kupci ti pišu porukom na sajtu. U <a class="link" href="/nalog">podešavanjima naloga</a> možeš da dodaš telefon i mreže koje želiš da prikažeš na oglasima.</span></p></section>
+
+      <div class="nf-kraj"><button class="btn btn-primary btn-block" type="submit">${ikona("plus")}<span id="nfObjavi">Objavi oglas</span></button>
+        <small class="muted">Objavljivanjem prihvataš <a class="link" href="/uslovi">pravila korišćenja</a>.</small></div>
     </div>
+    <aside class="nf-pregled" aria-label="Pregled oglasa"><span class="eyebrow">Ovako će izgledati na sajtu</span><div id="nfPregled"></div></aside></div>
   </form>`;
 }
 
@@ -830,11 +860,7 @@ document.addEventListener("change", (e) => {
   if (filters) return filterUHash(filters);
   if (e.target.id === "sort") return filterUHash($("#filters"));
   if (e.target.id === "ceneSort") { const p = new URLSearchParams(trenutna().split("?")[1] || ""); p.set("sort", e.target.value); idiNa("/cene?" + p); return; }
-  if (e.target.name === "nacin") {
-    const lic = e.target.value === "licitacija";
-    $("#trajanjeField").hidden = !lic;
-    $("#cenaLabel").textContent = lic ? "Početna cena (RSD)" : "Cena (RSD)";
-  }
+
 });
 
 document.addEventListener("click", (e) => {
@@ -903,6 +929,7 @@ document.addEventListener("submit", (e) => {
     e.preventDefault();
     if (trebaPrijava()) return;
     const d = Object.fromEntries(new FormData(f));
+    if (d.vrstaOglasa === "paket" && dodaciIzForme(f).stavke.length < 2) { toast("Dodaj bar 2 predmeta u paket", "package"); document.getElementById("noviPredmet")?.focus(); return; }
     if (+d.cena > CENA_ZA_SLIKU && !SLIKE_FORMA.length) { toast(`Za oglase preko ${rsd(CENA_ZA_SLIKU)} dodaj bar jednu svoju fotografiju predmeta`, "camera"); f.querySelector("[type=file]")?.closest("label,div")?.scrollIntoView({ block: "center" }); return; }
     const novi = {
       id: "m" + Date.now(), naslov: d.naslov.trim(), kat: d.kat, stanje: d.stanje, cena: +d.cena,
@@ -913,14 +940,14 @@ document.addEventListener("submit", (e) => {
     };
     if (d.nacin === "licitacija") novi.licitacija = { kraj: Date.now() + +d.trajanje * 864e5, start: +d.cena, ponude: [] };
     if (SERVER) {
-      const dugme = f.querySelector("[type=submit]"); dugme.disabled = true; dugme.lastChild.textContent = "Objavljujem…";
+      const dugme = f.querySelector("[type=submit]"); dugme.disabled = true; document.getElementById("nfObjavi").textContent = "Objavljujem…";
       SERVER.objavi(novi, SLIKE_FORMA).then((id) => {
         if (d.izKolekcije) store.set("kolekcija", kolekcija().filter((s) => s.id !== d.izKolekcije));
         SLIKE_FORMA = [];
         const n = koTrazi(novi);
         toast(n ? `Oglas je objavljen. ${n} ${n === 1 ? "kolekcionar traži" : "kolekcionara traže"} baš ovo.` : "Oglas je objavljen", "verified");
         idiNa(urlOglasa({ id, naslov: novi.naslov }));
-      }).catch((err) => { toast("Objava nije uspela: " + porukaGreske(err), "close"); dugme.disabled = false; dugme.lastChild.textContent = "Objavi oglas"; });
+      }).catch((err) => { toast("Objava nije uspela: " + porukaGreske(err), "close"); dugme.disabled = false; nfOsvezi(f); });
       return;
     }
     try { localStorage.setItem("vitrina.mojiOglasi", JSON.stringify([novi, ...mojiOglasi()])); }

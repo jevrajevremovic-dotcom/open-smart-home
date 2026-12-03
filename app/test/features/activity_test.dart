@@ -9,6 +9,9 @@ void main() {
   testWidgets('home activity lists changes and filters them', (tester) async {
     await pumpApp(tester, signedIn: true, size: const Size(800, 1600));
     await settle(tester, 10);
+    // Activity lives under "More".
+    await tapKey(tester, 'openExtras');
+    await settle(tester, 2);
     await tapKey(tester, 'openActivity');
     await settle(tester, 8);
 
@@ -45,6 +48,9 @@ void main() {
       ],
     );
     await settle(tester, 10);
+    // Activity lives under "More".
+    await tapKey(tester, 'openExtras');
+    await settle(tester, 2);
     await tapKey(tester, 'openActivity');
     await settle(tester, 8);
     expect(find.text('Hodnik'), findsWidgets);

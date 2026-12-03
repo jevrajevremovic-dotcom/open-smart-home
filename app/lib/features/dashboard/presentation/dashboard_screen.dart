@@ -1,6 +1,7 @@
 import '../../connection/presentation/connection_check_screen.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -37,7 +38,6 @@ import '../../notifications/presentation/notifications.dart';
 import '../../restricted/application/restricted_mode.dart';
 import '../../rooms/presentation/room_card.dart';
 import '../../kiosk/application/kiosk_controller.dart';
-import '../../weather/application/weather_providers.dart';
 import '../../weather/presentation/weather_card.dart';
 import '../../todo/todo_screen.dart';
 import '../../household/family_messages.dart';
@@ -53,11 +53,34 @@ part 'dashboard_sections.dart';
 
 /// Default home screen, generated from the available devices: summary,
 /// favorites, scenes, rooms and things that need attention.
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  /// The Assist button shows its label until the user scrolls down into
+  /// the content, and again when they scroll back up.
+  bool _assistExtended = true;
+
+  bool _onScroll(UserScrollNotification n) {
+    // The sideways "on now" strip does not count.
+    if (n.metrics.axis != Axis.vertical) return false;
+    final extended = switch (n.direction) {
+      ScrollDirection.reverse => false,
+      ScrollDirection.forward => true,
+      ScrollDirection.idle => _assistExtended,
+    };
+    if (extended != _assistExtended) {
+      setState(() => _assistExtended = extended);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 80,
@@ -74,13 +97,18 @@ class DashboardScreen extends ConsumerWidget {
       // Assist can unlock doors by voice: not in child / guest mode.
       floatingActionButton: ref.watch(restrictedModeProvider).enabled
           ? null
-          : FloatingActionButton(
+          : FloatingActionButton.extended(
               key: const Key('openAssist'),
               tooltip: context.l10n.assistTitle,
               onPressed: () => showAssist(context),
-              child: const Icon(Icons.assistant_outlined),
+              isExtended: _assistExtended,
+              icon: const Icon(Icons.assistant_outlined),
+              label: Text(context.l10n.assistAsk),
             ),
-      body: const MockModeBanner(child: DashboardBody()),
+      body: NotificationListener<UserScrollNotification>(
+        onNotification: _onScroll,
+        child: const MockModeBanner(child: DashboardBody()),
+      ),
     );
   }
 }
@@ -123,17 +151,37 @@ class _HomeSwitcher extends ConsumerWidget {
   }
 }
 
-/// The home in one sentence under the greeting.
+/// The home in one sentence under the greeting. A room that needs fresh air
+/// is said at the end, a shade stronger, rather than in a card of its own:
+/// the phone keeps its first screen for controls. (The wall panel keeps
+/// its air card, with a tap to the sensor.)
 class _HomeSentence extends ConsumerWidget {
   const _HomeSentence();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final air = [
+      for (final a in ref.watch(airAdviceProvider))
+        a.co2 ? l10n.homeSayAir(a.place) : l10n.homeSayDamp(a.place),
+    ];
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 4),
-      child: Text(
-        ref.watch(homeSentenceProvider(context.l10n)),
+      child: Text.rich(
+        TextSpan(
+          text: ref.watch(homeSentenceProvider(l10n)),
+          children: [
+            if (air.isNotEmpty)
+              TextSpan(
+                text: ' ${air.join(' ')}',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
         key: const Key('homeSentence'),
         style: theme.textTheme.bodyLarge?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
@@ -213,6 +261,10 @@ class DashboardBody extends ConsumerWidget {
 
   static const _pad = EdgeInsets.symmetric(horizontal: 16);
 
+  /// Room under the last card so the Assist button never covers it
+  /// (56 dp button, 16 dp margin, breathing room).
+  static const _fabClearance = 96.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loading = _firstLoad(ref);
@@ -254,7 +306,9 @@ class DashboardBody extends ConsumerWidget {
               slivers: [
                 ..._fixedSlivers(ref),
                 ..._cards(context, ref),
-                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: _fabClearance),
+                ),
               ],
             ),
           );
@@ -279,7 +333,9 @@ class DashboardBody extends ConsumerWidget {
                 child: CustomScrollView(
                   slivers: [
                     ..._cards(context, ref, content: true),
-                    const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: _fabClearance),
+                    ),
                   ],
                 ),
               ),
@@ -331,12 +387,17 @@ class DashboardBody extends ConsumerWidget {
           if (!kiosk) box(const UpdateBanner()),
           if (!kiosk) box(const _HomeSentence()),
           if (!kiosk) box(const OnNowStrip(padding: EdgeInsets.only(top: 12))),
-          box(const AirAdviceCard(padding: EdgeInsets.only(top: 12))),
           box(const DashboardSummaryRow()),
         ];
       case DashboardCard.weather:
         return [box(WeatherSection(allowDeviceLocation: !kiosk))];
       case DashboardCard.media:
+        // Without media players the card has nothing to play: it stays
+        // out of the way (the wall panel keeps its own music card).
+        final hasPlayers = ref.watch(
+          mediaPlayerIdsProvider.select((ids) => ids.isNotEmpty),
+        );
+        if (!hasPlayers) return const [];
         return [box(const NowPlayingCard())];
       case DashboardCard.notifications:
         return [box(const NotificationsBanner())];
@@ -373,18 +434,8 @@ class DashboardBody extends ConsumerWidget {
                       icon: Icons.bolt,
                       label: l10n.energyTitle,
                     ),
-                    _QuickLink(
-                      key: const Key('openCalendar'),
-                      onPressed: () => context.push(AppRoutes.calendar),
-                      icon: Icons.calendar_month_outlined,
-                      label: l10n.calendarTitle,
-                    ),
-                    _QuickLink(
-                      key: const Key('openActivity'),
-                      onPressed: () => context.push(AppRoutes.activity),
-                      icon: Icons.history,
-                      label: l10n.activityTitle,
-                    ),
+                    // Four at most; calendar, activity and the smaller
+                    // tools live in "More".
                     _QuickLink(
                       key: const Key('openExtras'),
                       onPressed: () => showExtras(context),
@@ -394,7 +445,7 @@ class DashboardBody extends ConsumerWidget {
                   ];
                   // Phones and narrow columns: equal buttons, icon over
                   // label, as many per row as fit with every label whole
-                  // (five, or three and two with large text).
+                  // (four, or two and two with large text).
                   if (WindowSize.fromWidth(constraints.maxWidth) ==
                       WindowSize.compact) {
                     const gap = 8.0;
@@ -441,13 +492,38 @@ class DashboardBody extends ConsumerWidget {
           box(SectionHeader(l10n.navFavorites)),
           SliverPadding(
             padding: _pad,
+            // No favorites yet: one compact row, so scenes and rooms stay
+            // close instead of being pushed down by an illustration.
             sliver: favorites.isEmpty
                 ? SliverToBoxAdapter(
-                    child: EmptyHint(
-                      icon: Icons.star_border,
-                      text: l10n.favoritesEmpty,
-                      actionLabel: l10n.favoritesBrowse,
-                      onAction: () => context.push(AppRoutes.allDevices),
+                    child: Card.outlined(
+                      key: const Key('favoritesEmpty'),
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              spacing: 12,
+                              children: [
+                                const Icon(Icons.star_border),
+                                Expanded(child: Text(l10n.favoritesEmptyShort)),
+                              ],
+                            ),
+                            // Under the text, so it fits at any text size;
+                            // at the start, clear of the Assist button.
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton(
+                                onPressed: () =>
+                                    context.push(AppRoutes.allDevices),
+                                child: Text(l10n.favoritesBrowse),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   )
                 : DeviceSliverGrid(deviceIds: favorites),

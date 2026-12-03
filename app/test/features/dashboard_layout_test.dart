@@ -4,7 +4,7 @@ import 'package:open_smart_home/app/router/app_router.dart';
 import 'package:open_smart_home/features/dashboard/application/dashboard_layout.dart';
 
 import '../widgets/app_widget_test.dart'
-    show en, goTo, pumpApp, settle, tapKey, unmount;
+    show en, goTo, pumpApp, reveal, settle, tapKey, unmount;
 
 void main() {
   test('stored layout is read tolerantly', () {
@@ -23,6 +23,7 @@ void main() {
   testWidgets('hide a card and move favorites to the top', (tester) async {
     await pumpApp(tester, signedIn: true, size: const Size(400, 1400));
     await settle(tester, 10);
+    await reveal(tester, find.text(en.weatherAtHome));
     expect(find.text(en.weatherAtHome), findsOneWidget);
 
     await goTo(tester, AppRoutes.dashboardLayout);
@@ -39,7 +40,7 @@ void main() {
 
     expect(find.text(en.weatherAtHome), findsNothing);
     final favorites = tester.getTopLeft(find.text(en.navFavorites).first).dy;
-    final summary = tester.getTopLeft(find.text(en.summaryLights)).dy;
+    final summary = tester.getTopLeft(find.byKey(const Key('homeSentence'))).dy;
     expect(favorites, lessThan(summary));
 
     await goTo(tester, AppRoutes.dashboardLayout);
@@ -47,6 +48,7 @@ void main() {
     await settle(tester, 2);
     await goTo(tester, AppRoutes.home);
     await settle(tester, 4);
+    await reveal(tester, find.text(en.weatherAtHome));
     expect(find.text(en.weatherAtHome), findsOneWidget);
     await unmount(tester);
   });

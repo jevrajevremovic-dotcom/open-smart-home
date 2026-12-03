@@ -3111,6 +3111,26 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get summaryLightsAll => 'Svetla';
+
+  @override
+  String get summaryLightsAllOff => 'Sva ugašena';
+
+  @override
+  String get favoritesEmptyShort =>
+      'Još nema omiljenih: dodirnite zvezdicu na uređaju.';
+
+  @override
+  String homeSayAir(String place) {
+    return '$place: vazduh je zagušljiv, otvorite prozor na par minuta.';
+  }
+
+  @override
+  String homeSayDamp(String place) {
+    return '$place: vlažno je, provetrite na par minuta.';
+  }
+
+  @override
   String homeSayAlarm(String state) {
     return 'Alarm: $state.';
   }
@@ -3987,6 +4007,17 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get onNowHint => 'Dodir otvara, dugi pritisak gasi';
+
+  @override
+  String onNowTurnOff(String name) {
+    return 'Ugasi: $name';
+  }
+
+  @override
+  String get undo => 'Poništi';
+
+  @override
+  String get assistAsk => 'Pitaj';
 
   @override
   String get roomLook => 'Izgled sobe';

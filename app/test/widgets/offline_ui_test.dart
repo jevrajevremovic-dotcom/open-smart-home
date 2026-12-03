@@ -54,7 +54,7 @@ void main() {
       );
       expect(find.byKey(const Key('staleDataBanner')), findsOneWidget);
       expect(
-        find.text(en.lightsOnOf(2, 3)),
+        find.text(en.onNowLights(2)),
         findsOneWidget,
         reason: 'last known values',
       );

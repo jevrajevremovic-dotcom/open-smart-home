@@ -175,7 +175,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(SmartHomeApp)),
       );
-      await waitFor(tester, find.text(en.summaryLights));
+      await waitFor(tester, find.byKey(const Key('homeSentence')));
       await container.read(homeStateRepositoryProvider)!.flush();
       expect(await FileSnapshotCache().load(serverId), isNotNull);
 

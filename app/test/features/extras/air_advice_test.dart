@@ -8,7 +8,9 @@ import 'package:open_smart_home/integrations/home_assistant/home_assistant_provi
 import '../../widgets/app_widget_test.dart' show en, pumpApp, settle, unmount;
 
 void main() {
-  testWidgets('stuffy bedroom: advice on Home; aired: gone', (tester) async {
+  testWidgets('stuffy bedroom: advice in the home sentence; aired: gone', (
+    tester,
+  ) async {
     await pumpApp(tester, signedIn: true, size: const Size(800, 1600));
     await settle(tester, 10);
     final container = ProviderScope.containerOf(
@@ -16,18 +18,22 @@ void main() {
     );
     final server = container.read(mockHomeAssistantServerProvider);
     expect(container.read(airAdviceProvider).single.co2, isTrue);
-    expect(find.text(en.airAdviceTitle('Spavaća soba')), findsOneWidget);
-    expect(find.text(en.airAdviceCo2(1350)), findsOneWidget);
+    // The phone says it in the sentence, not in a card of its own.
+    expect(find.textContaining(en.homeSayAir('Spavaća soba')), findsOneWidget);
+    expect(find.byKey(const Key('airAdvice')), findsNothing);
 
     server.setStateForTest('sensor.bedroom_co2', '640');
     await settle(tester, 3);
     expect(container.read(airAdviceProvider), isEmpty);
-    expect(find.byKey(const Key('airAdvice')), findsNothing);
+    expect(find.textContaining(en.homeSayAir('Spavaća soba')), findsNothing);
 
     // Damp living room.
     server.setStateForTest('sensor.living_room_humidity', '74');
     await settle(tester, 3);
-    expect(find.text(en.airAdviceHumidity(74)), findsOneWidget);
+    final damp = container.read(airAdviceProvider).single;
+    expect(damp.co2, isFalse);
+    expect(damp.value, 74);
+    expect(find.textContaining(en.homeSayDamp(damp.place)), findsOneWidget);
     await unmount(tester);
   });
 }

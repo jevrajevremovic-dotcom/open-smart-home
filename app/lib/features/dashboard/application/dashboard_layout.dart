@@ -5,17 +5,21 @@ import '../../../core/storage/app_preferences.dart';
 
 /// Cards of the home screen the user can show, hide and reorder. Warnings
 /// (connection, stale data, critical alerts) are always shown on top.
+///
+/// The declaration order is the default layout: status in one glance, then
+/// the things people actually control (favorites, scenes, rooms), and only
+/// then the extras, so a phone shows controls without scrolling far.
 enum DashboardCard {
   summary,
+  notifications,
+  favorites,
+  scenes,
+  rooms,
+  attention,
   weather,
   media,
-  notifications,
   lists,
-  shortcuts,
-  scenes,
-  attention,
-  favorites,
-  rooms;
+  shortcuts;
 
   /// On wide screens these go to the right-hand pane.
   bool get contentPane => this == favorites || this == rooms;

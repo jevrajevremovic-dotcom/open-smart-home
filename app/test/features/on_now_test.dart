@@ -50,12 +50,25 @@ void main() {
     expect(server.stateForTest('switch.tv_outlet'), 'off');
     expect(find.byKey(const ValueKey('onNow-switch.tv_outlet')), findsNothing);
 
+    // Undo turns the device back on.
+    await tester.tap(find.byKey(const Key('onNowUndo')));
+    await settle(tester, 4);
+    expect(server.stateForTest('switch.tv_outlet'), 'on');
+    expect(tv, findsOneWidget);
+
+    // The visible power button does the same as the long press.
     await tester.ensureVisible(find.byKey(const Key('onNowLights')));
     await settle(tester, 1);
-    await tester.longPress(find.byKey(const Key('onNowLights')));
+    await tester.tap(find.byKey(const Key('onNowLightsOff')));
     await settle(tester, 6);
     expect(server.stateForTest('light.living_room_main'), 'off');
     expect(find.byKey(const Key('onNowLights')), findsNothing);
+
+    // Undo brings back exactly the lights that were on.
+    await tester.tap(find.byKey(const Key('onNowUndo')));
+    await settle(tester, 6);
+    expect(server.stateForTest('light.living_room_main'), 'on');
+    expect(find.byKey(const Key('onNowLights')), findsOneWidget);
     await unmount(tester);
   });
 }

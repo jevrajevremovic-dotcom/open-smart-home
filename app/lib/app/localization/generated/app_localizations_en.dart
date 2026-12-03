@@ -3099,6 +3099,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get summaryLightsAll => 'Lights';
+
+  @override
+  String get summaryLightsAllOff => 'All off';
+
+  @override
+  String get favoritesEmptyShort =>
+      'No favorites yet: tap the star on a device.';
+
+  @override
+  String homeSayAir(String place) {
+    return '$place is stuffy, open a window for a few minutes.';
+  }
+
+  @override
+  String homeSayDamp(String place) {
+    return '$place is damp, air it for a few minutes.';
+  }
+
+  @override
   String homeSayAlarm(String state) {
     return 'Alarm: $state.';
   }
@@ -3970,6 +3990,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onNowHint => 'Tap to open, long-press to turn off';
+
+  @override
+  String onNowTurnOff(String name) {
+    return 'Turn off: $name';
+  }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get assistAsk => 'Ask';
 
   @override
   String get roomLook => 'Room look';

@@ -5421,6 +5421,36 @@ abstract class AppLocalizations {
   /// **'Unlocked: {names}.'**
   String homeSayUnlocked(String names);
 
+  /// No description provided for @summaryLightsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights'**
+  String get summaryLightsAll;
+
+  /// No description provided for @summaryLightsAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'All off'**
+  String get summaryLightsAllOff;
+
+  /// No description provided for @favoritesEmptyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet: tap the star on a device.'**
+  String get favoritesEmptyShort;
+
+  /// No description provided for @homeSayAir.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} is stuffy, open a window for a few minutes.'**
+  String homeSayAir(String place);
+
+  /// No description provided for @homeSayDamp.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} is damp, air it for a few minutes.'**
+  String homeSayDamp(String place);
+
   /// No description provided for @homeSayAlarm.
   ///
   /// In en, this message translates to:
@@ -6878,6 +6908,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to open, long-press to turn off'**
   String get onNowHint;
+
+  /// No description provided for @onNowTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off: {name}'**
+  String onNowTurnOff(String name);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @assistAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get assistAsk;
 
   /// No description provided for @roomLook.
   ///

@@ -1283,3 +1283,6 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 :root[data-theme="light"] .nf-izbor:has(input:checked) .nf-kvacica { background: #FFFFFF; color: #0E7490; border-color: #FFFFFF; }
 .fb-import { border-color: var(--dugme-okvir); background: var(--surface-2); margin-bottom: 0; }
 .fb-import summary { color: var(--dugme-tekst); }
+/* Blokovi forme za oglas: neutralna senka u tamnoj temi (svetla zadržava crnu) */
+.nf-blok { box-shadow: 6px 6px 0 var(--dugme-okvir); }
+:root[data-theme="light"] .nf-blok { box-shadow: var(--hard); }

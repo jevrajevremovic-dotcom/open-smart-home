@@ -25,6 +25,69 @@ Sve je obično HTML/CSS/JS, bez build koraka. Podaci korisnika se čuvaju u `loc
 - **Sa serverom (Supabase):** `config.js` sadrži URL i anon ključ. Nalozi, oglasi sa fotografijama, licitacije, poruke, lista želja, kolekcija, potrage i dolasci na događaje čuvaju se u bazi. Licitacije i poruke se osvežavaju same (realtime).
 - **Demo:** ako je `window.VITRINA_SUPABASE = null` ili server nije dostupan, sajt radi kao pre, sa podacima u pregledaču. U drugom slučaju to i javi porukom.
 
+## Rad na drugom računaru (npr. laptop na poslu)
+
+Kod je na GitHubu: repozitorijum `open-smart-home`, grana `vitrina`, fascikla `vitrina/`. Na drugi računar se prenose dve stvari: **kod** (preko Gita) i **tajne za objavljivanje** (ručno, nikad preko Gita).
+
+### 1. Programi
+
+| Program | Za šta | Windows | Linux / macOS |
+|---|---|---|---|
+| Git | kod, i Git Bash za skripte | [Git for Windows](https://git-scm.com/download/win) (uz njega dolazi **Git Bash**) | iz paketa sistema |
+| Node.js 20+ | spajanje skripti, sitemap, Supabase CLI (`npx`) | [nodejs.org](https://nodejs.org) (LTS) | iz paketa ili `nvm` |
+| Python 3 | lokalni server za sajt | [python.org](https://www.python.org/downloads/) (štikliraj „Add to PATH“) | obično već postoji |
+| Docker Desktop | lokalna baza za probu (nije obavezno) | [docker.com](https://www.docker.com/products/docker-desktop/) | Docker Engine |
+| GitHub CLI | prijava na GitHub za `git push` | [cli.github.com](https://cli.github.com) | iz paketa |
+
+Na Windowsu sve komande ispod kucaj u **Git Bash**-u, ne u PowerShell-u (skripte su pisane za bash).
+
+### 2. Kod
+
+```bash
+git clone -b vitrina https://github.com/jevrajevremovic-dotcom/open-smart-home.git
+cd open-smart-home/vitrina
+gh auth login        # jednom, da bi mogao da šalješ izmene (git push)
+```
+
+Fajl `.gitattributes` drži Unix kraj reda (LF) i na Windowsu, pa `objavi.sh` radi u Git Bash-u. Ako si repozitorijum klonirao pre nego što je taj fajl dodat: `git rm --cached -r . -q && git reset --hard`.
+
+### 3. Tajne (samo ako sa tog računara objavljuješ)
+
+Sve lozinke i ključevi su u `~/.config/vitrina/produkcija.env` (FTP, baza, SMTP, Turnstile, VAPID, CRON_SECRET…). Ovaj fajl **nije i ne sme biti u repozitorijumu** (repozitorijum je javan).
+
+- Prenesi ga USB-om ili preko menadžera lozinki. Ne šalji ga mejlom ni porukom.
+- Na Windowsu ide u `C:\Users\<ime>\.config\vitrina\produkcija.env` (u Git Bash-u je to `~/.config/vitrina/produkcija.env`).
+- Ako pravila firme ne dozvoljavaju lične lozinke na službenom računaru, **ne prenosi ga**: na tom računaru menjaj kod, probaj lokalno i radi `git push`, a objavljuj sa kućnog računara.
+
+### 4. Svakodnevni rad
+
+```bash
+git pull                                  # UVEK prvo, kad sedneš za ovaj računar
+python3 scripts/razvoj-server.py 8110     # sajt na http://localhost:8110 (na Windowsu: python umesto python3)
+npx supabase@3.1.0 start                  # lokalna baza (Docker); bez nje sajt radi u demo režimu
+# … izmene …
+git add -A && git commit -m "Opis izmene" && git push   # UVEK pre nego što ustaneš
+```
+
+Ako zaboraviš `git push` na jednom računaru, a na drugom menjaš iste fajlove, Git će tražiti da spojiš izmene.
+
+Kad menjaš JS ili CSS, povećaj broj `?v=` u `index.html`, inače pregledač (i service worker) i dalje služi staru verziju.
+
+### 5. Objavljivanje (sa računara koji ima `produkcija.env`)
+
+```bash
+bash scripts/objavi.sh                    # sajt na hosting (FTPS); čita produkcija.env sam
+npx supabase@3.1.0 link --project-ref <SUPABASE_PROJECT_REF iz produkcija.env>   # jednom po računaru
+npx supabase@3.1.0 db push                # nove migracije u bazu (traži SUPABASE_DB_PASSWORD)
+npx supabase@3.1.0 functions deploy posalji-obavestenja --project-ref <isti ref>  # samo kad se menja funkcija
+```
+
+Za `db push` i `functions deploy` treba i prijava na Supabase nalog: `npx supabase@3.1.0 login`.
+
+### 6. Claude Code na drugom računaru
+
+Claude ne pamti razgovore sa drugog računara. Sve bitno o projektu je u fajlovima: ovaj README, `PRODUCT.md` (šta je sajt i za koga), `DESIGN.md` i `design-system/` (izgled). Na početku mu reci da pročita ta tri fajla.
+
 ## Pokretanje
 
 ### Lokalni Supabase
@@ -127,8 +190,10 @@ Sa `--proba` skripta samo pripremi fasciklu, bez slanja.
 ### Sajt
 
 ```bash
-python3 -m http.server 8110 --directory vitrina
+python3 scripts/razvoj-server.py 8110
 ```
+
+(Iz fascikle `vitrina/`. Za razliku od `python3 -m http.server`, ovaj server adrese kao `/oglas/5-naziv` vraća na `index.html`, isto kao `.htaccess` na hostingu.)
 
 (Sajt mora da radi na portu 8110 ili na adresi dodatoj u `site_url` i `additional_redirect_urls` u `supabase/config.toml`, inače link za prijavu ne vraća na sajt.)
 

@@ -1,0 +1,7 @@
+# Unix kraj reda (LF) za sve tekstualne fajlove, i na Windowsu: bash skripte (objavi.sh) ne rade sa CRLF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.ttf binary

@@ -1269,3 +1269,17 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 :root[data-theme="light"] .btn-primary { background: #0E7490; color: #FFFFFF; border-color: #0E7490; }
 :root[data-theme="light"] .btn-primary:hover { background: #0B6680; box-shadow: 3px 3px 0 #0F0F0F; }
 :root[data-theme="light"] .btn:not(.btn-primary):hover { box-shadow: 3px 3px 0 #0E7490; }
+
+/* Forma za oglas (i prekidači na nalogu): izabrane kartice i prekidači u petrolej boji, kao dugmad.
+   Tamna tema: obris sa blagom podlogom; svetla: puna boja sa belim tekstom. Stanje zadržava svoje boje. */
+.nf-izbor:has(input:checked) { background: var(--dugme-meko); color: var(--ink); border-color: var(--dugme); box-shadow: 3px 3px 0 var(--dugme); }
+.nf-izbor:has(input:checked) > .ico { color: var(--dugme-tekst); }
+.nf-izbor:has(input:checked) b { color: var(--dugme-tekst); }
+.nf-izbor:has(input:checked) small { color: var(--ink); opacity: .8; }
+.nf-izbor:has(input:checked) .nf-kvacica { background: var(--dugme); color: #FFFFFF; border-color: var(--dugme); }
+.nf-prekidac input:checked { background: var(--dugme); }
+:root[data-theme="light"] .nf-izbor:has(input:checked) { background: #0E7490; color: #FFFFFF; border-color: #0E7490; box-shadow: 3px 3px 0 #0F0F0F; }
+:root[data-theme="light"] .nf-izbor:has(input:checked) > .ico, :root[data-theme="light"] .nf-izbor:has(input:checked) b, :root[data-theme="light"] .nf-izbor:has(input:checked) small { color: #FFFFFF; }
+:root[data-theme="light"] .nf-izbor:has(input:checked) .nf-kvacica { background: #FFFFFF; color: #0E7490; border-color: #FFFFFF; }
+.fb-import { border-color: var(--dugme-okvir); background: var(--surface-2); margin-bottom: 0; }
+.fb-import summary { color: var(--dugme-tekst); }

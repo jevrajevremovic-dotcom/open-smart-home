@@ -672,8 +672,7 @@ class Server {
   }
 
   async sacuvajProfil(polja, nedeljni, privatno) {
-    const { error } = await this.sb.from("profiles").update(polja).eq("id", this.korisnik.id);
-    if (error) throw error;
+    if (Object.keys(polja).length) { const { error } = await this.sb.from("profiles").update(polja).eq("id", this.korisnik.id); if (error) throw error; }
     if (privatno) {
       const r = await this.sb.from("profile_private").upsert({ id: this.korisnik.id, ...privatno, updated_at: new Date().toISOString() });
       if (r.error) throw r.error;

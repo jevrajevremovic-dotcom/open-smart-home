@@ -5,81 +5,206 @@
 RUTE.prijava = (_, params) => {
   if (!SERVER) return { naslov: "Prijava", html: `<section class="section">${prazno("user", "Nalozi rade tek kada je sajt povezan sa serverom. U demo verziji sve se čuva u ovom pregledaču.", "/", "Početna")}</section>` };
   const posle = params.get("posle") || "/";
-  if (SERVER.korisnik) {
-    const k = SERVER.korisnik;
-    return { naslov: "Moj nalog", html: `<section class="form nalog-strana">
-      <span class="eyebrow">${ikona("user", "sm")} Moj nalog</span>
-      <h1>@${esc(k.ime)}</h1>
-      <p class="muted">${esc(k.email)}${k.proveren ? ` · <span class="verified">${ikona("verified", "sm")} Proveren prodavac</span>` : ""}</p>
-      <nav class="nalog-precice" aria-label="Moje strane">
-        <a href="/kolekcija">${ikona("shelf")}<b>Moja polica</b><span>${kolekcija().length ? `${kolekcija().length} na polici` : "kolekcija"}</span></a>
-        <a href="/prodavac/${encodeURIComponent(k.ime)}">${ikona("user")}<b>Javni profil</b><span>kako te drugi vide</span></a>
-        <a href="/zelje">${ikona("heart")}<b>Lista želja</b><span>sačuvani oglasi</span></a>
-        <a href="/serijali">${ikona("tag")}<b>Serijali</b><span>šta ti fali</span></a>
-        <a href="/trazim">${ikona("bell")}<b>Tražim</b><span>obaveštenja o novom</span></a>
-        <a href="/poruke">${ikona("message")}<b>Poruke</b><span>razgovori</span></a>
-      </nav>
-      <section class="nalog-oglasi"><div class="section-head"><div><h2>Moji oglasi</h2></div></div><div id="mojiOglasi">${skeletKartice(4)}</div></section>
-      <section class="nalog-polica"><div class="section-head"><div><h2>Moja polica</h2></div><a href="/kolekcija">${kolekcija().length ? "Uredi policu" : "Dodaj na policu"} ${ikona("arrow", "sm")}</a></div>
-        ${kolekcija().length ? `<div class="daska" role="list">${kolekcija().slice(0, 8).map(policaKnjiga).join("")}</div>
-          <p class="small muted">Predmeti sa police se vide na tvom javnom profilu. Nabavne cene vidiš samo ti.</p>`
-          : prazno("shelf", "Dodaj predmete koje imaš, i one koji nisu na prodaju. Vide se na tvom profilu.", "/kolekcija", "Dodaj na policu")}</section>
-      <h2 style="margin:28px 0 12px;font-size:30px">Podešavanja naloga</h2>
-      <form class="form-card" id="profilForm">
-        <label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" value="${esc(k.ime)}" autocomplete="username">
-          <span class="help">3–24 znaka: mala slova, brojevi i donja crta.</span></label>
-        <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option ${k.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
-        <fieldset class="field"><legend>Kontakt <span class="muted small">(privatno: drugi vide samo ono što označiš)</span></legend>
-          <div class="two"><label class="field" style="margin:0"><span class="small">Ime i prezime</span><input name="full_name" maxlength="80" autocomplete="name" value="${esc(k.imePrezime || "")}"></label>
-          <label class="field" style="margin:0"><span class="small">Broj telefona</span><input name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(k.telefon || "")}" placeholder="064 123 4567"></label></div>
-          <span class="small" style="display:block;margin-top:12px;font-weight:600">Šta se vidi na profilu i oglasima</span>
-          <label class="check-inline"><input type="checkbox" name="show_name" ${k.prikaziIme ? "checked" : ""}> Ime i prezime</label>
-          <label class="check-inline"><input type="checkbox" name="show_phone" ${k.prikaziTelefon ? "checked" : ""}> Broj telefona, sa dugmadima za poziv, Viber i WhatsApp (samo prijavljenim korisnicima)</label>
-          <span class="help">Korisničko ime, grad i oglasi se uvek vide.</span></fieldset>
-        <label class="field"><span>O meni</span><textarea name="bio" rows="3" maxlength="500" placeholder="Šta skupljaš, šta menjaš…">${esc(k.bio || "")}</textarea></label>
-        <fieldset class="field"><legend>Popust kad kupac uzme više stvari <span class="muted small">(nije obavezno)</span></legend>
-          <div class="two"><label class="field" style="margin:0"><span class="small">Od koliko stvari</span><select name="bundle_min"><option value="">Bez popusta</option>${[2, 3, 4, 5].map((n) => `<option value="${n}" ${k.paketMin === n ? "selected" : ""}>${n} ili više</option>`).join("")}</select></label>
-          <label class="field" style="margin:0"><span class="small">Popust (%)</span><input name="bundle_pct" type="number" min="1" max="50" step="1" value="${k.paketPct || ""}" placeholder="npr. 10"></label></div>
-          <span class="help">Kupci vide popust na tvojim oglasima i mogu da pošalju jednu ponudu za više stvari.</span></fieldset>
-        <label class="field check-inline" style="margin-top:16px"><input type="checkbox" name="email_notifications" ${k.emailObavestenja ? "checked" : ""}> Šalji mi obaveštenja e-mailom (poruke, ponude, kraj licitacija, „Tražim“)</label>
-        <label class="field check-inline" style="margin-top:8px"><input type="checkbox" name="nedeljni_pregled" ${k.nedeljniPregled ? "checked" : ""}> Nedeljni pregled petkom: novi oglasi u kategorijama koje te zanimaju, licitacije koje ističu i sledeći sajmovi</label>
-        <p class="form-msg" id="profilMsg" role="alert"></p>
-        <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit">Sačuvaj</button><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button><a class="btn btn-ghost" href="/nova-lozinka">Promeni lozinku</a></div>
-      </form>
-      ${odmorPanel()}
-      ${pushPanelHtml()}
-      <div style="margin-top:12px">${dugmeInstaliraj("btn btn-ghost")}</div>
-      ${SERVER.moderator ? `<a class="panel shop-compare" href="/admin"><span class="si">${ikona("shield")}</span><span style="flex:1"><b>Administracija</b><span class="small muted" style="display:block">Prijave, oglasi, korisnici i dnevnik</span></span>${ikona("arrow")}</a>` : ""}
-      <details class="panel danger-zone" style="margin-top:32px"><summary><b>Obriši nalog</b></summary>
-        <p class="small muted" style="margin-top:10px">Brišu se profil, svi tvoji oglasi i fotografije, poruke, ponude, kolekcija, serijali, lista želja i obaveštenja. Ovo ne može da se vrati.
-        Predmeti koje si dodao u katalog i predloženi događaji ostaju na sajtu, bez tvog imena.</p>
-        <button class="btn btn-danger" type="button" data-obrisi-nalog style="margin-top:12px">${ikona("trash")}Obriši nalog zauvek</button></details>
-      </section>`, posle: () => (osveziPushPanel(), mojiOglasiHtml()).then((h) => { const el = document.getElementById("mojiOglasi"); if (el) el.innerHTML = h; }) };
-  }
-  const registracija = params.get("r") === "1";
-  return { naslov: registracija ? "Napravi nalog" : "Prijava", html: `<section class="form auth-form">
-    <span class="eyebrow">${ikona("user", "sm")} ${registracija ? "Novi nalog" : "Dobrodošao nazad"}</span>
-    <h1>${registracija ? "Napravi nalog" : "Prijavi se"}</h1>
-    <p class="muted">${registracija ? "Nalog ti treba za licitiranje, poruke, listu želja i objavljivanje oglasa." : "Nemaš nalog?"} <a class="link" href="/prijava?${registracija ? "" : "r=1&"}posle=${encodeURIComponent(posle)}">${registracija ? "Već imam nalog" : "Napravi ga za minut"}</a></p>
-    <form class="form-card" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}" novalidate>
-      ${registracija ? `<label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="zagor_fan">
-        <span class="help">3–24 znaka: mala slova, brojevi i donja crta. Velika slova i razmake pretvaramo sami.</span></label>
-        <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
-        <label class="field"><span>Ime i prezime</span><input name="full_name" required maxlength="80" autocomplete="name" placeholder="Marko Marković"></label>
-        <label class="field"><span>Broj telefona</span><input name="phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="064 123 4567">
-          <span class="help">Ime i telefon su privatni. Ispod biraš šta drugi vide; sve menjaš kasnije u nalogu.</span></label>
-        <fieldset class="field prikaz-izbor"><legend>Šta se vidi na profilu i oglasima</legend>
-          <label class="check-inline"><input type="checkbox" name="show_name"> Ime i prezime</label>
-          <label class="check-inline"><input type="checkbox" name="show_phone"> Broj telefona (samo prijavljenim korisnicima)</label></fieldset>` : ""}
-      <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
-      <label class="field"><span>Lozinka</span><input name="password" type="password" required minlength="6" autocomplete="${registracija ? "new-password" : "current-password"}"></label>
-      ${turnstileHtml()}<p class="form-msg" id="authMsg" role="alert"></p>
-      ${registracija ? `<p class="small muted" style="margin-top:14px">Pravljenjem naloga prihvataš <a class="link" href="/uslovi" target="_blank">Pravila korišćenja</a> i <a class="link" href="/privatnost" target="_blank">Politiku privatnosti</a>.</p>` : ""}
-      <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">${registracija ? "Napravi nalog" : "Prijavi se"}</button>
-      ${registracija ? "" : `<button class="btn btn-ghost btn-block" type="button" data-magic style="margin-top:10px">${ikona("message")}Pošalji mi link za prijavu</button>
-        <p style="text-align:center;margin-top:12px"><button type="button" class="foot-btn link" data-zaboravio>Zaboravio si lozinku?</button></p>`}
-    </form></section>`, posle: pokreniTurnstile };
+  if (SERVER.korisnik) return nalogStrana(SERVER.korisnik, params.get("t") || "pregled");
+  const registracija = params.get("r") === "1", pp = encodeURIComponent(posle);
+  const lozinka = (ime, auto) => `<div class="au-lozinka"><input name="password" id="${ime}" type="password" required minlength="6" autocomplete="${auto}" ${auto === "new-password" ? 'placeholder="bar 6 znakova"' : ""}><button type="button" data-prikazi-lozinku="${ime}">Prikaži</button></div>`;
+  return { naslov: registracija ? "Napravi nalog" : "Prijava", html: `<section class="form au">
+    <div class="au-raspored">
+      <div class="au-kartica">
+        <nav class="au-tabovi" aria-label="Prijava ili novi nalog">
+          <a href="/prijava?posle=${pp}" ${registracija ? "" : 'aria-current="page"'}>Prijavi se</a>
+          <a href="/prijava?r=1&posle=${pp}" ${registracija ? 'aria-current="page"' : ""}>Novi nalog</a></nav>
+        <form class="au-telo" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}" data-korak="1" novalidate>
+        ${registracija ? `
+          <div class="au-koraci" aria-hidden="true"><span class="on">1. Nalog</span><span data-korak-oznaka="2">2. O tebi</span></div>
+          <div class="au-korak" data-korak-deo="1">
+            <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
+            <label class="field"><span>Lozinka</span>${lozinka("authLozinka", "new-password")}</label>
+            <label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="zagor_fan">
+              <span class="help"><b class="au-ime-status" id="imeStatus" aria-live="polite"></b>Mala slova, brojevi i donja crta. Ovo ime vide svi.</span></label>
+            <button class="btn btn-primary btn-block" type="button" data-au-dalje>Dalje ${ikona("arrow", "sm")}</button>
+          </div>
+          <div class="au-korak" data-korak-deo="2">
+            <p class="small muted">Ime i telefon su privatni. Biraš šta drugi vide, a sve možeš da promeniš kasnije u nalogu.</p>
+            <div class="two au-dva"><label class="field"><span>Ime i prezime</span><input name="full_name" required maxlength="80" autocomplete="name" placeholder="Marko Marković"></label>
+              <label class="field"><span>Telefon</span><input name="phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="064 123 4567"></label></div>
+            <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
+            <label class="nf-prekidac"><input type="checkbox" name="show_name"><span><b>Prikaži ime i prezime</b><small>Na profilu i oglasima</small></span></label>
+            <label class="nf-prekidac"><input type="checkbox" name="show_phone"><span><b>Prikaži telefon</b><small>Samo prijavljenim korisnicima, sa dugmadima za Viber i WhatsApp</small></span></label>
+            ${turnstileHtml()}
+            <p class="small muted">Pravljenjem naloga prihvataš <a class="link" href="/uslovi" target="_blank">Pravila korišćenja</a> i <a class="link" href="/privatnost" target="_blank">Politiku privatnosti</a>.</p>
+            <div class="two au-dva"><button class="btn btn-ghost" type="button" data-au-nazad>${ikona("left", "sm")}Nazad</button><button class="btn btn-primary" type="submit">Napravi nalog</button></div>
+          </div>` : `
+          <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
+          <label class="field"><span class="au-red">Lozinka <button type="button" class="link small" data-zaboravio>Zaboravio si?</button></span>${lozinka("authLozinka", "current-password")}</label>
+          ${turnstileHtml()}
+          <button class="btn btn-primary btn-block" type="submit">Prijavi se</button>
+          <div class="au-ili">ili</div>
+          <button class="btn btn-ghost btn-block" type="button" data-magic>${ikona("message")}Pošalji mi link na e-mail</button>
+          <p class="small muted" style="text-align:center">Nemaš nalog? <a class="link" href="/prijava?r=1&posle=${pp}">Napravi ga za minut</a></p>`}
+          <p class="form-msg" id="authMsg" role="alert"></p>
+        </form>
+      </div>
+      <aside class="au-zasto"><span class="eyebrow">Zašto nalog</span><h2>Pijaca za kolekcionare, besplatno</h2>
+        <ul>
+          <li>${ikona("gavel")}<span><b>Licitiraj</b><small>Automatska ponuda licitira umesto tebe do iznosa koji zadaš</small></span></li>
+          <li>${ikona("message")}<span><b>Piši prodavcima</b><small>Ponude, dogovor i broj pošiljke na jednom mestu</small></span></li>
+          <li>${ikona("bell")}<span><b>Prati šta tražiš</b><small>Obaveštenje kad se pojavi broj koji ti fali</small></span></li>
+          <li>${ikona("shelf")}<span><b>Pokaži kolekciju</b><small>Polica, serijali i procena vrednosti</small></span></li>
+        </ul></aside>
+    </div></section>`, posle: pokreniTurnstile };
 };
+
+// Moj nalog: zaglavlje, bočni meni i jedan odeljak na ekranu (/prijava?t=…)
+const NALOG_ODELJCI = [
+  ["Moje", [["pregled", "home", "Pregled"], ["oglasi", "tag", "Moji oglasi"], ["polica", "shelf", "Polica i serijali"]]],
+  ["Podešavanja", [["profil", "user", "Profil"], ["privatnost", "shield", "Kontakt i privatnost"], ["obavestenja", "bell", "Obaveštenja"], ["odmor", "clock", "Odmor"], ["nalog", "lock", "Lozinka i nalog"]]],
+];
+function nalogStrana(k, t) {
+  if (!NALOG_ODELJCI.some(([, l]) => l.some(([id]) => id === t))) t = "pregled";
+  const p = PRODAVCI[k.ime] || {}, moji = sviOglasi().filter((o) => o.prodavac === k.ime);
+  const cekaBroj = (SERVER.neprocitano || 0) + (SERVER.obavNeprocitano || 0);
+  const meni = NALOG_ODELJCI.map(([naslov, l]) => `<h4>${naslov}</h4>${l.map(([id, ik, tekst]) => `<a href="/prijava?t=${id}" ${id === t ? 'aria-current="page"' : ""}>${ikona(ik)}${tekst}${id === "pregled" && cekaBroj ? `<span class="nl-broj">${cekaBroj}</span>` : ""}</a>`).join("")}`).join("")
+    + `<button type="button" class="nl-odjava" data-odjava>${ikona("arrow")}Odjavi se</button>`;
+  const glava = `<section class="nl-glava" aria-label="Tvoj nalog">
+      <span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>
+      <div class="nl-ime"><span class="eyebrow">${ikona("user", "sm")} Moj nalog</span><h1>@${esc(k.ime)}</h1>
+        <div class="nl-znacke">${k.proveren || p.proveren ? `<span class="nl-znacka ok">${ikona("verified", "sm")}Proveren prodavac</span>` : ""}${k.grad ? `<span class="nl-znacka">${ikona("pin", "sm")}${esc(k.grad)}</span>` : ""}${p.clan ? `<span class="nl-znacka">Član od ${new Date(p.clan).toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" })}</span>` : ""}</div></div>
+      <div class="nl-brojke"><div><b class="num">${moji.length}</b><span>aktivnih</span></div><div><b class="num">${p.prodato || 0}</b><span>prodato</span></div><div><b class="num">${p.ocena ? p.ocena.toFixed(1) : "–"}</b><span>ocena</span></div></div>
+      <div class="nl-akcije"><a class="btn btn-primary" href="/dodaj">${ikona("plus")}Novi oglas</a><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a></div></section>`;
+  const odeljci = { pregled: nalogPregled, oglasi: () => `<header><h2>Moji oglasi</h2></header><div id="mojiOglasi">${skeletKartice(4)}</div>`,
+    polica: () => nalogPolica(), profil: () => nalogProfil(k), privatnost: () => nalogPrivatnost(k), obavestenja: () => nalogObavestenja(k),
+    odmor: () => `<header><h2>Odmor</h2><p class="muted">Pauziraj sve oglase dok te nema. Ko ti piše dobija automatski odgovor.</p></header>${odmorPanel().replace('<details class="panel odmor-panel">', '<details class="panel odmor-panel" open>')}`,
+    nalog: () => nalogBezbednost(k) };
+  const posle = () => {
+    if (t === "oglasi") mojiOglasiHtml().then((h) => { const el = document.getElementById("mojiOglasi"); if (el) el.innerHTML = h; });
+    if (t === "obavestenja") osveziPushPanel();
+  };
+  return { naslov: "Moj nalog", html: `<section class="form nl">${glava}
+    <div class="nl-raspored"><nav class="nl-meni" aria-label="Moj nalog">${meni}</nav>
+      <div class="nl-odeljak">${odeljci[t](k, moji)}</div></div></section>`, posle };
+}
+function nalogPregled(k, moji) {
+  const stavke = [];
+  if (SERVER.neprocitano) stavke.push(["message", `${SERVER.neprocitano} ${SERVER.neprocitano === 1 ? "nepročitana poruka" : SERVER.neprocitano < 5 ? "nepročitane poruke" : "nepročitanih poruka"}`, "Kupci i prodavci čekaju odgovor", "/poruke", "Poruke", true]);
+  if (SERVER.obavNeprocitano) stavke.push(["bell", `${SERVER.obavNeprocitano} ${SERVER.obavNeprocitano === 1 ? "novo obaveštenje" : "nova obaveštenja"}`, "Ponude, licitacije, ocene i „Tražim“", "/obavestenja", "Pogledaj", true]);
+  for (const o of moji) {
+    const dana = o.istice && !o.licitacija ? Math.ceil((o.istice - Date.now()) / 864e5) : null;
+    if (dana !== null && dana <= 5) stavke.push(["clock", `„${o.naslov}” ističe za ${dana <= 0 ? "manje od dan" : dana + (dana === 1 ? " dan" : " dana")}`, "Osveži ga i važi još 60 dana", urlOglasa(o), "Otvori", false]);
+  }
+  const od = PRODAVCI[k.ime]?.odmor;
+  if (od) stavke.unshift(["clock", `Na odmoru si do ${kadDan(od.do)}`, "Oglasi su pauzirani, kupci dobijaju automatski odgovor", "/prijava?t=odmor", "Vrati se", true]);
+  const n = zelje().length, polica = kolekcija().length;
+  return `<header><h2>Šta te čeka</h2><p class="muted">Ono što traži tvoj odgovor, najhitnije prvo.</p></header>
+    ${stavke.length ? `<ul class="nl-ceka">${stavke.map(([ik, b, s, href, dugme, hitno]) => `<li class="${hitno ? "hitno" : ""}"><span class="nl-ik">${ikona(ik)}</span><span class="nl-tx"><b>${esc(b)}</b><span>${esc(s)}</span></span><a class="btn ${hitno ? "" : "btn-ghost"}" href="${href}">${dugme}</a></li>`).join("")}</ul>`
+      : `<p class="nl-mirno">${ikona("check")}<span><b>Sve je sređeno.</b> Nema novih poruka ni obaveštenja.</span></p>`}
+    <header><h3>Prečice</h3></header>
+    <div class="nl-precice">
+      <a href="/zelje">${ikona("heart")}<b>Lista želja</b><span>${n ? `${n} sačuvanih oglasa` : "sačuvani oglasi"}</span></a>
+      <a href="/trazim">${ikona("bell")}<b>Tražim</b><span>obaveštenje o novom</span></a>
+      <a href="/serijali">${ikona("tag")}<b>Serijali</b><span>šta ti fali</span></a>
+      <a href="/kolekcija">${ikona("shelf")}<b>Polica</b><span>${polica ? `${polica} predmeta` : "tvoja kolekcija"}</span></a>
+      <a href="/poruke">${ikona("message")}<b>Poruke</b><span>razgovori</span></a>
+      ${SERVER.moderator ? `<a href="/admin">${ikona("shield")}<b>Administracija</b><span>prijave, oglasi, korisnici</span></a>` : ""}
+    </div>`;
+}
+function nalogPolica() {
+  return `<header><h2>Polica i serijali</h2><p class="muted">Šta imaš, i ono što nije na prodaju. Vidi se na tvom javnom profilu, nabavne cene vidiš samo ti.</p></header>
+    ${kolekcija().length ? `<div class="daska" role="list">${kolekcija().slice(0, 8).map(policaKnjiga).join("")}</div>` : prazno("shelf", "Dodaj predmete koje imaš, i one koji nisu na prodaju.", "/kolekcija", "Dodaj na policu")}
+    <div class="nl-precice"><a href="/kolekcija">${ikona("shelf")}<b>Moja polica</b><span>${kolekcija().length ? "uredi, uvezi, proceni" : "dodaj predmete"}</span></a>
+      <a href="/serijali">${ikona("tag")}<b>Serijali</b><span>brojevi koji ti fale</span></a></div>`;
+}
+const nalogDugmeSacuvaj = () => `<p class="form-msg" id="profilMsg" role="alert"></p><div class="row" style="margin-top:4px"><button class="btn btn-primary" type="submit">${ikona("check")}Sačuvaj</button></div>`;
+function nalogProfil(k) {
+  return `<header><h2>Profil</h2><p class="muted">Ovo vide svi na tvom profilu i oglasima.</p></header>
+    <form class="nl-kartica" id="profilForm">
+      <div class="two au-dva"><label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" value="${esc(k.ime)}" autocomplete="username"><span class="help">Mala slova, brojevi i donja crta.</span></label>
+        <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option ${k.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label></div>
+      <label class="field"><span>O meni</span><textarea name="bio" rows="3" maxlength="500" placeholder="Šta skupljaš, šta menjaš…">${esc(k.bio || "")}</textarea></label>
+      <fieldset class="field"><legend>Popust kad kupac uzme više stvari <span class="muted small">(nije obavezno)</span></legend>
+        <div class="two au-dva"><label class="field"><span class="small">Od koliko stvari</span><select name="bundle_min"><option value="">Bez popusta</option>${[2, 3, 4, 5].map((n) => `<option value="${n}" ${k.paketMin === n ? "selected" : ""}>${n} ili više</option>`).join("")}</select></label>
+        <label class="field"><span class="small">Popust (%)</span><input name="bundle_pct" type="number" min="1" max="50" step="1" value="${k.paketPct || ""}" placeholder="npr. 10"></label></div>
+        <span class="help">Kupci vide popust na tvojim oglasima i mogu da pošalju jednu ponudu za više stvari.</span></fieldset>
+      ${nalogDugmeSacuvaj()}</form>`;
+}
+function nalogPrivatnost(k) {
+  return `<header><h2>Kontakt i privatnost</h2><p class="muted">Ime i telefon su privatni dok ne uključiš da se vide. Korisničko ime, grad i oglasi se uvek vide.</p></header>
+    <form class="nl-kartica" id="profilForm">
+      <div class="two au-dva"><label class="field"><span>Ime i prezime</span><input name="full_name" maxlength="80" autocomplete="name" value="${esc(k.imePrezime || "")}"></label>
+        <label class="field"><span>Telefon</span><input name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(k.telefon || "")}" placeholder="064 123 4567"></label></div>
+      <label class="nf-prekidac"><input type="checkbox" name="show_name" ${k.prikaziIme ? "checked" : ""}><span><b>Prikaži ime i prezime</b><small>Na profilu i oglasima</small></span></label>
+      <label class="nf-prekidac"><input type="checkbox" name="show_phone" ${k.prikaziTelefon ? "checked" : ""}><span><b>Prikaži telefon</b><small>Samo prijavljenim korisnicima, sa dugmadima za poziv, Viber i WhatsApp</small></span></label>
+      <div class="nl-vide" id="nlVide" aria-live="polite"></div>
+      ${nalogDugmeSacuvaj()}</form>`;
+}
+function nalogObavestenja(k) {
+  return `<header><h2>Obaveštenja</h2><p class="muted">Poruke, ponude i kraj licitacija uvek vidiš na sajtu. Ovde biraš šta još stiže.</p></header>
+    <form class="nl-kartica" id="profilForm">
+      <label class="nf-prekidac"><input type="checkbox" name="email_notifications" ${k.emailObavestenja ? "checked" : ""}><span><b>E-mail</b><small>Poruke, ponude, kraj licitacija i „Tražim“, ako ih ne pročitaš na sajtu</small></span></label>
+      <label class="nf-prekidac"><input type="checkbox" name="nedeljni_pregled" ${k.nedeljniPregled ? "checked" : ""}><span><b>Nedeljni pregled petkom</b><small>Novi oglasi u kategorijama koje te zanimaju, licitacije koje ističu i sledeći sajmovi</small></span></label>
+      ${nalogDugmeSacuvaj()}</form>
+    ${pushPanelHtml()}`;
+}
+function nalogBezbednost(k) {
+  return `<header><h2>Lozinka i nalog</h2></header>
+    <div class="nl-kartica">
+      <div class="nl-red"><span><b>E-mail</b><small>${esc(k.email || "")}</small></span></div>
+      <div class="nl-red"><span><b>Lozinka</b><small>Postavi novu lozinku</small></span><a class="btn" href="/nova-lozinka">${ikona("lock", "sm")}Promeni lozinku</a></div>
+      <div class="nl-red"><span><b>Aplikacija</b><small>Geek Srbija na početnom ekranu, sa obaveštenjima</small></span>${dugmeInstaliraj("btn")}</div>
+      <div class="nl-red"><span><b>Odjava</b><small>Odjavi se sa ovog uređaja</small></span><button class="btn btn-ghost" type="button" data-odjava>Odjavi se</button></div>
+    </div>
+    <details class="panel danger-zone"><summary><b>Obriši nalog</b></summary>
+      <p class="small muted" style="margin-top:10px">Brišu se profil, svi tvoji oglasi i fotografije, poruke, ponude, kolekcija, serijali, lista želja i obaveštenja. Ovo ne može da se vrati.
+      Predmeti koje si dodao u katalog i predloženi događaji ostaju na sajtu, bez tvog imena.</p>
+      <button class="btn btn-danger" type="button" data-obrisi-nalog style="margin-top:12px">${ikona("trash")}Obriši nalog zauvek</button></details>`;
+}
+// „Ovako te vide drugi“ dok se menjaju prekidači
+function crtajKakoTeVide() {
+  const f = document.getElementById("profilForm"), el = document.getElementById("nlVide");
+  if (!f || !el || !f.full_name) return;
+  const ime = SERVER?.korisnik?.ime || "";
+  el.innerHTML = `<span class="nl-avatar malo" aria-hidden="true">${esc(ime[0]?.toUpperCase() || "?")}</span><span><small>Ovako te vide drugi</small><b>@${esc(ime)}${f.show_name.checked && f.full_name.value.trim() ? ` · ${esc(f.full_name.value.trim())}` : ""}</b>
+    <small>${f.show_phone.checked && f.phone.value.trim() ? `Telefon: ${esc(f.phone.value.trim())} (samo prijavljenima)` : "Telefon je skriven"}</small></span>`;
+}
+document.addEventListener("input", (e) => { if (e.target.closest?.("#profilForm")) crtajKakoTeVide(); });
+document.addEventListener("change", (e) => { if (e.target.closest?.("#profilForm")) crtajKakoTeVide(); });
+new MutationObserver(() => { const el = document.getElementById("nlVide"); if (el && !el.innerHTML) crtajKakoTeVide(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
+
+// Prijava: prikaži lozinku, koraci registracije, provera korisničkog imena
+const auKorak = (f, n) => { f.dataset.korak = n; f.querySelector("[data-korak-oznaka='2']")?.classList.toggle("on", n === 2); };
+function auProveriKorak1(f, greska) {
+  const d = Object.fromEntries(new FormData(f));
+  if (!f.email.checkValidity() || !d.email) return greska("email", "Upiši ispravnu e-mail adresu."), false;
+  if ((d.password || "").length < 6) return greska("password", "Lozinka mora imati bar 6 znakova."), false;
+  if (!/^[a-z0-9_]{3,24}$/.test(d.username || "")) return greska("username", "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta."), false;
+  if (PRODAVCI[d.username]) return greska("username", "To korisničko ime je zauzeto."), false;
+  return true;
+}
+document.addEventListener("click", (e) => {
+  const pk = e.target.closest("[data-prikazi-lozinku]");
+  if (pk) { const i = document.getElementById(pk.dataset.prikaziLozinku); const v = i.type === "password"; i.type = v ? "text" : "password"; pk.textContent = v ? "Sakrij" : "Prikaži"; return; }
+  const f = e.target.closest("#authForm");
+  if (!f) return;
+  if (e.target.closest("[data-au-dalje]")) {
+    const msg = document.getElementById("authMsg"); msg.textContent = "";
+    if (auProveriKorak1(f, (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); })) { auKorak(f, 2); f.full_name.focus(); }
+  }
+  if (e.target.closest("[data-au-nazad]")) auKorak(f, 1);
+});
+document.addEventListener("input", (e) => {
+  if (e.target.name !== "username" || !e.target.closest("#authForm")) return;
+  const v = e.target.value.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "").slice(0, 24);
+  if (v !== e.target.value) e.target.value = v;
+  const s = document.getElementById("imeStatus");
+  if (!s) return;
+  s.className = "au-ime-status " + (v.length < 3 ? "" : PRODAVCI[v] ? "zauzeto" : "slobodno");
+  s.textContent = v.length < 3 ? "" : PRODAVCI[v] ? "Zauzeto · " : "Slobodno · ";
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.target.tagName === "TEXTAREA") return;
+  const f = e.target.closest?.("#authForm");
+  if (f && f.dataset.r === "1" && f.dataset.korak === "1") { e.preventDefault(); f.querySelector("[data-au-dalje]").click(); }
+});
 
 document.addEventListener("submit", async (e) => {
   const f = e.target;
@@ -87,7 +212,7 @@ document.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("authMsg");
     // Sopstvena provera umesto oblačića pregledača (njih na računaru zna da prekrije ponuda za lozinke)
-    const greska = (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); };
+    const greska = (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; const deo = f[polje].closest("[data-korak-deo]"); if (deo) auKorak(f, +deo.dataset.korakDeo); f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); };
     f.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
     if (f.dataset.r === "1" && !/^[a-z0-9_]{3,24}$/.test(d.username || "")) return greska("username", "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta.");
     if (f.dataset.r === "1" && (d.full_name || "").trim().length < 2) return greska("full_name", "Upiši ime i prezime.");
@@ -111,12 +236,20 @@ document.addEventListener("submit", async (e) => {
     } catch (err) { msg.className = "form-msg"; msg.textContent = porukaGreske(err); dugme.disabled = false; }
   } else if (f.id === "profilForm") {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("profilMsg");
-    if ((d.phone || "").trim() && !TELEFON_RE.test(d.phone.trim())) { msg.textContent = "Broj telefona nije ispravan (npr. 064 123 4567)."; return; }
-    if (d.show_phone && !(d.phone || "").trim()) { msg.textContent = "Upiši broj telefona da bi mogao da ga prikažeš."; return; }
-    try { await SERVER.sacuvajProfil({ username: d.username, city: d.city || null, bio: d.bio || null, email_notifications: !!d.email_notifications,
-      bundle_min: d.bundle_min && d.bundle_pct ? +d.bundle_min : null, bundle_pct: d.bundle_min && d.bundle_pct ? +d.bundle_pct : null }, !!d.nedeljni_pregled, { full_name: (d.full_name || "").trim() || null, phone: (d.phone || "").trim() || null, show_name: !!d.show_name, show_phone: !!d.show_phone }); toast("Profil je sačuvan", "check"); ruta(); }
-    catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); }
+    // nalog je podeljen na odeljke: čuva se samo ono što je u ovoj formi
+    const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("profilMsg"), ima = (n) => !!f.elements[n];
+    if (ima("phone") && (d.phone || "").trim() && !TELEFON_RE.test(d.phone.trim())) { msg.textContent = "Broj telefona nije ispravan (npr. 064 123 4567)."; return; }
+    if (ima("show_phone") && d.show_phone && !(d.phone || "").trim()) { msg.textContent = "Upiši broj telefona da bi mogao da ga prikažeš."; return; }
+    const polja = {};
+    if (ima("username")) polja.username = d.username;
+    if (ima("city")) polja.city = d.city || null;
+    if (ima("bio")) polja.bio = d.bio || null;
+    if (ima("email_notifications")) polja.email_notifications = !!d.email_notifications;
+    if (ima("bundle_min")) { polja.bundle_min = d.bundle_min && d.bundle_pct ? +d.bundle_min : null; polja.bundle_pct = d.bundle_min && d.bundle_pct ? +d.bundle_pct : null; }
+    const privatno = ima("full_name") ? { full_name: (d.full_name || "").trim() || null, phone: (d.phone || "").trim() || null, show_name: !!d.show_name, show_phone: !!d.show_phone } : null;
+    const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
+    try { await SERVER.sacuvajProfil(polja, ima("nedeljni_pregled") ? !!d.nedeljni_pregled : undefined, privatno); toast("Sačuvano", "check"); ruta(); }
+    catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); dugme.disabled = false; }
   } else if (f.id === "odgovorForm") {
     e.preventDefault();
     const t = f.tekst.value.trim();

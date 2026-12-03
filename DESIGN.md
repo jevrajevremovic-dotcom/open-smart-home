@@ -214,7 +214,7 @@ Each kind of device has a pastel fill, a dark text tone and an icon tone; all pa
 
 Width classes follow Material 3 and are defined in one place (`Breakpoints`): compact < 600px, medium < 840px, expanded < 1200px, large beyond. Compact phones get a single scrolling column with 16px side padding, cards stacked with 12–16px gaps and a bottom navigation bar (72px); from medium up the bar becomes a navigation rail and dashboard cards flow into 2 / 3 / 4 columns. Single-column forms (onboarding, settings) are capped at 560px and centred.
 
-Wall panel (kiosk): three columns in landscape at ≥ 1100px: a 300px sidebar (tools, people, search, scenes, rooms), the flexible middle (home overview or a room's tiles) and a 380px detail column. Portrait drops the detail column into a sheet; under 720px the sidebar becomes a drawer. Device tiles form a grid of ~170px columns, 148px tall, 12px apart.
+Wall panel (kiosk): three columns in landscape at ≥ 1100px: a 300px sidebar (tools, people, search, scenes, rooms), the flexible middle (home overview or a room's tiles) and a 380px detail column. Portrait drops the detail column into a sheet; under 720px the sidebar becomes a drawer, opened from a button top-left in a row of its own above the content. Device tiles form a grid of ~170px columns, 148px tall, 12px apart.
 
 Spacing follows a 4px base with 8 / 12 / 16 / 24 as the working steps: 16px inside cards, 24px around the wall panel's columns, 8px between related items, 24px between groups.
 
@@ -282,4 +282,4 @@ Bottom bar on phones (72px, Card White, Ember Wash pill indicator, label medium 
 - **Don't** hard-code the brand accent or brand name; installers replace them.
 - **Don't** use emoji or Unicode glyphs as icons; use Material icons.
 - **Don't** put uppercase eyebrow labels above headings.
-- **Don't** let decoration (seasonal snow, confetti) cross text or controls.
+- **Don't** let decoration (seasonal snow, confetti) cross body text or controls. The one exception: it may drift faintly behind the top of the large greeting, and is gone before the sentence below it.

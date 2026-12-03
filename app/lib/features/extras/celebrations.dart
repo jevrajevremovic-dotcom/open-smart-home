@@ -67,8 +67,8 @@ final celebrationProvider = Provider<Celebration?>((ref) {
 });
 
 /// Falling snow, confetti or pumpkins in the sky band behind the wall
-/// panel's greeting (never over text or a control), fading out at its
-/// bottom edge. They fall for [showFor] after the panel wakes or the
+/// panel's greeting (never behind body text or a control), gone before
+/// the home sentence. They fall for [showFor] after the panel wakes or the
 /// overview comes back, then fade away, so an idle panel is not drawing all
 /// day; and never while the screen is dimmed or motion is reduced.
 class CelebrationLayer extends ConsumerStatefulWidget {
@@ -139,7 +139,10 @@ class _CelebrationLayerState extends ConsumerState<CelebrationLayer>
                 builder: (context) {
                   if (_falling && !_ticker.isActive) _ticker.start();
                   // Stays inside the band (pieces sway past its sides)
-                  // and fades out toward its bottom edge.
+                  // and is gone before the first line of the home
+                  // sentence (~66 px down): it may drift faintly behind
+                  // the large greeting, never behind body text or a
+                  // control.
                   return ClipRect(
                     child: ShaderMask(
                       blendMode: BlendMode.dstIn,
@@ -151,7 +154,7 @@ class _CelebrationLayerState extends ConsumerState<CelebrationLayer>
                           Colors.white,
                           Colors.transparent,
                         ],
-                        stops: [0, 0.55, 1],
+                        stops: [0, 0.12, 0.3],
                       ).createShader(r),
                       child: RepaintBoundary(
                         child: CustomPaint(

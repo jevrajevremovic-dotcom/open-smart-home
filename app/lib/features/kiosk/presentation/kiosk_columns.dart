@@ -272,13 +272,15 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
               key: const Key('kioskColumns'),
               color: scheme.surfaceContainerLow,
               child: SafeArea(
+                // Narrow: the drawer's button in a row of its own, top-left
+                // where the drawer comes from, so it never lands on a
+                // header's own controls (overview, room or details).
                 child: compact
-                    ? Stack(
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Positioned.fill(child: middle),
-                          Positioned(
-                            top: 8,
-                            right: 8,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                             child: IconButton.filledTonal(
                               key: const Key('kioskColumnsMenu'),
                               tooltip: context.l10n.navRooms,
@@ -287,6 +289,7 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
                                   _scaffold.currentState?.openDrawer(),
                             ),
                           ),
+                          Expanded(child: middle),
                         ],
                       )
                     : Row(
@@ -1419,41 +1422,53 @@ class _RoomColumn extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 4),
             child: RoomPhotoHeader(roomId: id, height: 200),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        // The room's name stays whole; its readings sit beside it when
+        // there is room, and under it on a narrow panel.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 16,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                roomId == kioskNoRoom ? l10n.roomNoRoom : room?.name ?? '',
-                key: const Key('kioskColumnsRoomTitle'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            Text(
+              roomId == kioskNoRoom ? l10n.roomNoRoom : room?.name ?? '',
+              key: const Key('kioskColumnsRoomTitle'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
-            if (summary.humidity != null) ...[
-              Icon(
-                Icons.water_drop_outlined,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
-              CountUpText(
-                value: summary.humidity!,
-                format: (v) => n(v, '%'),
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(width: 14),
-            ],
-            if (summary.temperature != null) ...[
-              Icon(Icons.thermostat, size: 18, color: scheme.onSurfaceVariant),
-              CountUpText(
-                value: summary.temperature!,
-                format: (v) => n(v, '°'),
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (summary.humidity != null) ...[
+                  Icon(
+                    Icons.water_drop_outlined,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  CountUpText(
+                    value: summary.humidity!,
+                    format: (v) => n(v, '%'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                if (summary.temperature != null) ...[
+                  Icon(
+                    Icons.thermostat,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  CountUpText(
+                    value: summary.temperature!,
+                    format: (v) => n(v, '°'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
         const SizedBox(height: 20),

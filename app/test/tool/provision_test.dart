@@ -203,7 +203,9 @@ void main() {
         await dir.delete(recursive: true);
       });
       final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-      final dart = flutterRoot == null ? 'dart' : '$flutterRoot/bin/dart';
+      // On Windows the SDK's launcher is dart.bat; Process.run needs the extension.
+      final exe = Platform.isWindows ? 'dart.bat' : 'dart';
+      final dart = flutterRoot == null ? exe : '$flutterRoot/bin/$exe';
       final report = '${dir.path}/zapisnik.md';
       final run = await Process.run(
         dart,

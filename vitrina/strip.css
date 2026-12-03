@@ -1249,3 +1249,19 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .nl-vide small { color: var(--muted); font-size: 13px; }
 .nl-odeljak .odmor-panel, .nl-odeljak .push-panel, .nl-odeljak .danger-zone { margin: 0; }
 @media (max-width: 560px) { .nl-glava { gap: 12px; padding: 16px; } .nl-glava > .nl-avatar { width: 52px; height: 52px; font-size: 28px; border-radius: 12px; } .nl-ime { flex-basis: calc(100% - 70px); } }
+
+/* ---------- dugmad: petrolej obris (izabran predlog G) ----------
+   Glavno dugme je petrolej okvir i tekst, ispuni se na prelaz; ostala su mirni sivi okvir bez senke.
+   Narandžasta ostaje za cene, logo i nalepnice. */
+:root, :root[data-theme="dark"] { --dugme: #1A8FAD; --dugme-tekst: #5CC3DA; --dugme-meko: rgba(14, 116, 144, .22); --dugme-okvir: #3A3A3A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --dugme: #1A8FAD; --dugme-tekst: #5CC3DA; --dugme-meko: rgba(14, 116, 144, .22); --dugme-okvir: #3A3A3A; } }
+:root[data-theme="light"] { --dugme: #0E7490; --dugme-tekst: #0B5E75; --dugme-meko: rgba(14, 116, 144, .1); --dugme-okvir: #D4D4CE; }
+.btn { box-shadow: none; border-color: var(--dugme-okvir); }
+.btn:hover { box-shadow: 3px 3px 0 var(--dugme-okvir); }
+.btn-primary { background: transparent; color: var(--dugme-tekst); border-color: var(--dugme); }
+.btn-primary.btn-sm { border-width: 2px; }
+.btn-primary:hover { background: var(--dugme-meko); box-shadow: 3px 3px 0 var(--dugme); filter: none; }
+.btn-ghost { border-color: var(--line); }
+/* početna je uvek tamna: tu dugme koristi tamne vrednosti i u svetloj temi */
+.gs-hero .btn-primary { color: #5CC3DA; border-color: #1A8FAD; }
+.gs-hero .btn-primary:hover { background: rgba(14, 116, 144, .22); box-shadow: 3px 3px 0 #1A8FAD; }

@@ -1265,3 +1265,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 /* početna je uvek tamna: tu dugme koristi tamne vrednosti i u svetloj temi */
 .gs-hero .btn-primary { color: #5CC3DA; border-color: #1A8FAD; }
 .gs-hero .btn-primary:hover { background: rgba(14, 116, 144, .22); box-shadow: 3px 3px 0 #1A8FAD; }
+/* svetla tema: puno petrolej dugme sa belim tekstom (predlog F); tamna ostaje obris (G) */
+:root[data-theme="light"] .btn-primary { background: #0E7490; color: #FFFFFF; border-color: #0E7490; }
+:root[data-theme="light"] .btn-primary:hover { background: #0B6680; box-shadow: 3px 3px 0 #0F0F0F; }
+:root[data-theme="light"] .btn:not(.btn-primary):hover { box-shadow: 3px 3px 0 #0E7490; }

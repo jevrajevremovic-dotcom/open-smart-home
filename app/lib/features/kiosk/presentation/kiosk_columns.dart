@@ -43,6 +43,7 @@ import '../../devices/presentation/device_detail_screen.dart'
     show deviceControlsFor;
 import '../../devices/presentation/device_presentation.dart';
 import '../../devices/presentation/device_state_layer.dart';
+import '../../devices/presentation/switch_on_spread.dart';
 import '../../energy/application/energy_providers.dart';
 import '../../energy/data/energy_repository.dart';
 import '../../energy/presentation/energy_format.dart';
@@ -1607,24 +1608,28 @@ class _AccessoryCardState extends ConsumerState<_AccessoryCard> {
     void toggle() => _toggle(d);
     void showDetails() =>
         ref.read(kioskColumnsDeviceProvider.notifier).select(group.key);
-    // A light turning on glows once in its colour.
-    return OnGlow(
-      on: on && d.kind.isLight,
-      color: accent.icon,
-      radius: 22,
-      child: Material(
-        key: ValueKey('kioskColumnsDevice-${group.key}'),
-        color: scheme.surface,
-        elevation: selected ? 3 : 0,
-        shadowColor: scheme.shadow.withValues(alpha: 0.2),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
+    return Material(
+      key: ValueKey('kioskColumnsDevice-${group.key}'),
+      color: scheme.surface,
+      elevation: selected ? 3 : 0,
+      shadowColor: scheme.shadow.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: selected ? scheme.primary : scheme.outlineVariant,
+          width: selected ? 2 : 1,
         ),
-        clipBehavior: Clip.antiAlias,
+      ),
+      clipBehavior: Clip.antiAlias,
+      // Switching on, the device's colour spreads from the icon and
+      // settles (the same moment as the phone's tile).
+      child: SpreadWash(
+        on: on,
+        color: accent.container.withValues(
+          alpha: theme.brightness == Brightness.dark ? 0.22 : 0.45,
+        ),
+        origin: const Offset(40, 36),
+        animate: kioskMotion(context, ref),
         // How bright the lamp is, how far the blind is down.
         child: DeviceStateLayer(
           device: d,

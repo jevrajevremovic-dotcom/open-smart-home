@@ -44,6 +44,7 @@
       { "name": "tile-selected", "value": "0 2px 6px rgba(0,0,0,0.2)", "purpose": "A selected device tile lifts slightly (Material elevation 3, shadow at 20 %), with a 2px terracotta outline." }
     ],
     "motion": [
+      { "name": "switch-on-spread", "value": "600ms cubic-bezier(0.16, 1, 0.3, 1), radial from the icon", "purpose": "The one authored moment: a device turning on spreads its colour from the icon across the card (panel: a wash that settles over 900ms). Off: 200ms fade. Reduced motion: 200ms crossfade." },
       { "name": "state-quick", "value": "200ms ease-out", "purpose": "Selection rings, small state changes." },
       { "name": "panel-switch", "value": "240-260ms fade-through, easeOutCubic slide 6-8 %", "purpose": "Wall panel: changing room or the detail column." },
       { "name": "greeting", "value": "800ms crossfade", "purpose": "The greeting turning with the time of day." },

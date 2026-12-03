@@ -20,6 +20,7 @@ import 'device_actions.dart';
 import 'device_detail_screen.dart' show deviceHeroTag;
 import 'device_sheet.dart';
 import 'device_state_layer.dart';
+import 'switch_on_spread.dart';
 import 'device_presentation.dart';
 
 /// Compact card for one device. Watches only its own device, so a state
@@ -154,13 +155,13 @@ class _DeviceCardState extends ConsumerState<_DeviceCard> {
       label: '${widget.name}, $statusText',
       button: true,
       excludeSemantics: action == null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(AppTheme.tileRadius),
-        ),
+      // Switching on, the glow spreads out from the icon.
+      child: SpreadFill(
+        color: fill,
+        on: tone == DeviceTone.active,
+        origin: const Offset(34, 34),
+        borderRadius: BorderRadius.circular(AppTheme.tileRadius),
+        animate: !MediaQuery.disableAnimationsOf(context),
         child: Material(
           type: MaterialType.transparency,
           borderRadius: BorderRadius.circular(AppTheme.tileRadius),

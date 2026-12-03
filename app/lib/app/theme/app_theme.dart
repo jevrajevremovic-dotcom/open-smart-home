@@ -25,7 +25,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
     onWarning: Colors.white,
     critical: Color(0xFFBA1A1A),
     onCritical: Colors.white,
-    unavailable: Color(0xFF6F7975),
+    unavailable: Color(0xFF7B7570),
     onUnavailable: Colors.white,
   );
 
@@ -36,8 +36,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
     onWarning: Color(0xFF4A2800),
     critical: Color(0xFFFFB4AB),
     onCritical: Color(0xFF690005),
-    unavailable: Color(0xFFA9B3AE),
-    onUnavailable: Color(0xFF1B2421),
+    unavailable: Color(0xFFB5AFA9),
+    onUnavailable: Color(0xFF231F1B),
   );
 
   final Color ok;
@@ -343,12 +343,12 @@ abstract final class AppTheme {
   static final ColorScheme _oledScheme = _darkScheme.copyWith(
     surface: Colors.black,
     surfaceContainerLowest: Colors.black,
-    surfaceContainerLow: const Color(0xFF111113),
-    surfaceContainer: const Color(0xFF17171A),
-    surfaceContainerHigh: const Color(0xFF1E1E22),
-    surfaceContainerHighest: const Color(0xFF27272C),
+    surfaceContainerLow: const Color(0xFF13110E),
+    surfaceContainer: const Color(0xFF1A1714),
+    surfaceContainerHigh: const Color(0xFF211E1B),
+    surfaceContainerHighest: const Color(0xFF2A2724),
     secondaryContainer: const Color(0xFF26231F),
-    outlineVariant: const Color(0xFF2A2A2F),
+    outlineVariant: const Color(0xFF2D2A27),
   );
 
   static ColorScheme _accented(ColorScheme base, Color? accent) {
@@ -399,17 +399,19 @@ abstract final class AppTheme {
         onPrimaryContainer: const Color(0xFFFFDCC4),
         secondaryContainer: const Color(0xFF34302C),
         onSecondaryContainer: const Color(0xFFF1E4D6),
-        // "Bubble" dark: near-black page, solid grey cards (as the kiosk).
-        surface: const Color(0xFF0E0E10),
+        // "Bubble" dark, lit like a room in the evening: a warm near-black
+        // page and solid cards tinted toward the hearth (as the kiosk).
+        // Lightness matches the old neutral greys, so contrast is unchanged.
+        surface: const Color(0xFF100E0B),
         onSurface: const Color(0xFFF2F0EC),
         onSurfaceVariant: const Color(0xFFB4B0AA),
-        surfaceContainerLowest: const Color(0xFF09090A),
-        surfaceContainerLow: const Color(0xFF1C1C1F),
-        surfaceContainer: const Color(0xFF242428),
-        surfaceContainerHigh: const Color(0xFF2C2C30),
-        surfaceContainerHighest: const Color(0xFF36363B),
+        surfaceContainerLowest: const Color(0xFF0B0907),
+        surfaceContainerLow: const Color(0xFF1F1C19),
+        surfaceContainer: const Color(0xFF272421),
+        surfaceContainerHigh: const Color(0xFF2F2C29),
+        surfaceContainerHighest: const Color(0xFF3A3632),
         outline: const Color(0xFF85827C),
-        outlineVariant: const Color(0xFF34343A),
+        outlineVariant: const Color(0xFF383430),
       );
 
   static ThemeData _build(

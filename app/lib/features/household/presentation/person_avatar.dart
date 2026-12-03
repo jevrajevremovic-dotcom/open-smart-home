@@ -94,7 +94,7 @@ class PersonAvatar extends ConsumerWidget {
                     // both themes and on glass.
                     color: home
                         ? const Color(0xFF1B8A45)
-                        : const Color(0xFF6F7975),
+                        : const Color(0xFF7B7570),
                     border: Border.all(color: Colors.white, width: 1.5),
                   ),
                   child: Icon(

@@ -15,12 +15,14 @@ colors:
   sand: "#F1E4D6"
   hearth-ink: "#26221E"
   ink-muted: "#6B6258"
-  night-page: "#0E0E10"
-  night-card: "#1C1C1F"
+  night-page: "#100E0B"
+  night-card: "#1F1C19"
+  night-raised: "#2F2C29"
   night-ink: "#F2F0EC"
   status-ok: "#1B7F3B"
   status-warning: "#B45F06"
   status-critical: "#BA1A1A"
+  status-unavailable: "#7B7570"
   lamp-glow: "#FFD98A"
   lamp-glow-icon: "#B07A0E"
   cool-air: "#CFE6FF"
@@ -164,7 +166,7 @@ A warm, clay-and-linen palette with one terracotta voice and a family of soft pa
 - **Pebble** ({colors.pebble}): outlined-button borders, low-emphasis decoration (the light-theme snowflakes).
 - **Sand** ({colors.sand}): secondary container, e.g. badges and quiet highlights.
 - **Hearth Ink / Ink Muted** ({colors.hearth-ink}, {colors.ink-muted}): primary and secondary text; muted text is never lighter than this.
-- **Night Page / Night Card / Night Ink** ({colors.night-page}, {colors.night-card}, {colors.night-ink}): the dark theme's near-black page, solid grey cards and warm white text. An OLED variant drops the page and cards to true black.
+- **Night Page / Night Card / Night Raised / Night Ink** ({colors.night-page}, {colors.night-card}, {colors.night-raised}, {colors.night-ink}): the dark theme's near-blacks are tinted toward the hearth (OKLCH hue ~65, chroma ≤ 0.01), so the screen reads as a room in evening light rather than a black panel. The kiosk's dark cards use the same three. Their lightness matches plain greys, so contrast is the same. An OLED variant drops the page to true black and keeps the cards warm.
 
 ### Device glow (the "on" family)
 Each kind of device has a pastel fill, a dark text tone and an icon tone; all pairs keep ≥ 4.5:1 for text and ≥ 3:1 for the icon on its disc.
@@ -177,11 +179,14 @@ Each kind of device has a pastel fill, a dark text tone and an icon tone; all pa
 
 ### Status
 - **OK / Warning / Critical** ({colors.status-ok}, {colors.status-warning}, {colors.status-critical}): connection, batteries, alarms and leaks; dark-theme tones are lighter equivalents.
+- **Unavailable** ({colors.status-unavailable}): a device that is offline or unknown. A warm grey, so it sits with the linen rather than looking clinical; 4.5:1 on a white card.
 
 ### Named Rules
 **The Glow Means On Rule.** A device pastel appears only when that device is on (or needs attention). An off device is a white tile with a muted icon. Never use a glow colour as decoration.
 
 **The Night Keeps The Pastels Rule.** In dark mode, on-tiles keep their light-mode pastels: bright cards on a near-black page are the clearest "this is on".
+
+**The No Cold Grey Rule.** Every neutral, light or dark, leans warm (hue 60–80). A blue or green grey anywhere is a bug. Strong colour stays reserved for meaning: on, attention, the primary action.
 
 **The Pair Every Colour Rule.** Status colour never carries meaning alone; it always comes with an icon or words.
 

@@ -68,15 +68,21 @@ void main() {
     );
     expect((climate['attributes']! as Map)['temperature'], 23.5);
 
-    // The light's round icon switches it; the card shows it on the right.
+    // A tap on the light's card switches it; its info button shows it on
+    // the right.
     expect(server.stateForTest('light.living_room_main'), 'on');
     await tester.tap(
       find.byKey(const ValueKey('kioskColumnsToggle-light.living_room_main')),
     );
     await settle(tester, 4);
     expect(server.stateForTest('light.living_room_main'), 'off');
+    // Switched in passing: Undo puts it back.
+    expect(find.text(en.onNowTurnedOff('Glavno svetlo')), findsOneWidget);
+    await tapKey(tester, 'kioskCardUndo');
+    await settle(tester, 4);
+    expect(server.stateForTest('light.living_room_main'), 'on');
     await tester.tap(
-      find.byKey(const ValueKey('kioskColumnsDevice-light.living_room_main')),
+      find.byKey(const ValueKey('kioskColumnsInfo-light.living_room_main')),
     );
     await settle(tester, 4);
     expect(
@@ -102,6 +108,44 @@ void main() {
     await tapKey(tester, 'kioskAssist');
     await settle(tester, 4);
     expect(find.byKey(const Key('assistSheet')), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('calendar: the next days as a list, the month a tap away', (
+    tester,
+  ) async {
+    await kiosk(tester, const Size(1600, 1000));
+    final overview = find
+        .descendant(
+          of: find.byKey(const Key('kioskColumnsOverview')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('kioskCalendarMonth')),
+      300,
+      scrollable: overview,
+    );
+    expect(find.byKey(const Key('kioskCalendarDialog')), findsNothing);
+    await tapKey(tester, 'kioskCalendarMonth');
+    await settle(tester, 4);
+    expect(find.byKey(const Key('kioskCalendarDialog')), findsOneWidget);
+    await tapKey(tester, 'kioskCalendarClose');
+    await settle(tester, 4);
+    expect(find.byKey(const Key('kioskCalendarDialog')), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('automations live under More, not in the left column', (
+    tester,
+  ) async {
+    await kiosk(tester, const Size(1600, 1000));
+    expect(find.text(en.automationsTitle), findsNothing);
+    await tapKey(tester, 'kioskExtras');
+    await settle(tester, 4);
+    await tapKey(tester, 'extraAutomations');
+    await settle(tester, 4);
+    expect(find.byKey(const Key('automationsSheet')), findsOneWidget);
     await unmount(tester);
   });
 
@@ -179,15 +223,13 @@ void main() {
   ) async {
     final container = await kiosk(tester, const Size(1600, 1000));
     expect(find.byKey(const Key('kioskColumnsOverview')), findsOneWidget);
-    // Cameras first, then weather, music and the calendar.
-    expect(find.byKey(const Key('kioskColumnsCameras')), findsOneWidget);
+    // Weather, the calendar and music first; the cameras, a glance, last.
     final overview = find
         .descendant(
           of: find.byKey(const Key('kioskColumnsOverview')),
           matching: find.byType(Scrollable),
         )
         .first;
-    double top(Finder f) => tester.getTopLeft(f).dy;
     for (final f in [
       find.byType(WeatherSection),
       find.byKey(const Key('nowPlayingCard')),
@@ -198,12 +240,12 @@ void main() {
     }
     await tester.scrollUntilVisible(
       find.byKey(const Key('kioskColumnsCameras')),
-      -300,
+      300,
       scrollable: overview,
     );
     expect(
-      top(find.byKey(const Key('kioskColumnsCameras'))),
-      lessThan(top(find.byType(WeatherSection))),
+      container.read(kioskSettingsProvider).homeCards.last,
+      HomeCard.cameras,
     );
     // The home's thermostat on the right.
     expect(
@@ -268,7 +310,17 @@ void main() {
     tester,
   ) async {
     final container = await kiosk(tester, const Size(1600, 1000));
-    expect(find.byKey(const Key('kioskColumnsCameras')), findsOneWidget);
+    // Last on the overview.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('kioskColumnsCameras')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('kioskColumnsOverview')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     final driveway = find.byKey(
       const ValueKey('kioskColumnsCamera-camera.driveway'),
     );
@@ -290,7 +342,16 @@ void main() {
   ) async {
     await kiosk(tester, const Size(1600, 1000));
     final none = find.byKey(const ValueKey('kioskColumnsRoom-none'));
-    await tester.ensureVisible(none);
+    await tester.scrollUntilVisible(
+      none,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('kioskColumnsLeft')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(none);
     await settle(tester, 4);
     expect(
@@ -405,8 +466,8 @@ void main() {
     await tapKey(tester, 'kioskHomeCardsSave');
     await settle(tester, 3);
     expect(container.read(kioskSettingsProvider).homeCards, [
-      HomeCard.media,
       HomeCard.calendar,
+      HomeCard.media,
       HomeCard.lists,
       HomeCard.floorPlan,
     ]);

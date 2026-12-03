@@ -153,10 +153,13 @@ class _HomeSwitcher extends ConsumerWidget {
 
 /// The home in one sentence under the greeting. A room that needs fresh air
 /// is said at the end, a shade stronger, rather than in a card of its own:
-/// the phone keeps its first screen for controls. (The wall panel keeps
-/// its air card, with a tap to the sensor.)
-class _HomeSentence extends ConsumerWidget {
-  const _HomeSentence();
+/// the phone keeps its first screen for controls, and the wall panel
+/// says it the same way. [style] overrides the phone's body text.
+class HomeSentence extends ConsumerWidget {
+  const HomeSentence({super.key, this.style, this.padding});
+
+  final TextStyle? style;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,7 +170,7 @@ class _HomeSentence extends ConsumerWidget {
         a.co2 ? l10n.homeSayAir(a.place) : l10n.homeSayDamp(a.place),
     ];
     return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      padding: padding ?? const EdgeInsets.only(top: 4, bottom: 4),
       child: Text.rich(
         TextSpan(
           text: ref.watch(homeSentenceProvider(l10n)),
@@ -183,10 +186,12 @@ class _HomeSentence extends ConsumerWidget {
           ],
         ),
         key: const Key('homeSentence'),
-        style: theme.textTheme.bodyLarge?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          height: 1.4,
-        ),
+        style:
+            style ??
+            theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
       ),
     );
   }
@@ -385,7 +390,7 @@ class DashboardBody extends ConsumerWidget {
       case DashboardCard.summary:
         return [
           if (!kiosk) box(const UpdateBanner()),
-          if (!kiosk) box(const _HomeSentence()),
+          if (!kiosk) box(const HomeSentence()),
           if (!kiosk) box(const OnNowStrip(padding: EdgeInsets.only(top: 12))),
           box(const DashboardSummaryRow()),
         ];

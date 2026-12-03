@@ -7617,6 +7617,48 @@ abstract class AppLocalizations {
   /// **'{name} is using the panel'**
   String kioskPersonButton(String name);
 
+  /// No description provided for @kioskToolAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm'**
+  String get kioskToolAlarm;
+
+  /// No description provided for @kioskAssistShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask or search'**
+  String get kioskAssistShort;
+
+  /// No description provided for @kioskDeviceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get kioskDeviceDetails;
+
+  /// No description provided for @kioskRoomAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Something needs attention'**
+  String get kioskRoomAlert;
+
+  /// No description provided for @kioskTurnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on: {name}'**
+  String kioskTurnedOn(String name);
+
+  /// No description provided for @kioskDeviceParts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} parts of one device'**
+  String kioskDeviceParts(int count);
+
+  /// No description provided for @kioskCalendarMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole month'**
+  String get kioskCalendarMonth;
+
   /// No description provided for @kioskPersonEnterPin.
   ///
   /// In en, this message translates to:

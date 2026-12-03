@@ -6,6 +6,7 @@ import 'package:open_smart_home/app/router/app_router.dart';
 import 'package:open_smart_home/features/extras/celebrations.dart';
 import 'package:open_smart_home/features/kiosk/application/kiosk_controller.dart';
 import 'package:open_smart_home/features/kiosk/application/kiosk_people.dart';
+import 'package:open_smart_home/features/kiosk/presentation/kiosk_columns.dart';
 
 import '../../widgets/app_widget_test.dart'
     show en, goTo, pumpApp, settle, unmount;
@@ -48,7 +49,7 @@ void main() {
     expect(container.read(celebrationProvider), Celebration.confetti);
     expect(find.byKey(const ValueKey('celebration-confetti')), findsOneWidget);
 
-    // Untouched for a while: it fades and stops drawing; a touch, again.
+    // A while later it fades and stops drawing; back on the overview, again.
     double opacity() => tester
         .widget<AnimatedOpacity>(
           find.ancestor(
@@ -61,8 +62,10 @@ void main() {
     await tester.pump(CelebrationLayer.showFor);
     await settle(tester, 40);
     expect(opacity(), 0);
-    await tester.tapAt(const Offset(640, 400));
-    await settle(tester, 2);
+    container.read(kioskColumnsRoomProvider.notifier).select('kitchen');
+    await settle(tester, 4);
+    container.read(kioskColumnsRoomProvider.notifier).select(null);
+    await settle(tester, 4);
     expect(opacity(), 1);
 
     await container.read(seasonalProvider.notifier).set(false);

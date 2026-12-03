@@ -5,8 +5,10 @@ import '../../clap/clap_detector.dart';
 /// The one extra thing the always-on screen shows under the clock.
 enum AodFocus { none, nextEvent, list, device, energy, media, home }
 
-/// Cards of the kiosk's home overview.
-enum HomeCard { cameras, weather, media, calendar, lists, floorPlan }
+/// Cards of the kiosk's home overview, in their default order: the day
+/// first, the cameras (a glance) last. Stored by name, so the order here
+/// can change.
+enum HomeCard { weather, calendar, media, lists, floorPlan, cameras }
 
 /// What wakes the idle kiosk screen besides a touch.
 enum ApproachWake { off, sensor, camera }

@@ -311,6 +311,11 @@ abstract final class AppTheme {
   /// also used on wall-mounted tablets.
   static const double minTouchTarget = 52;
 
+  /// The app's face: Atkinson Hyperlegible Next (bundled, SIL OFL), drawn
+  /// for low vision. Distinct I/l/1 and 0/O matter on a panel read by
+  /// grandparents and children from across the room.
+  static const fontFamily = 'AtkinsonHyperlegibleNext';
+
   /// Corner radius of cards and tiles.
   static const double cardRadius = 24;
 
@@ -423,17 +428,33 @@ abstract final class AppTheme {
     final base = Typography.englishLike2021.merge(
       ThemeData(useMaterial3: true, colorScheme: scheme).textTheme,
     );
-    TextStyle? tight(TextStyle? s, FontWeight w, [double spacing = -0.2]) =>
+    TextStyle? tight(TextStyle? s, FontWeight w, [double spacing = 0]) =>
         s?.copyWith(fontWeight: w, letterSpacing: spacing);
+    // Atkinson Hyperlegible is spaced open on purpose (letters never touch
+    // for low vision): only the big sizes are drawn in a little, and body
+    // text loses Material's extra tracking meant for Roboto.
     final tightened = base.copyWith(
-      displaySmall: tight(base.displaySmall, FontWeight.w600, -0.8),
-      headlineLarge: tight(base.headlineLarge, FontWeight.w600, -0.6),
-      headlineMedium: tight(base.headlineMedium, FontWeight.w600, -0.5),
-      headlineSmall: tight(base.headlineSmall, FontWeight.w600, -0.4),
-      titleLarge: tight(base.titleLarge, FontWeight.w600, -0.3),
+      displayLarge: tight(base.displayLarge, FontWeight.w400, -0.5),
+      displayMedium: tight(base.displayMedium, FontWeight.w400, -0.4),
+      displaySmall: tight(base.displaySmall, FontWeight.w600, -0.5),
+      headlineLarge: tight(base.headlineLarge, FontWeight.w600, -0.4),
+      headlineMedium: tight(base.headlineMedium, FontWeight.w600, -0.3),
+      headlineSmall: tight(base.headlineSmall, FontWeight.w600, -0.2),
+      titleLarge: tight(base.titleLarge, FontWeight.w600, -0.1),
       titleMedium: tight(base.titleMedium, FontWeight.w600),
-      titleSmall: tight(base.titleSmall, FontWeight.w600, -0.1),
-      labelLarge: tight(base.labelLarge, FontWeight.w600, 0),
+      titleSmall: tight(base.titleSmall, FontWeight.w600),
+      bodyLarge: base.bodyLarge?.copyWith(letterSpacing: 0.1),
+      bodyMedium: base.bodyMedium?.copyWith(letterSpacing: 0.1),
+      // The smallest running text (status lines, captions) is read from
+      // arm's length by older eyes: 13, not Material's 12.
+      bodySmall: base.bodySmall?.copyWith(
+        fontSize: 13,
+        height: 18 / 13,
+        letterSpacing: 0.15,
+      ),
+      labelLarge: tight(base.labelLarge, FontWeight.w600),
+      labelMedium: base.labelMedium?.copyWith(letterSpacing: 0.2),
+      labelSmall: base.labelSmall?.copyWith(letterSpacing: 0.3),
     );
     // Digits of equal width everywhere: a clock, a temperature or watts do
     // not jitter as they change.
@@ -455,11 +476,12 @@ abstract final class AppTheme {
       labelLarge: tabular(tightened.labelLarge),
       labelMedium: tabular(tightened.labelMedium),
       labelSmall: tabular(tightened.labelSmall),
-    );
+    ).apply(fontFamily: fontFamily);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: fontFamily,
       textTheme: text,
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,

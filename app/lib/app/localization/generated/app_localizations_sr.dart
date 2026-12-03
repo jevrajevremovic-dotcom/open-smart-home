@@ -4456,6 +4456,31 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get kioskToolAlarm => 'Alarm';
+
+  @override
+  String get kioskAssistShort => 'Pitaj ili traži';
+
+  @override
+  String get kioskDeviceDetails => 'Detalji';
+
+  @override
+  String get kioskRoomAlert => 'Nešto traži pažnju';
+
+  @override
+  String kioskTurnedOn(String name) {
+    return 'Upaljeno: $name';
+  }
+
+  @override
+  String kioskDeviceParts(int count) {
+    return '$count dela jednog uređaja';
+  }
+
+  @override
+  String get kioskCalendarMonth => 'Ceo mesec';
+
+  @override
   String kioskPersonEnterPin(String name) {
     return 'PIN — $name';
   }

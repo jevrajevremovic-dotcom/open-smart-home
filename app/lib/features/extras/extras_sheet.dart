@@ -8,6 +8,7 @@ import '../devices/presentation/zigbee_map_screen.dart';
 import '../../app/localization/l10n.dart';
 import '../kiosk/application/kiosk_controller.dart';
 import '../restricted/application/restricted_mode.dart';
+import 'automations_sheet.dart';
 import 'batteries.dart';
 import 'bedtime.dart';
 import 'coming_home.dart';
@@ -63,6 +64,14 @@ class _ExtrasSheet extends ConsumerWidget {
           icon: Icons.history,
           label: l10n.activityTitle,
           open: (context) => context.push(AppRoutes.activity),
+        ),
+      // The wall panel keeps its left column for rooms and scenes.
+      if (!restricted && kiosk)
+        (
+          key: const Key('extraAutomations'),
+          icon: Icons.schedule,
+          label: l10n.automationsTitle,
+          open: showAutomations,
         ),
       if (!restricted && !kiosk)
         (

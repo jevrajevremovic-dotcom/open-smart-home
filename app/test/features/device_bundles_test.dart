@@ -148,8 +148,9 @@ void main() {
       find.byKey(const ValueKey('kioskColumnsDevice-button.fryer_start')),
       findsNothing,
     );
+    // Its details from the card's info button (a tap on the card switches).
     await tester.tap(
-      find.byKey(const ValueKey('kioskColumnsDevice-group:d_fryer')),
+      find.byKey(const ValueKey('kioskColumnsInfo-group:d_fryer')),
     );
     await settle(tester, 4);
     expect(find.byKey(const ValueKey('kioskBundle-group:d_fryer')), findsOne);
@@ -167,7 +168,7 @@ void main() {
       findsOneWidget,
     );
 
-    // Its main switch, from the card's round icon.
+    // Its main switch, from a tap on the card.
     expect(server.stateForTest('switch.fryer'), 'off');
     await tester.tap(
       find.byKey(const ValueKey('kioskColumnsToggle-switch.fryer')),

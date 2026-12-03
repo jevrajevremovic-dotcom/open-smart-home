@@ -4432,6 +4432,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get kioskToolAlarm => 'Alarm';
+
+  @override
+  String get kioskAssistShort => 'Ask or search';
+
+  @override
+  String get kioskDeviceDetails => 'Details';
+
+  @override
+  String get kioskRoomAlert => 'Something needs attention';
+
+  @override
+  String kioskTurnedOn(String name) {
+    return 'Turned on: $name';
+  }
+
+  @override
+  String kioskDeviceParts(int count) {
+    return '$count parts of one device';
+  }
+
+  @override
+  String get kioskCalendarMonth => 'Whole month';
+
+  @override
   String kioskPersonEnterPin(String name) {
     return 'PIN — $name';
   }

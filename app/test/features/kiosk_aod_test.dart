@@ -65,7 +65,13 @@ void main() {
     expect(find.byKey(const Key('kioskScreensaver')), findsOneWidget);
     expect(find.byKey(const Key('aodClock')), findsOneWidget);
     expect(find.byKey(const Key('aodWeather')), findsOneWidget);
-    expect(find.textContaining('Mleko'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('kioskScreensaver')),
+        matching: find.textContaining('Mleko'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('kioskScreensaver')));
     await settle(tester, 2);

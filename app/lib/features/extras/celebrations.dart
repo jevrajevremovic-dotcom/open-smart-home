@@ -66,10 +66,11 @@ final celebrationProvider = Provider<Celebration?>((ref) {
   return seasonFor(ref.watch(kioskNowProvider));
 });
 
-/// Falling snow, confetti or pumpkins over the wall panel; never in the
-/// way of a tap. They fall for [showFor] after the panel wakes or is
-/// touched, then fade away, so an idle panel is not drawing all day; and
-/// never while the screen is dimmed or motion is reduced.
+/// Falling snow, confetti or pumpkins in the sky band behind the wall
+/// panel's greeting (never over text or a control), fading out at its
+/// bottom edge. They fall for [showFor] after the panel wakes or the
+/// overview comes back, then fade away, so an idle panel is not drawing all
+/// day; and never while the screen is dimmed or motion is reduced.
 class CelebrationLayer extends ConsumerStatefulWidget {
   const CelebrationLayer({super.key});
 
@@ -125,10 +126,7 @@ class _CelebrationLayerState extends ConsumerState<CelebrationLayer>
     final moving = kioskMotion(context, ref);
     final run = kind != null && moving;
     if (!run && _ticker.isActive) _ticker.stop();
-    // Touches pass through; they only start another fall.
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _again(),
+    return IgnorePointer(
       child: !run
           ? const SizedBox.expand()
           : AnimatedOpacity(
@@ -140,12 +138,36 @@ class _CelebrationLayerState extends ConsumerState<CelebrationLayer>
               child: Builder(
                 builder: (context) {
                   if (_falling && !_ticker.isActive) _ticker.start();
-                  return IgnorePointer(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        key: ValueKey('celebration-${kind.name}'),
-                        size: Size.infinite,
-                        painter: _FallPainter(kind, _time),
+                  // Stays inside the band (pieces sway past its sides)
+                  // and fades out toward its bottom edge.
+                  return ClipRect(
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (r) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
+                        ],
+                        stops: [0, 0.55, 1],
+                      ).createShader(r),
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          key: ValueKey('celebration-${kind.name}'),
+                          size: Size.infinite,
+                          painter: _FallPainter(
+                            kind,
+                            _time,
+                            // White snow vanishes on a light sky: a soft
+                            // tone from the theme there.
+                            flake:
+                                Theme.of(context).brightness == Brightness.light
+                                ? Theme.of(context).colorScheme.outline
+                                : Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   );
@@ -158,9 +180,13 @@ class _CelebrationLayerState extends ConsumerState<CelebrationLayer>
 
 /// Everything is a function of time: no per-frame state to keep.
 class _FallPainter extends CustomPainter {
-  _FallPainter(this.kind, this.time) : super(repaint: time);
+  _FallPainter(this.kind, this.time, {this.flake = Colors.white})
+    : super(repaint: time);
 
   final Celebration kind;
+
+  /// Colour of a snowflake.
+  final Color flake;
   final ValueNotifier<double> time;
 
   static final _random = math.Random(7);
@@ -186,20 +212,26 @@ class _FallPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = time.value;
     final paint = Paint();
-    for (var i = 0; i < _count; i++) {
+    // Drawn for a full screen; a short band gets fewer pieces, falling at
+    // the same speed.
+    final scale = (size.height / 800).clamp(0.3, 1.0);
+    final count = (_count * scale).round();
+    for (var i = 0; i < count; i++) {
       final s = _seeds[i];
       // Seconds to cross the screen, and where along it this one is.
-      final crossing = switch (kind) {
-        Celebration.snow => 14 + 10 * s[0],
-        Celebration.confetti => 7 + 5 * s[0],
-        Celebration.halloween => 22 + 12 * s[0],
-      };
+      final crossing =
+          scale *
+          switch (kind) {
+            Celebration.snow => 14 + 10 * s[0],
+            Celebration.confetti => 7 + 5 * s[0],
+            Celebration.halloween => 22 + 12 * s[0],
+          };
       final y = ((s[1] + t / crossing) % 1) * (size.height + 60) - 30;
       final sway = math.sin(t * (0.6 + s[2]) + s[3] * 6.3) * 24;
       final x = s[4] * size.width + sway;
       switch (kind) {
         case Celebration.snow:
-          paint.color = Colors.white.withValues(alpha: 0.35 + 0.4 * s[2]);
+          paint.color = flake.withValues(alpha: 0.35 + 0.4 * s[2]);
           canvas.drawCircle(Offset(x, y), 1.5 + 3 * s[3], paint);
         case Celebration.confetti:
           paint.color = _confetti[i % _confetti.length].withValues(alpha: 0.8);
@@ -254,5 +286,6 @@ class _FallPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FallPainter old) => old.kind != kind;
+  bool shouldRepaint(_FallPainter old) =>
+      old.kind != kind || old.flake != flake;
 }

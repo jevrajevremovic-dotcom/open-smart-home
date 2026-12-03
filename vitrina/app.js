@@ -592,11 +592,14 @@ function ishodLicitacije(o) {
 function vlasnikDugmad(o) {
   const cena = o.licitacija ? "" : `<button class="btn" data-nova-cena="${o.id}">${ikona("tag")}Promeni cenu</button>`;
   if (!SERVER) return `<span class="muted small">Ovo je tvoj oglas.</span>${cena}`;
-  return `${istekHtml(o)}<div class="uvid" id="uvidOglasa" aria-live="polite"></div><button class="btn btn-primary" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
+  // Panel vlasnika: istek i uvid preko cele širine, pa glavno dugme i ravnomerna mreža ostalih (ne razvlači se na srednjim ekranima)
+  return `<div class="vlasnik">${istekHtml(o)}<div class="uvid" id="uvidOglasa" aria-live="polite"></div>
+    <button class="btn btn-primary vlasnik-glavno" data-status="${o.id}:sold">${ikona("check")}Označi kao prodato</button>
+    <div class="vlasnik-akcije">
     ${o.status === "active" || !o.status ? `<button class="btn" data-izmeni-oglas="${o.id}">${ikona("tag")}Izmeni oglas</button>` : ""}${cena}
     ${(o.status === "active" || !o.status) && !o.licitacija ? `<button class="btn" data-nosim-otvori="${o.id}">${ikona("calendar")}Nosim na događaj</button>` : ""}
     <button class="btn" data-provera-otvori="${o.id}">${ikona("camera")}${o.provera ? "Fotografija za proveru" : "Slikaj za proveru"}</button>
-    <button class="btn btn-ghost" data-status="${o.id}:removed">${ikona("trash")}Ukloni oglas</button>`;
+    <button class="btn btn-ghost" data-status="${o.id}:removed">${ikona("trash")}Ukloni oglas</button></div></div>`;
 }
 
 function listaZelja() {
@@ -1176,7 +1179,7 @@ function istekHtml(o) {
   const dana = Math.max(0, Math.ceil((o.istice - Date.now()) / 864e5));
   const moze = Date.now() - (o.svez || 0) >= 7 * 864e5;
   const sledece = new Date((o.svez || 0) + 7 * 864e5).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "short" });
-  return `<div class="istek ${dana <= 5 ? "uskoro" : ""}" style="width:100%">${ikona("clock", "sm")}<span>Oglas važi još <b>${dana} ${dana === 1 ? "dan" : "dana"}</b>.
+  return `<div class="istek ${dana <= 5 ? "uskoro" : ""}">${ikona("clock", "sm")}<span>Oglas važi još <b>${dana} ${dana === 1 ? "dan" : "dana"}</b>.
     ${moze ? "Osveži ga: ide na vrh liste „Novo“ i važi još 60 dana." : `Sledeće osvežavanje: ${esc(sledece)}.`}</span>
     <button class="btn btn-sm-o" data-osvezi="${o.id}" ${moze ? "" : "disabled"}>${ikona("arrow", "sm")}Osveži i produži</button></div>`;
 }

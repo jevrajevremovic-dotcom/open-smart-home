@@ -1137,3 +1137,14 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .nf-prekidac input[type=checkbox] { width: 44px; height: 26px; min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 999px; box-shadow: none; }
 .nf-dva > *, .nf-blok .field { min-width: 0; }
 .nf-blok select { min-width: 0; max-width: 100%; }
+/* Strana oglasa, panel vlasnika: uvek ista mreža, bez obzira na širinu kolone */
+.row > .vlasnik { flex: 1 1 100%; }
+.vlasnik { display: grid; gap: 10px; min-width: 0; }
+.vlasnik .istek { margin: 0; }
+.vlasnik .istek > .ico { flex: none; }
+.vlasnik .istek > span { flex: 1 1 200px; }
+.vlasnik .uvid { width: auto; }
+.vlasnik-glavno { width: 100%; min-height: 52px; font-size: 20px; }
+.vlasnik-akcije { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
+.vlasnik-akcije .btn { min-height: 46px; font-size: 16px; padding: 6px 12px; line-height: 1.1; justify-content: flex-start; text-align: left; }
+.vlasnik-akcije .btn .ico { flex: none; }

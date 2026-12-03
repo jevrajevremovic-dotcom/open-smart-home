@@ -19,6 +19,7 @@ import 'big_slider.dart';
 import 'device_actions.dart';
 import 'device_detail_screen.dart' show deviceHeroTag;
 import 'device_sheet.dart';
+import 'device_state_layer.dart';
 import 'device_presentation.dart';
 
 /// Compact card for one device. Watches only its own device, so a state
@@ -164,174 +165,190 @@ class _DeviceCardState extends ConsumerState<_DeviceCard> {
           type: MaterialType.transparency,
           borderRadius: BorderRadius.circular(AppTheme.tileRadius),
           clipBehavior: Clip.antiAlias,
-          child: GestureDetector(
-            key: ValueKey('tileSwipe-${device.id}'),
-            onHorizontalDragStart: swipe
-                ? (_) => setState(() {
-                    _dragging = device.state.isOn == true
-                        ? (device.state.brightnessPercent ?? 0).toDouble()
-                        : 0;
-                    _swipeStep = (_dragging! / 10).floor();
-                  })
-                : null,
-            onHorizontalDragUpdate: swipe
-                ? (d) {
-                    final width = context.size?.width ?? 160;
-                    final v = ((_dragging ?? 0) + d.delta.dx / width * 100)
-                        .clamp(0.0, 100.0);
-                    final step = (v / 10).floor();
-                    if (step != _swipeStep) {
-                      _swipeStep = step;
-                      unawaited(HapticFeedback.selectionClick());
+          child: DeviceStateLayer(
+            device: device,
+            swatch: swatch ?? DevicePresentation.swatch(accents, device),
+            ink: onFill,
+            // Centre of the icon disc (padding 14 + half of 40).
+            origin: const Offset(34, 34),
+            brightness: _dragging,
+            child: GestureDetector(
+              key: ValueKey('tileSwipe-${device.id}'),
+              onHorizontalDragStart: swipe
+                  ? (_) => setState(() {
+                      _dragging = device.state.isOn == true
+                          ? (device.state.brightnessPercent ?? 0).toDouble()
+                          : 0;
+                      _swipeStep = (_dragging! / 10).floor();
+                    })
+                  : null,
+              onHorizontalDragUpdate: swipe
+                  ? (d) {
+                      final width = context.size?.width ?? 160;
+                      final v = ((_dragging ?? 0) + d.delta.dx / width * 100)
+                          .clamp(0.0, 100.0);
+                      final step = (v / 10).floor();
+                      if (step != _swipeStep) {
+                        _swipeStep = step;
+                        unawaited(HapticFeedback.selectionClick());
+                      }
+                      setState(() => _dragging = v);
                     }
-                    setState(() => _dragging = v);
-                  }
-                : null,
-            onHorizontalDragEnd: swipe
-                ? (_) async {
-                    final v = (_dragging ?? 0).round();
-                    await _run(
-                      v < 1 ? const TurnOff() : SetBrightness(v.clamp(1, 100)),
+                  : null,
+              onHorizontalDragEnd: swipe
+                  ? (_) async {
+                      final v = (_dragging ?? 0).round();
+                      await _run(
+                        v < 1
+                            ? const TurnOff()
+                            : SetBrightness(v.clamp(1, 100)),
+                      );
+                      if (mounted) setState(() => _dragging = null);
+                    }
+                  : null,
+              child: InkWell(
+                onTap: () {
+                  final kiosk = ref.read(kioskActiveProvider);
+                  if (widget.group != null) {
+                    context.push(
+                      AppRoutes.deviceGroup(widget.group!.id, kiosk: kiosk),
                     );
-                    if (mounted) setState(() => _dragging = null);
+                  } else if (kiosk || device.kind == DeviceKind.camera) {
+                    context.push(AppRoutes.device(device.id, kiosk: kiosk));
+                  } else {
+                    // The main controls in a sheet, without leaving the list.
+                    showDeviceSheet(context, device.id);
                   }
-                : null,
-            child: InkWell(
-              onTap: () {
-                final kiosk = ref.read(kioskActiveProvider);
-                if (widget.group != null) {
-                  context.push(
-                    AppRoutes.deviceGroup(widget.group!.id, kiosk: kiosk),
-                  );
-                } else if (kiosk || device.kind == DeviceKind.camera) {
-                  context.push(AppRoutes.device(device.id, kiosk: kiosk));
-                } else {
-                  // The main controls in a sheet, without leaving the list.
-                  showDeviceSheet(context, device.id);
-                }
-              },
-              // A level to slide (light, blind, volume): the big slider;
-              // anything else: its full screen.
-              onLongPress: () {
-                unawaited(HapticFeedback.mediumImpact());
-                if (bigSliderFor(l10n, device) != null) {
-                  showBigSlider(context, device.id);
-                } else {
-                  context.push(
-                    AppRoutes.device(
-                      device.id,
-                      kiosk: ref.read(kioskActiveProvider),
-                    ),
-                  );
-                }
-              },
-              child: Opacity(
-                opacity: device.available ? 1 : 0.6,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Hero(
-                            tag: deviceHeroTag(device.id),
-                            child: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: disc,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                DevicePresentation.icon(device),
-                                color: iconColor,
-                                size: 22,
-                              ),
-                            ),
-                          ),
-                          // The parts count gives way on a narrow card.
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: widget.group == null
-                                  ? null
-                                  : FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: _groupBadge(
-                                        widget.group!,
-                                        l10n,
-                                        theme,
-                                        disc,
-                                        onFillMuted,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                          if (device.hasLowBattery)
-                            Tooltip(
-                              message: l10n.lowBattery,
-                              child: Icon(
-                                Icons.battery_alert,
-                                color: swatch == accents.warning
-                                    ? onFill
-                                    : status.warning,
-                                size: 20,
-                              ),
-                            ),
-                          ?action,
-                        ],
+                },
+                // A level to slide (light, blind, volume): the big slider;
+                // anything else: its full screen.
+                onLongPress: () {
+                  unawaited(HapticFeedback.mediumImpact());
+                  if (bigSliderFor(l10n, device) != null) {
+                    showBigSlider(context, device.id);
+                  } else {
+                    context.push(
+                      AppRoutes.device(
+                        device.id,
+                        kiosk: ref.read(kioskActiveProvider),
                       ),
-                      const Spacer(),
-                      Text(
-                        widget.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: onFill,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      if (dimmableOn)
-                        _BrightnessSlider(
-                          key: ValueKey('tileBrightness-${device.id}'),
-                          value:
-                              (_dragging ??
-                                      (device.state.brightnessPercent ?? 0)
-                                          .toDouble())
-                                  .clamp(0, 100),
-                          color: swatch?.onContainer ?? scheme.primary,
-                          track: swatch?.icon ?? scheme.outlineVariant,
-                          enabled: live && !_busy,
-                          onChanged: (v) => setState(() => _dragging = v),
-                          onChangeEnd: (v) async {
-                            await _run(SetBrightness(v.round().clamp(1, 100)));
-                            if (mounted) setState(() => _dragging = null);
-                          },
-                        )
-                      else
+                    );
+                  }
+                },
+                child: Opacity(
+                  opacity: device.available ? 1 : 0.6,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Row(
                           children: [
-                            if (!device.available) ...[
-                              Icon(Icons.cloud_off, size: 14, color: iconColor),
-                              const SizedBox(width: 4),
-                            ],
-                            Expanded(
-                              child: Text(
-                                statusText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: onFillMuted,
-                                  fontWeight: tone == DeviceTone.critical
-                                      ? FontWeight.bold
-                                      : null,
+                            Hero(
+                              tag: deviceHeroTag(device.id),
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: disc,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  DevicePresentation.icon(device),
+                                  color: iconColor,
+                                  size: 22,
                                 ),
                               ),
                             ),
+                            // The parts count gives way on a narrow card.
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: widget.group == null
+                                    ? null
+                                    : FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: _groupBadge(
+                                          widget.group!,
+                                          l10n,
+                                          theme,
+                                          disc,
+                                          onFillMuted,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            if (device.hasLowBattery)
+                              Tooltip(
+                                message: l10n.lowBattery,
+                                child: Icon(
+                                  Icons.battery_alert,
+                                  color: swatch == accents.warning
+                                      ? onFill
+                                      : status.warning,
+                                  size: 20,
+                                ),
+                              ),
+                            ?action,
                           ],
                         ),
-                    ],
+                        const Spacer(),
+                        Text(
+                          widget.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: onFill,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        if (dimmableOn)
+                          _BrightnessSlider(
+                            key: ValueKey('tileBrightness-${device.id}'),
+                            value:
+                                (_dragging ??
+                                        (device.state.brightnessPercent ?? 0)
+                                            .toDouble())
+                                    .clamp(0, 100),
+                            color: swatch?.onContainer ?? scheme.primary,
+                            track: swatch?.icon ?? scheme.outlineVariant,
+                            enabled: live && !_busy,
+                            onChanged: (v) => setState(() => _dragging = v),
+                            onChangeEnd: (v) async {
+                              await _run(
+                                SetBrightness(v.round().clamp(1, 100)),
+                              );
+                              if (mounted) setState(() => _dragging = null);
+                            },
+                          )
+                        else
+                          Row(
+                            children: [
+                              if (!device.available) ...[
+                                Icon(
+                                  Icons.cloud_off,
+                                  size: 14,
+                                  color: iconColor,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  statusText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: onFillMuted,
+                                    fontWeight: tone == DeviceTone.critical
+                                        ? FontWeight.bold
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

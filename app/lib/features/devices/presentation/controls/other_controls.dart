@@ -32,6 +32,8 @@ class CoverControls extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Three buttons share a phone's width: tighter padding, and a word
+        // never breaks ("Zaustavi" at 360 dp with the wide face).
         Row(
           children: [
             if (device.supports(Capability.open))
@@ -39,7 +41,8 @@ class CoverControls extends ConsumerWidget {
                 child: FilledButton.tonalIcon(
                   onPressed: enabled ? () => send(const OpenCover()) : null,
                   icon: const Icon(Icons.keyboard_arrow_up),
-                  label: Text(l10n.open),
+                  label: _OneLine(l10n.open),
+                  style: _tight,
                 ),
               ),
             if (device.supports(Capability.stop)) ...[
@@ -48,7 +51,8 @@ class CoverControls extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: enabled ? () => send(const StopCover()) : null,
                   icon: const Icon(Icons.stop),
-                  label: Text(l10n.stop),
+                  label: _OneLine(l10n.stop),
+                  style: _tight,
                 ),
               ),
             ],
@@ -58,7 +62,8 @@ class CoverControls extends ConsumerWidget {
                 child: FilledButton.tonalIcon(
                   onPressed: enabled ? () => send(const CloseCover()) : null,
                   icon: const Icon(Icons.keyboard_arrow_down),
-                  label: Text(l10n.close),
+                  label: _OneLine(l10n.close),
+                  style: _tight,
                 ),
               ),
             ],
@@ -316,4 +321,21 @@ class MediaControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MediaPlayerView(device: device);
+}
+
+const _tight = ButtonStyle(
+  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+);
+
+/// A button label on one line; shrinks only when it truly cannot fit.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 }

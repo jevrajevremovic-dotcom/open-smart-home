@@ -220,7 +220,7 @@ Spacing follows a 4px base with 8 / 12 / 16 / 24 as the working steps: 16px insi
 
 ## Elevation & Depth
 
-Flat by default. Depth is tonal: white cards on a linen page (light), grey cards on a near-black page (dark). Shadows appear only as state: a selected device tile lifts slightly (Material elevation 3 with a 20 % shadow) and gains a 2px terracotta outline; floating things (snack bars, menus, dialogs) use Material's own elevation. Surface tint is always off.
+Flat by default. Depth is tonal: white cards on a linen page (light), warm dark cards on a warm near-black page (dark). Shadows appear only as state: a selected device tile lifts slightly (Material elevation 3 with a 20 % shadow) and gains a 2px terracotta outline; floating things (snack bars, menus, dialogs) use Material's own elevation. Surface tint is always off.
 
 ### Named Rules
 **The Tone Not Shadow Rule.** A card separates from the page by colour, never by a drop shadow or border at rest.
@@ -255,6 +255,8 @@ Soft and certain: pills with a 52px minimum height.
 ### Device tile (signature)
 The heart of the system. A tile shows one physical device: a 48px circular icon badge, name and status at the bottom. Off: white tile, muted icon on a Stone Line disc. On, on the phone: the whole tile fills with its kind's glow. On, on the wall panel: the tile stays white with a Stone Line hairline, the badge fills with the glow's icon tone (white icon) and a light glows once in its colour as it turns on; the panel's tile also carries an info button top-right. Tapping the tile switches it, with progress on the badge and a 10-second Undo in a snack bar; the info button shows details. A device made of several parts wears a small layers badge with the count.
 
+**The card shows the amount, not just on/off.** A lamp's light pools out from its icon: a dim lamp is a small warm spot, full brightness fills the card, and the pool follows the finger while brightness is dragged. A blind's card is covered from the top as far as the blind is down, with faint slats and a bottom rail; a curtain closes from both sides. On the phone the pool is a lighter tone of the tile's own glow; on the panel's plain cards it is the glow itself, kept faint (at most 16 % in dark) so text stays at 4.5:1 at its brightest point. Changes glide over 450 ms and jump with reduced motion. The layer is decoration only: the status line still says the number (`DeviceStateLayer`).
+
 ### Inputs / Fields
 - **Style:** filled Card White, 16px radius, Stone Line outline.
 - **Focus:** outline turns Hearth Terracotta at 2px.
@@ -267,6 +269,7 @@ Bottom bar on phones (72px, Card White, Ember Wash pill indicator, label medium 
 
 ### Do:
 - **Do** let only on devices glow; everything else stays on the warm neutral canvas.
+- **Do** let a card show how much (how bright, how far down) when the device has a level, so the house reads from across the room.
 - **Do** keep every touch target at 52px or more and every text pair at 4.5:1.
 - **Do** use the radius scale: 24 cards, 18 tiles, 16 fields, 28 dialogs, pills for controls.
 - **Do** pair every status colour with an icon or words.

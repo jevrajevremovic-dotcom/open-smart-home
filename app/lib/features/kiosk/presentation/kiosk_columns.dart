@@ -42,6 +42,7 @@ import '../../devices/presentation/device_history.dart';
 import '../../devices/presentation/device_detail_screen.dart'
     show deviceControlsFor;
 import '../../devices/presentation/device_presentation.dart';
+import '../../devices/presentation/device_state_layer.dart';
 import '../../energy/application/energy_providers.dart';
 import '../../energy/data/energy_repository.dart';
 import '../../energy/presentation/energy_format.dart';
@@ -1624,120 +1625,129 @@ class _AccessoryCardState extends ConsumerState<_AccessoryCard> {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: quick ? toggle : showDetails,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    // Part of the card's tap (no target of its own). One
-                    // physical device made of several parts (a sensor with
-                    // temperature and humidity) wears a layers badge,
-                    // named for long press and TalkBack, not a bare "2".
-                    Badge(
-                      isLabelVisible: group.isGroup,
-                      backgroundColor: scheme.secondaryContainer,
-                      textColor: scheme.onSecondaryContainer,
-                      offset: const Offset(10, -6),
-                      label: Tooltip(
-                        message: l10n.kioskDeviceParts(group.members.length),
-                        child: Semantics(
-                          label: l10n.kioskDeviceParts(group.members.length),
-                          excludeSemantics: true,
-                          child: Row(
-                            key: ValueKey('kioskColumnsParts-${group.key}'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.layers_outlined, size: 12),
-                              const SizedBox(width: 2),
-                              Text('${group.members.length}'),
-                            ],
-                          ),
-                        ),
-                      ),
-                      child: Material(
-                        key: ValueKey('kioskColumnsToggle-${d.id}'),
-                        color: iconBg,
-                        shape: const CircleBorder(),
-                        child: SizedBox.square(
-                          dimension: 48,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              LiveDeviceIcon(device: d, color: iconFg),
-                              if (_busy)
-                                SizedBox.square(
-                                  key: const Key('kioskCardBusy'),
-                                  dimension: 46,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: on ? Colors.white : scheme.primary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    if (d.state.raw == 'playing' && d.available)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: EqualizerBars(color: accent.icon),
-                      ),
-                    if (tone == DeviceTone.warning ||
-                        tone == DeviceTone.critical)
-                      Icon(
-                        Icons.error_outline,
-                        color: tone == DeviceTone.critical
-                            ? context.statusColors.critical
-                            : context.statusColors.warning,
-                      ),
-                    IconButton(
-                      key: ValueKey('kioskColumnsInfo-${group.key}'),
-                      tooltip: l10n.kioskDeviceDetails,
-                      isSelected: selected,
-                      onPressed: showDetails,
-                      color: scheme.onSurfaceVariant,
-                      selectedIcon: Icon(Icons.info, color: scheme.primary),
-                      icon: const Icon(Icons.info_outline),
-                    ),
-                  ],
-                ),
-                // Name and state at the bottom; a long name gives up its
-                // second line rather than overflow the card.
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        // How bright the lamp is, how far the blind is down.
+        child: DeviceStateLayer(
+          device: d,
+          swatch: accent,
+          ink: scheme.onSurface,
+          onPastel: false,
+          // Centre of the icon disc (padding 16/12 + half of 48).
+          origin: const Offset(40, 36),
+          child: InkWell(
+            onTap: quick ? toggle : showDetails,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          DevicePresentation.shortName(group.name, roomName),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                      // Part of the card's tap (no target of its own). One
+                      // physical device made of several parts (a sensor with
+                      // temperature and humidity) wears a layers badge,
+                      // named for long press and TalkBack, not a bare "2".
+                      Badge(
+                        isLabelVisible: group.isGroup,
+                        backgroundColor: scheme.secondaryContainer,
+                        textColor: scheme.onSecondaryContainer,
+                        offset: const Offset(10, -6),
+                        label: Tooltip(
+                          message: l10n.kioskDeviceParts(group.members.length),
+                          child: Semantics(
+                            label: l10n.kioskDeviceParts(group.members.length),
+                            excludeSemantics: true,
+                            child: Row(
+                              key: ValueKey('kioskColumnsParts-${group.key}'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.layers_outlined, size: 12),
+                                const SizedBox(width: 2),
+                                Text('${group.members.length}'),
+                              ],
+                            ),
+                          ),
+                        ),
+                        child: Material(
+                          key: ValueKey('kioskColumnsToggle-${d.id}'),
+                          color: iconBg,
+                          shape: const CircleBorder(),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                LiveDeviceIcon(device: d, color: iconFg),
+                                if (_busy)
+                                  SizedBox.square(
+                                    key: const Key('kioskCardBusy'),
+                                    dimension: 46,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: on ? Colors.white : scheme.primary,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      // Read from across the room: body size, not small.
-                      Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                      const Spacer(),
+                      if (d.state.raw == 'playing' && d.available)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: EqualizerBars(color: accent.icon),
                         ),
+                      if (tone == DeviceTone.warning ||
+                          tone == DeviceTone.critical)
+                        Icon(
+                          Icons.error_outline,
+                          color: tone == DeviceTone.critical
+                              ? context.statusColors.critical
+                              : context.statusColors.warning,
+                        ),
+                      IconButton(
+                        key: ValueKey('kioskColumnsInfo-${group.key}'),
+                        tooltip: l10n.kioskDeviceDetails,
+                        isSelected: selected,
+                        onPressed: showDetails,
+                        color: scheme.onSurfaceVariant,
+                        selectedIcon: Icon(Icons.info, color: scheme.primary),
+                        icon: const Icon(Icons.info_outline),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  // Name and state at the bottom; a long name gives up its
+                  // second line rather than overflow the card.
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            DevicePresentation.shortName(group.name, roomName),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        // Read from across the room: body size, not small.
+                        Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

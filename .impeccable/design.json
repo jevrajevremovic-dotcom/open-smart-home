@@ -48,6 +48,7 @@
       { "name": "state-quick", "value": "200ms ease-out", "purpose": "Selection rings, small state changes." },
       { "name": "panel-switch", "value": "240-260ms fade-through, easeOutCubic slide 6-8 %", "purpose": "Wall panel: changing room or the detail column." },
       { "name": "greeting", "value": "800ms crossfade", "purpose": "The greeting turning with the time of day." },
+      { "name": "sky-drift", "value": "20s linear-ish fade, recomputed every 30s", "purpose": "The sky band behind the greeting following the light of the hour and the weather; a sunset never snaps." },
       { "name": "idle-fade", "value": "700ms ease-out", "purpose": "The idle screen fading in." },
       { "name": "page", "value": "FadeForwardsPageTransitionsBuilder", "purpose": "Android page transitions (system slide + fade)." }
     ],

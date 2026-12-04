@@ -188,6 +188,9 @@ Each kind of device has a pastel fill, a dark text tone and an icon tone; all pa
 
 **The No Cold Grey Rule.** Every neutral, light or dark, leans warm (hue 60–80). A blue or green grey anywhere is a bug. Strong colour stays reserved for meaning: on, attention, the primary action.
 
+### Sky (the light of the hour)
+Behind the greeting, on the phone's header and the wall panel, a soft band fades downward in the colour of the window right now: pale cool blue in the morning, the weather alone at midday, amber in late afternoon, plum at dusk, deep blue at night (`skyLight`, `WeatherSky`). The clock sets the hour and Home Assistant's sun says whether it is already dark, so a December 17:00 is dusk. Weather mixes in (a rainy evening is a greyer amber). The band drifts with the clock and every change, a sunset included, fades over 20 seconds. Its strength is capped against the page so muted text under it keeps 4.5:1; in the light theme the deep night blue stays faint for that reason.
+
 **The Pair Every Colour Rule.** Status colour never carries meaning alone; it always comes with an icon or words.
 
 ## Typography

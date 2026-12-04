@@ -797,6 +797,13 @@ function ruta() {
   let html, posle, naslov = "Geek Srbija – kupoprodaja kolekcionarskih stvari";
   // Spojene kategorije: stari ?kat= linkovi vode na novu kategoriju
   if (STARE_KATEGORIJE[params.get("kat")]) { params.set("kat", STARE_KATEGORIJE[params.get("kat")]); return idiNa(path + "?" + params, { zameni: true }); }
+  // Posle prijave preko Google-a: novi nalog prvo bira korisničko ime, a postojeći ide na početnu
+  // (ili na stranu sa koje je krenuo, ako ga je tamo dočekala prijava)
+  if (SERVER?.korisnik && typeof privremenoIme === "function") {
+    if (privremenoIme(SERVER.korisnik.ime)) { if (delovi[0] !== "prijava" && !["uslovi", "privatnost"].includes(delovi[0])) return idiNa("/prijava", { zameni: true }); }
+    else { let p = null; try { p = sessionStorage.getItem("gs.posle"); sessionStorage.removeItem("gs.posle"); } catch { /* bez povratka */ }
+      if (p && p !== trenutna() && !p.startsWith("/prijava")) return idiNa(p, { zameni: true }); }
+  }
   // Skriveno poređenje cena: stari linkovi vode na početnu
   if (!CENE_UKLJUCENE && ["cene", "cena", "za-prodavnice"].includes(delovi[0])) return idiNa("/", { zameni: true });
   switch (delovi[0]) {

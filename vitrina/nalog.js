@@ -37,7 +37,7 @@ RUTE.prijava = (_, params) => {
             <div class="two au-dva"><button class="btn btn-ghost" type="button" data-au-nazad>${ikona("left", "sm")}Nazad</button><button class="btn btn-primary" type="submit">Napravi nalog</button></div>
           </div>` : `
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
-          <label class="field"><span class="au-red">Lozinka <button type="button" class="link small" data-zaboravio>Zaboravio si?</button></span>${lozinka("authLozinka", "current-password")}</label>
+          <label class="field"><span class="au-red">Lozinka <button type="button" class="au-zaboravio" data-zaboravio>Zaboravio si lozinku?</button></span>${lozinka("authLozinka", "current-password")}</label>
           ${turnstileHtml()}
           <button class="btn btn-primary btn-block" type="submit">Prijavi se</button>
           <div class="au-ili">ili</div>
@@ -60,7 +60,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-google]");
   if (!b || !SERVER) return;
   b.disabled = true;
-  try { await SERVER.prijavaGoogle(document.getElementById("authForm")?.dataset.posle); }
+  try { await SERVER.prijavaGoogle("/"); } // posle Google prijave: početna (novi nalog prvo bira korisničko ime)
   catch (err) { b.disabled = false; const m = document.getElementById("authMsg"); if (m) { m.className = "form-msg"; m.textContent = porukaGreske(err); } }
 });
 
@@ -100,7 +100,7 @@ document.addEventListener("submit", async (e) => {
   const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("dovrsiMsg"), k = SERVER.korisnik;
   const ime = (d.username || "").trim();
   if (!/^[a-z0-9_]{3,24}$/.test(ime) || privremenoIme(ime)) { msg.textContent = "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta."; f.username.focus(); return; }
-  if (PRODAVCI[ime] && ime !== k.ime) { msg.textContent = "To korisničko ime je zauzeto."; f.username.focus(); return; }
+  if (PRODAVCI[ime] && PRODAVCI[ime].id !== k.id) { msg.textContent = "To korisničko ime je zauzeto."; f.username.focus(); return; }
   const tel = (d.phone || "").trim();
   if (tel && !TELEFON_RE.test(tel)) { msg.textContent = "Broj telefona nije ispravan (npr. 064 123 4567)."; f.phone.focus(); return; }
   const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
@@ -108,14 +108,12 @@ document.addEventListener("submit", async (e) => {
     await SERVER.sacuvajProfil({ username: ime, city: d.city || null }, undefined, { full_name: k.imePrezime || k.googleIme || null, phone: tel || null, show_name: k.prikaziIme, show_phone: k.prikaziTelefon });
     toast(`Zdravo, @${ime}`, "user");
     let posle = "/"; try { posle = sessionStorage.getItem("gs.posle") || "/"; sessionStorage.removeItem("gs.posle"); } catch { /* početna */ }
-    idiNa(posle);
+    idiNa(posle.startsWith("/prijava") ? "/" : posle);
   } catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); dugme.disabled = false; }
 });
 
 function nalogStrana(k, t) {
   if (privremenoIme(k.ime)) return dovrsiProfil(k);
-  // posle prijave preko Google-a: nazad na stranu sa koje je korisnik krenuo
-  try { const posle = sessionStorage.getItem("gs.posle"); if (posle) { sessionStorage.removeItem("gs.posle"); if (posle !== "/prijava") { setTimeout(() => idiNa(posle), 0); } } } catch { /* ostaje na nalogu */ }
   if (!NALOG_ODELJCI.some(([, l]) => l.some(([id]) => id === t))) t = "pregled";
   const p = PRODAVCI[k.ime] || {}, moji = sviOglasi().filter((o) => o.prodavac === k.ime);
   const cekaBroj = (SERVER.neprocitano || 0) + (SERVER.obavNeprocitano || 0);
@@ -252,8 +250,9 @@ document.addEventListener("input", (e) => {
   if (v !== e.target.value) e.target.value = v;
   const s = document.getElementById("imeStatus");
   if (!s) return;
-  s.className = "au-ime-status " + (v.length < 3 ? "" : PRODAVCI[v] ? "zauzeto" : "slobodno");
-  s.textContent = v.length < 3 ? "" : PRODAVCI[v] ? "Zauzeto · " : "Slobodno · ";
+  const zauzeto = PRODAVCI[v] && PRODAVCI[v].id !== SERVER?.korisnik?.id;
+  s.className = "au-ime-status " + (v.length < 3 ? "" : zauzeto ? "zauzeto" : "slobodno");
+  s.textContent = v.length < 3 ? "" : zauzeto ? "Zauzeto · " : "Slobodno · ";
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.target.tagName === "TEXTAREA") return;

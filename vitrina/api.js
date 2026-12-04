@@ -54,8 +54,7 @@ async function serverInit() {
       await Promise.all([SERVER.osveziKorisnika(), SERVER.ucitajZajednicu()]); // moderator vidi predloge, autor svoje
       SERVER.sacuvajKes();
       // nalog napravljen preko Google-a: prvo izbor korisničkog imena, gde god da se korisnik vratio
-      if (typeof privremenoIme === "function" && privremenoIme(SERVER.korisnik?.ime) && !trenutna().startsWith("/prijava")) idiNa("/prijava");
-      else ruta();
+      ruta(); // ruta sama vodi novi Google nalog na izbor korisničkog imena
       obnoviPushPosleprijave();
     }, 0);
   });
@@ -148,7 +147,7 @@ class Server {
   }
   async prijavaGoogle(posle) {
     try { sessionStorage.setItem("gs.posle", posle || "/"); } catch { /* bez povratka na prethodnu stranu */ }
-    const { error } = await this.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/prijava" } });
+    const { error } = await this.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/" } });
     if (error) throw error;
   }
   async prijavaIzSesije() {

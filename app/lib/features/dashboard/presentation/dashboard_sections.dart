@@ -1,13 +1,21 @@
 part of 'dashboard_screen.dart';
 
+/// The connection chip in the app bar, only while something is not right
+/// (connecting, offline): connected is the normal state and says nothing.
 class ConnectionIndicator extends ConsumerWidget {
   const ConnectionIndicator({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ConnectionStatusChip(
-    status:
-        ref.watch(connectionStatusProvider).value ?? HaConnectionStatus.initial,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status =
+        ref.watch(connectionStatusProvider).value ?? HaConnectionStatus.initial;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: status.isConnected
+          ? const SizedBox.shrink()
+          : ConnectionStatusChip(status: status),
+    );
+  }
 }
 
 /// Shown only when something is wrong with the connection.
@@ -132,45 +140,61 @@ class SceneButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: [
-        for (final id in sceneIds)
-          Consumer(
-            builder: (context, ref, _) {
-              final d = ref.watch(deviceProvider(id));
-              if (d == null) return const SizedBox.shrink();
-              return ActionChip(
-                avatar: SceneSwatch(
-                  sceneId: id,
-                  icon: Icons.play_arrow,
-                  size: 24,
-                  fallback: Colors.transparent,
-                ),
-                label: Text(d.name),
-                onPressed: d.available
-                    ? () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        if (await runDeviceCommand(
-                          context,
-                          ref,
-                          d,
-                          const Activate(),
-                        )) {
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.sceneActivated(d.name)),
-                            ),
-                          );
-                        }
-                      }
-                    : null,
-              );
-            },
-          ),
-      ],
+      children: [for (final id in sceneIds) _SceneChip(id: id)],
+    );
+  }
+}
+
+/// One scene. While it is being activated the chip shows progress and
+/// ignores more taps, so a slow network does not get it twice.
+class _SceneChip extends ConsumerStatefulWidget {
+  const _SceneChip({required this.id});
+
+  final String id;
+
+  @override
+  ConsumerState<_SceneChip> createState() => _SceneChipState();
+}
+
+class _SceneChipState extends ConsumerState<_SceneChip> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final d = ref.watch(deviceProvider(widget.id));
+    if (d == null) return const SizedBox.shrink();
+    return ActionChip(
+      avatar: _busy
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : SceneSwatch(
+              sceneId: widget.id,
+              icon: Icons.play_arrow,
+              size: 24,
+              fallback: Colors.transparent,
+            ),
+      label: Text(d.name),
+      onPressed: d.available && !_busy
+          ? () async {
+              final messenger = ScaffoldMessenger.of(context);
+              setState(() => _busy = true);
+              try {
+                if (await runDeviceCommand(context, ref, d, const Activate())) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.sceneActivated(d.name))),
+                  );
+                }
+              } finally {
+                if (mounted) setState(() => _busy = false);
+              }
+            }
+          : null,
     );
   }
 }

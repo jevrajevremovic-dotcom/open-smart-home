@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/app.dart';
@@ -9,18 +9,18 @@ import 'package:open_smart_home/integrations/home_assistant/home_assistant_provi
 
 import '../helpers.dart' show FakeSpeechOutput;
 import '../widgets/app_widget_test.dart'
-    show en, goTo, pumpApp, settle, tapKey, unmount;
+    show en, goTo, pumpApp, reveal, settle, tapKey, unmount;
 
 void main() {
   test('message ids carry the recipient', () {
     final m = FamilyMessage.from(
       const HaNotification(
         id: 'osh_msg_ana_maria_1760000000000',
-        message: 'Supa je u **frižideru**',
+        message: 'Supa je u **friÅ¾ideru**',
       ),
     )!;
     expect(m.to, 'ana_maria');
-    expect(m.text, 'Supa je u frižideru');
+    expect(m.text, 'Supa je u friÅ¾ideru');
     expect(m.isFor('person.ana_maria'), isTrue);
     expect(m.isFor('person.marko'), isFalse);
     expect(
@@ -37,7 +37,7 @@ void main() {
     final server = ProviderScope.containerOf(
       tester.element(find.byType(SmartHomeApp)),
     ).read(mockHomeAssistantServerProvider);
-    await tester.ensureVisible(find.byKey(const Key('openMessages')));
+    await reveal(tester, find.byKey(const Key('openMessages')));
     await tapKey(tester, 'openMessages');
     await settle(tester, 3);
     expect(find.text(en.familyMessagesNone), findsOneWidget);
@@ -46,7 +46,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('familyTo-person.ana')));
     await tester.enterText(
       find.byKey(const Key('familyMessageText')),
-      'Supa je u frižideru',
+      'Supa je u friÅ¾ideru',
     );
     await tapKey(tester, 'familyMessageSend');
     await settle(tester, 6);
@@ -54,7 +54,7 @@ void main() {
       (k) => k.startsWith('osh_msg_ana_'),
     );
     expect(server.notifications[id]!['title'], en.familyMessageFor('Ana'));
-    expect(find.text('Supa je u frižideru'), findsOneWidget);
+    expect(find.text('Supa je u friÅ¾ideru'), findsOneWidget);
 
     await tester.tap(find.byKey(ValueKey('familyMessageRead-$id')));
     await settle(tester, 6);
@@ -83,7 +83,7 @@ void main() {
     server.callService('persistent_notification', 'create', {
       'notification_id': 'osh_msg_ana_1',
       'title': 'Poruka',
-      'message': 'Supa je u frižideru',
+      'message': 'Supa je u friÅ¾ideru',
     });
     await settle(tester, 4);
     expect(
@@ -98,10 +98,10 @@ void main() {
     await settle(tester, 4);
     expect(find.byKey(const Key('kioskWelcome')), findsOneWidget);
     expect(find.text(en.welcomeHome('Ana')), findsOneWidget);
-    expect(find.text('Supa je u frižideru'), findsOneWidget);
+    expect(find.text('Supa je u friÅ¾ideru'), findsOneWidget);
     expect(
       speech.said.single,
-      '${en.welcomeHome('Ana')} ${en.familyMessages}: Supa je u frižideru',
+      '${en.welcomeHome('Ana')} ${en.familyMessages}: Supa je u friÅ¾ideru',
     );
     await tapKey(tester, 'kioskWelcomeClose');
     await settle(tester, 2);

@@ -8,6 +8,7 @@ import '../devices/presentation/zigbee_map_screen.dart';
 import '../../app/localization/l10n.dart';
 import '../kiosk/application/kiosk_controller.dart';
 import '../restricted/application/restricted_mode.dart';
+import 'automations_sheet.dart';
 import 'batteries.dart';
 import 'bedtime.dart';
 import 'coming_home.dart';
@@ -49,6 +50,29 @@ class _ExtrasSheet extends ConsumerWidget {
       restrictedModeProvider.select((s) => s.enabled),
     );
     final extras = <_Extra>[
+      // Moved here from the phone's Home, which keeps four shortcuts.
+      if (!kiosk)
+        (
+          key: const Key('openCalendar'),
+          icon: Icons.calendar_month_outlined,
+          label: l10n.calendarTitle,
+          open: (context) => context.push(AppRoutes.calendar),
+        ),
+      if (!kiosk)
+        (
+          key: const Key('openActivity'),
+          icon: Icons.history,
+          label: l10n.activityTitle,
+          open: (context) => context.push(AppRoutes.activity),
+        ),
+      // The wall panel keeps its left column for rooms and scenes.
+      if (!restricted && kiosk)
+        (
+          key: const Key('extraAutomations'),
+          icon: Icons.schedule,
+          label: l10n.automationsTitle,
+          open: showAutomations,
+        ),
       if (!restricted && !kiosk)
         (
           key: const Key('extraRecipes'),
@@ -143,30 +167,35 @@ class _ExtrasSheet extends ConsumerWidget {
           children: [
             Text(l10n.extrasTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, c) {
-                final perRow = c.maxWidth >= 560 ? 4 : 3;
-                final width = (c.maxWidth - 12 * (perRow - 1)) / perRow;
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final e in extras)
-                      SizedBox(
-                        width: width,
-                        child: _ExtraTile(
-                          extra: e,
-                          kiosk: kiosk,
-                          onTap: () {
-                            final host = navigator.context;
-                            navigator.pop();
-                            e.open(host);
-                          },
-                        ),
-                      ),
-                  ],
-                );
-              },
+            // Scrolls when the tools do not fit (small phone, large text).
+            Flexible(
+              child: SingleChildScrollView(
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final perRow = c.maxWidth >= 560 ? 4 : 3;
+                    final width = (c.maxWidth - 12 * (perRow - 1)) / perRow;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final e in extras)
+                          SizedBox(
+                            width: width,
+                            child: _ExtraTile(
+                              extra: e,
+                              kiosk: kiosk,
+                              onTap: () {
+                                final host = navigator.context;
+                                navigator.pop();
+                                e.open(host);
+                              },
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
             ),
           ],
         ),

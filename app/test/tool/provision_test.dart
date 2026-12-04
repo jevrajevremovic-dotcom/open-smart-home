@@ -143,8 +143,8 @@ void main() {
           return;
         }
         // Closed when the tool hangs up (the loop below ends).
-      // ignore: close_sinks
-      final ws = await WebSocketTransformer.upgrade(request);
+        // ignore: close_sinks
+        final ws = await WebSocketTransformer.upgrade(request);
         ws.add(jsonEncode({'type': 'auth_required'}));
         await for (final raw in ws) {
           final msg = (jsonDecode(raw as String) as Map)

@@ -71,13 +71,13 @@ void main() {
       'entity_id': ['light.living_room_main', 'light.living_room_ambient'],
     });
     await settle(tester, 4);
-    expect(find.text(en.lightsOnOf(0, 3)), findsNothing); // on scenes screen
+    expect(find.text(en.summaryLightsAllOff), findsNothing); // on scenes screen
 
     server.callService('scene', 'turn_on', {'entity_id': 'scene.vece'});
     await settle(tester, 6);
     await goTo(tester, AppRoutes.home);
     await settle(tester, 4);
-    expect(find.text(en.lightsOnOf(2, 3)), findsOneWidget);
+    expect(find.text(en.onNowLights(2)), findsOneWidget);
     await unmount(tester);
   });
 }

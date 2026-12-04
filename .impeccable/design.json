@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T12:00:00Z",
+  "title": "Design System: Open Smart Home",
+  "extensions": {
+    "colorMeta": {
+      "hearth-terracotta": { "role": "primary", "displayName": "Hearth Terracotta", "canonical": "#A94C17", "tonalRamp": ["#2E1103", "#4A2006", "#6B3412", "#8C4115", "#A94C17", "#D9773D", "#FFB27A", "#FFE2CC"] },
+      "hearth-terracotta-night": { "role": "primary", "displayName": "Hearth Terracotta (night)", "canonical": "#FFB27A" },
+      "ember-wash": { "role": "primary", "displayName": "Ember Wash", "canonical": "#FFE2CC" },
+      "on-ember-wash": { "role": "primary", "displayName": "On Ember Wash", "canonical": "#4A2006" },
+      "linen-canvas": { "role": "neutral", "displayName": "Linen Canvas", "canonical": "#F5F1EB", "tonalRamp": ["#26221E", "#3E3833", "#6B6258", "#9C9286", "#E2DBD1", "#E9E3DB", "#EFEAE3", "#F5F1EB"] },
+      "card-white": { "role": "neutral", "displayName": "Card White", "canonical": "#FFFFFF" },
+      "oat": { "role": "neutral", "displayName": "Oat", "canonical": "#EFEAE3" },
+      "oat-deep": { "role": "neutral", "displayName": "Oat Deep", "canonical": "#E9E3DB" },
+      "stone-line": { "role": "neutral", "displayName": "Stone Line", "canonical": "#E2DBD1" },
+      "pebble": { "role": "neutral", "displayName": "Pebble", "canonical": "#9C9286" },
+      "sand": { "role": "neutral", "displayName": "Sand", "canonical": "#F1E4D6" },
+      "hearth-ink": { "role": "neutral", "displayName": "Hearth Ink", "canonical": "#26221E" },
+      "ink-muted": { "role": "neutral", "displayName": "Ink Muted", "canonical": "#6B6258" },
+      "night-page": { "role": "neutral", "displayName": "Night Page", "canonical": "#100E0B", "tonalRamp": ["#0B0907", "#100E0B", "#1F1C19", "#272421", "#2F2C29", "#3A3632", "#85827C", "#F2F0EC"] },
+      "night-card": { "role": "neutral", "displayName": "Night Card", "canonical": "#1F1C19" },
+      "night-raised": { "role": "neutral", "displayName": "Night Raised", "canonical": "#2F2C29" },
+      "night-ink": { "role": "neutral", "displayName": "Night Ink", "canonical": "#F2F0EC" },
+      "status-ok": { "role": "status", "displayName": "OK", "canonical": "#1B7F3B" },
+      "status-warning": { "role": "status", "displayName": "Warning", "canonical": "#B45F06" },
+      "status-critical": { "role": "status", "displayName": "Critical", "canonical": "#BA1A1A" },
+      "status-unavailable": { "role": "status", "displayName": "Unavailable", "canonical": "#7B7570" },
+      "lamp-glow": { "role": "tertiary", "displayName": "Lamp Glow", "canonical": "#FFD98A" },
+      "lamp-glow-icon": { "role": "tertiary", "displayName": "Lamp Glow Icon", "canonical": "#B07A0E" },
+      "cool-air": { "role": "tertiary", "displayName": "Cool Air", "canonical": "#CFE6FF" },
+      "warm-air": { "role": "tertiary", "displayName": "Warm Air", "canonical": "#FFD3C2" },
+      "power-mint": { "role": "tertiary", "displayName": "Power Mint", "canonical": "#CDEFD9" },
+      "media-lilac": { "role": "tertiary", "displayName": "Media Lilac", "canonical": "#E3DAFF" },
+      "motion-sea": { "role": "tertiary", "displayName": "Motion Sea", "canonical": "#D3EEF0" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Wall-panel greeting, a room's name, the thermostat set point." },
+      "headline": { "displayName": "Headline", "purpose": "Home name and big values." },
+      "title": { "displayName": "Title", "purpose": "Card titles, app bar, device names." },
+      "body": { "displayName": "Body", "purpose": "Sentences, status lines, agenda." },
+      "label": { "displayName": "Label", "purpose": "Buttons, chips, navigation, tool tiles." }
+    },
+    "shadows": [
+      { "name": "tile-selected", "value": "0 2px 6px rgba(0,0,0,0.2)", "purpose": "A selected device tile lifts slightly (Material elevation 3, shadow at 20 %), with a 2px terracotta outline." }
+    ],
+    "motion": [
+      { "name": "switch-on-spread", "value": "600ms cubic-bezier(0.16, 1, 0.3, 1), radial from the icon", "purpose": "The one authored moment: a device turning on spreads its colour from the icon across the card (panel: a wash that settles over 900ms). Off: 200ms fade. Reduced motion: 200ms crossfade." },
+      { "name": "state-quick", "value": "200ms ease-out", "purpose": "Selection rings, small state changes." },
+      { "name": "panel-switch", "value": "240-260ms fade-through, easeOutCubic slide 6-8 %", "purpose": "Wall panel: changing room or the detail column." },
+      { "name": "greeting", "value": "800ms crossfade", "purpose": "The greeting turning with the time of day." },
+      { "name": "sky-drift", "value": "20s linear-ish fade, recomputed every 30s", "purpose": "The sky band behind the greeting following the light of the hour and the weather; a sunset never snaps." },
+      { "name": "idle-fade", "value": "700ms ease-out", "purpose": "The idle screen fading in." },
+      { "name": "page", "value": "FadeForwardsPageTransitionsBuilder", "purpose": "Android page transitions (system slide + fade)." }
+    ],
+    "breakpoints": [
+      { "name": "medium", "value": "600px" },
+      { "name": "expanded", "value": "840px" },
+      { "name": "large", "value": "1200px" },
+      { "name": "kiosk-three-columns", "value": "1100px landscape" },
+      { "name": "kiosk-drawer", "value": "720px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled pill for the one action that moves the user forward.",
+      "html": "<button class=\"ds-btn-primary\">Pokreni kiosk režim</button>",
+      "css": ".ds-btn-primary { background: #A94C17; color: #fff; min-height: 52px; padding: 0 24px; border: none; border-radius: 999px; font: 600 14px/20px 'Atkinson Hyperlegible Next', sans-serif; cursor: pointer; transition: background 0.2s; } .ds-btn-primary:hover { background: #8C4115; } .ds-btn-primary:focus-visible { outline: 2px solid #A94C17; outline-offset: 3px; }"
+    },
+    {
+      "name": "Outlined Button",
+      "kind": "button",
+      "refersTo": "button-outlined",
+      "description": "The secondary choice beside a primary.",
+      "html": "<button class=\"ds-btn-outlined\">Pokušaj ponovo</button>",
+      "css": ".ds-btn-outlined { background: transparent; color: #A94C17; min-height: 52px; padding: 0 24px; border: 1px solid #9C9286; border-radius: 999px; font: 600 14px/20px 'Atkinson Hyperlegible Next', sans-serif; cursor: pointer; transition: background 0.2s; } .ds-btn-outlined:hover { background: rgba(169,76,23,0.08); } .ds-btn-outlined:focus-visible { outline: 2px solid #A94C17; outline-offset: 3px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White on linen, no border, no shadow: depth by tone.",
+      "html": "<div class=\"ds-canvas\"><div class=\"ds-card\"><div class=\"ds-card-title\">Vreme kod kuće</div><div class=\"ds-card-value\">17,5°</div><div class=\"ds-card-body\">Delimično oblačno · Vlažnost 62 %</div></div></div>",
+      "css": ".ds-canvas { background: #F5F1EB; padding: 16px; } .ds-card { background: #fff; border-radius: 24px; padding: 16px; color: #26221E; font-family: 'Atkinson Hyperlegible Next', sans-serif; } .ds-card-title { font: 600 16px/24px 'Atkinson Hyperlegible Next', sans-serif; letter-spacing: 0; } .ds-card-value { font: 600 28px/36px 'Atkinson Hyperlegible Next', sans-serif; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; } .ds-card-body { font: 400 14px/20px 'Atkinson Hyperlegible Next', sans-serif; color: #6B6258; }"
+    },
+    {
+      "name": "Device Tile (off / on)",
+      "kind": "custom",
+      "refersTo": "device-tile-on",
+      "description": "Signature tile: white when off, filled with its kind's glow when on.",
+      "html": "<div class=\"ds-canvas\"><div class=\"ds-tiles\"><button class=\"ds-tile\"><span class=\"ds-disc\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z\"/></svg></span><span class=\"ds-name\">Ambijent</span><span class=\"ds-status\">Isključeno</span></button><button class=\"ds-tile ds-on\"><span class=\"ds-disc\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z\"/></svg></span><span class=\"ds-name\">Glavno svetlo</span><span class=\"ds-status\">Uključeno · 75 %</span></button></div></div>",
+      "css": ".ds-tiles { display: flex; gap: 12px; } .ds-tile { width: 170px; height: 148px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; background: #fff; color: #26221E; border: 1px solid #E2DBD1; border-radius: 18px; padding: 12px 16px 14px; font-family: 'Atkinson Hyperlegible Next', sans-serif; text-align: left; cursor: pointer; transition: background 0.3s, box-shadow 0.2s; } .ds-tile:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.12); } .ds-tile:focus-visible { outline: 2px solid #A94C17; outline-offset: 2px; } .ds-disc { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #E2DBD1; color: #6B6258; } .ds-name { font: 600 14px/20px 'Atkinson Hyperlegible Next', sans-serif; margin-top: auto; } .ds-status { font: 400 14px/20px 'Atkinson Hyperlegible Next', sans-serif; color: #6B6258; } .ds-on { background: #FFD98A; color: #4A3305; border-color: transparent; } .ds-on .ds-disc { background: #B07A0E; color: #fff; } .ds-on .ds-status { color: #4A3305; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill chip; selected takes Ember Wash.",
+      "html": "<div class=\"ds-canvas\"><button class=\"ds-chip\">Filmsko veče</button> <button class=\"ds-chip ds-chip-sel\">Dnevna soba</button></div>",
+      "css": ".ds-chip { background: #fff; color: #26221E; border: none; border-radius: 999px; padding: 8px 14px; min-height: 40px; font: 600 14px/20px 'Atkinson Hyperlegible Next', sans-serif; cursor: pointer; } .ds-chip:hover { background: #EFEAE3; } .ds-chip:focus-visible { outline: 2px solid #A94C17; outline-offset: 2px; } .ds-chip-sel { background: #FFE2CC; color: #4A2006; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Filled white field, 16px radius, terracotta focus.",
+      "html": "<div class=\"ds-canvas\"><input class=\"ds-input\" placeholder=\"Adresa servera\"></div>",
+      "css": ".ds-input { width: 280px; background: #fff; color: #26221E; border: 1px solid #E2DBD1; border-radius: 16px; padding: 16px; font: 400 16px/24px 'Atkinson Hyperlegible Next', sans-serif; } .ds-input::placeholder { color: #6B6258; } .ds-input:focus-visible { outline: none; border: 2px solid #A94C17; padding: 15px; }"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-indicator",
+      "description": "72px bottom bar, Ember Wash pill indicator.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-active\"><span class=\"ds-pill\">●</span>Početna</a><a class=\"ds-nav-item\"><span class=\"ds-pill\">○</span>Prostorije</a><a class=\"ds-nav-item\"><span class=\"ds-pill\">○</span>Podešavanja</a></nav>",
+      "css": ".ds-nav { display: flex; justify-content: space-around; background: #fff; height: 72px; align-items: center; font-family: 'Atkinson Hyperlegible Next', sans-serif; } .ds-nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 600 12px/16px 'Atkinson Hyperlegible Next', sans-serif; color: #6B6258; cursor: pointer; text-decoration: none; } .ds-pill { width: 56px; height: 32px; border-radius: 999px; display: grid; place-items: center; } .ds-nav-active { color: #26221E; } .ds-nav-active .ds-pill { background: #FFE2CC; color: #4A2006; } .ds-nav-item:focus-visible { outline: 2px solid #A94C17; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Room",
+    "overview": "The app is a room at dusk. The canvas is calm and warm, linen by day and near-black by night, and nothing on it competes for attention until something in the house is on. Then it glows: a lamp's card takes the lamp's warmth, the heating its ember, the music its lilac. State is light. A glance from across the hall should read the house the way you read a window from the street.\n\nEverything else steps back. Cards carry no borders and no shadows; they sit on the canvas by tone alone. Controls are soft and certain: pill-shaped buttons and chips, generous rounded cards, targets of 52 dp because the wall panel is touched by children, grandparents and wet hands. Hearth Terracotta is the one voice of the brand, kept for the action that matters and the selection you are on, so the glowing device tiles stay the brightest things on screen.\n\nThe look must survive an installer's rebrand: accent colour, name and logo change at build time; the warm canvas, the glow-as-state grammar and the shapes do not.",
+    "keyCharacteristics": [
+      "Warm neutral canvas, flat tonal cards (no borders, no shadows at rest).",
+      "Device tiles fill with a pastel of their kind when on: lamp, heat, cool, power, media, motion.",
+      "One brand accent (Hearth Terracotta), replaceable per installer.",
+      "Pill controls, 52 dp minimum touch target; text up to 150 % and beyond.",
+      "Tabular figures everywhere: temperatures, watts and clocks never jitter."
+    ],
+    "rules": [
+      { "name": "The Glow Means On Rule", "body": "A device pastel appears only when that device is on (or needs attention). An off device is a white tile with a muted icon. Never use a glow colour as decoration.", "section": "colors" },
+      { "name": "The Night Keeps The Pastels Rule", "body": "In dark mode, on-tiles keep their light-mode pastels: bright cards on a near-black page are the clearest \"this is on\".", "section": "colors" },
+      { "name": "The Pair Every Colour Rule", "body": "Status colour never carries meaning alone; it always comes with an icon or words.", "section": "colors" },
+      { "name": "The Steady Numbers Rule", "body": "Every style carries tabular figures; a changing temperature or wattage never shifts the layout.", "section": "typography" },
+      { "name": "The Sentence Case Rule", "body": "Section titles and labels are written in sentence case; no uppercase eyebrows above headings.", "section": "typography" },
+      { "name": "The Tone Not Shadow Rule", "body": "A card separates from the page by colour, never by a drop shadow or border at rest.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do let only on devices glow; everything else stays on the warm neutral canvas.",
+      "Do keep every touch target at 52px or more and every text pair at 4.5:1.",
+      "Do use the radius scale: 24 cards, 18 tiles, 16 fields, 28 dialogs, pills for controls.",
+      "Do pair every status colour with an icon or words.",
+      "Do read colours from the theme (scheme roles, `statusColors`, `deviceAccents`) so an installer's accent and the dark theme carry through."
+    ],
+    "donts": [
+      "Don't add drop shadows or borders to cards at rest.",
+      "Don't hard-code the brand accent or brand name; installers replace them.",
+      "Don't use emoji or Unicode glyphs as icons; use Material icons.",
+      "Don't put uppercase eyebrow labels above headings.",
+      "Don't let decoration (seasonal snow, confetti) cross text or controls."
+    ]
+  }
+}

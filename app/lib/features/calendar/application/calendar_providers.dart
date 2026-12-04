@@ -46,6 +46,9 @@ final calendarMonthEventsProvider = FutureProvider.autoDispose
       final api = ref.watch(homeAssistantApiProvider);
       final calendars = await ref.watch(calendarsProvider.future);
       if (api == null || calendars.isEmpty) return const [];
+      // Disposed while waiting for the calendars: no refresh timer left
+      // behind.
+      if (!ref.mounted) return const [];
       final timer = Timer(const Duration(minutes: 5), ref.invalidateSelf);
       ref.onDispose(timer.cancel);
 

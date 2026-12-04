@@ -7,7 +7,7 @@ import 'package:open_smart_home/integrations/home_assistant/models/ha_conversati
 
 import '../integrations/home_assistant_api_test.dart' show build;
 import '../widgets/app_widget_test.dart'
-    show en, goTo, pumpApp, settle, tapKey, unmount;
+    show en, goTo, pumpApp, reveal, settle, tapKey, unmount;
 
 void main() {
   test('picture paths drop the short-lived token parameter', () {
@@ -68,6 +68,7 @@ void main() {
     await pumpApp(tester, signedIn: true, size: const Size(800, 1600));
     await settle(tester, 10);
     final card = find.byKey(const Key('nowPlayingCard'));
+    await reveal(tester, card);
     expect(card, findsOneWidget);
     expect(
       find.descendant(of: card, matching: find.text('Kafa i kiša')),
@@ -99,7 +100,7 @@ void main() {
   testWidgets('Assist turns off the lights and answers', (tester) async {
     await pumpApp(tester, signedIn: true, size: const Size(800, 1400));
     await settle(tester, 10);
-    expect(find.text(en.lightsOnOf(2, 3)), findsOneWidget);
+    expect(find.text(en.onNowLights(2)), findsOneWidget);
     await tapKey(tester, 'openAssist');
     await settle(tester, 2);
     expect(find.byKey(const Key('assistSheet')), findsOneWidget);
@@ -114,7 +115,7 @@ void main() {
 
     Navigator.of(tester.element(find.byKey(const Key('assistSheet')))).pop();
     await settle(tester, 4);
-    expect(find.text(en.lightsOnOf(0, 3)), findsOneWidget);
+    expect(find.text(en.summaryLightsAllOff), findsOneWidget);
     await unmount(tester);
   });
 

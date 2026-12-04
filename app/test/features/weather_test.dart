@@ -242,7 +242,6 @@ void main() {
       await settle(tester, 12);
       expect(find.text(en.weatherAtHome), findsOneWidget);
       expect(find.text(en.weatherPartlyCloudy), findsWidgets);
-      expect(find.text(en.summaryOutdoor), findsOneWidget);
       expect(
         find.byKey(const ValueKey('weather-device')),
         findsNothing,

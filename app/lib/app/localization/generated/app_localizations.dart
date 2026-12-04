@@ -5421,6 +5421,36 @@ abstract class AppLocalizations {
   /// **'Unlocked: {names}.'**
   String homeSayUnlocked(String names);
 
+  /// No description provided for @summaryLightsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights'**
+  String get summaryLightsAll;
+
+  /// No description provided for @summaryLightsAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'All off'**
+  String get summaryLightsAllOff;
+
+  /// No description provided for @favoritesEmptyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet: tap the star on a device.'**
+  String get favoritesEmptyShort;
+
+  /// No description provided for @homeSayAir.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} is stuffy, open a window for a few minutes.'**
+  String homeSayAir(String place);
+
+  /// No description provided for @homeSayDamp.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} is damp, air it for a few minutes.'**
+  String homeSayDamp(String place);
+
   /// No description provided for @homeSayAlarm.
   ///
   /// In en, this message translates to:
@@ -6159,6 +6189,12 @@ abstract class AppLocalizations {
   /// **'None (a tap wakes the screen)'**
   String get kioskNightLightNone;
 
+  /// No description provided for @kioskIdleWakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the screen for every room and device'**
+  String get kioskIdleWakeHint;
+
   /// No description provided for @kioskLeaving.
   ///
   /// In en, this message translates to:
@@ -6879,6 +6915,24 @@ abstract class AppLocalizations {
   /// **'Tap to open, long-press to turn off'**
   String get onNowHint;
 
+  /// No description provided for @onNowTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off: {name}'**
+  String onNowTurnOff(String name);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @assistAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get assistAsk;
+
   /// No description provided for @roomLook.
   ///
   /// In en, this message translates to:
@@ -7568,6 +7622,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} is using the panel'**
   String kioskPersonButton(String name);
+
+  /// No description provided for @kioskToolAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm'**
+  String get kioskToolAlarm;
+
+  /// No description provided for @kioskAssistShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask or search'**
+  String get kioskAssistShort;
+
+  /// No description provided for @kioskDeviceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get kioskDeviceDetails;
+
+  /// No description provided for @kioskRoomAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Something needs attention'**
+  String get kioskRoomAlert;
+
+  /// No description provided for @kioskTurnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on: {name}'**
+  String kioskTurnedOn(String name);
+
+  /// No description provided for @kioskDeviceParts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} parts of one device'**
+  String kioskDeviceParts(int count);
+
+  /// No description provided for @kioskCalendarMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole month'**
+  String get kioskCalendarMonth;
 
   /// No description provided for @kioskPersonEnterPin.
   ///

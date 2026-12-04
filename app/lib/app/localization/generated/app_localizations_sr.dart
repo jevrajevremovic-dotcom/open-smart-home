@@ -3111,6 +3111,26 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get summaryLightsAll => 'Svetla';
+
+  @override
+  String get summaryLightsAllOff => 'Sva ugašena';
+
+  @override
+  String get favoritesEmptyShort =>
+      'Još nema omiljenih: dodirnite zvezdicu na uređaju.';
+
+  @override
+  String homeSayAir(String place) {
+    return '$place: vazduh je zagušljiv, otvorite prozor na par minuta.';
+  }
+
+  @override
+  String homeSayDamp(String place) {
+    return '$place: vlažno je, provetrite na par minuta.';
+  }
+
+  @override
   String homeSayAlarm(String state) {
     return 'Alarm: $state.';
   }
@@ -3542,6 +3562,9 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get kioskNightLightNone => 'Nijedno (dodir budi ekran)';
+
+  @override
+  String get kioskIdleWakeHint => 'Dodirnite ekran za sve sobe i uređaje';
 
   @override
   String get kioskLeaving => 'Izlazim';
@@ -3989,6 +4012,17 @@ class AppLocalizationsSr extends AppLocalizations {
   String get onNowHint => 'Dodir otvara, dugi pritisak gasi';
 
   @override
+  String onNowTurnOff(String name) {
+    return 'Ugasi: $name';
+  }
+
+  @override
+  String get undo => 'Poništi';
+
+  @override
+  String get assistAsk => 'Pitaj';
+
+  @override
   String get roomLook => 'Izgled sobe';
 
   @override
@@ -4423,6 +4457,31 @@ class AppLocalizationsSr extends AppLocalizations {
   String kioskPersonButton(String name) {
     return '$name koristi tablet';
   }
+
+  @override
+  String get kioskToolAlarm => 'Alarm';
+
+  @override
+  String get kioskAssistShort => 'Pitaj ili traži';
+
+  @override
+  String get kioskDeviceDetails => 'Detalji';
+
+  @override
+  String get kioskRoomAlert => 'Nešto traži pažnju';
+
+  @override
+  String kioskTurnedOn(String name) {
+    return 'Upaljeno: $name';
+  }
+
+  @override
+  String kioskDeviceParts(int count) {
+    return '$count dela jednog uređaja';
+  }
+
+  @override
+  String get kioskCalendarMonth => 'Ceo mesec';
 
   @override
   String kioskPersonEnterPin(String name) {

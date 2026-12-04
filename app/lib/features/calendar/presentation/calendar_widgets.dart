@@ -253,11 +253,9 @@ class CalendarAgenda extends ConsumerWidget {
           child: Semantics(
             header: true,
             child: Text(
-              dayTitle(day).toUpperCase(),
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: palette.muted,
-                letterSpacing: 0.6,
-              ),
+              // Sentence case, set apart by weight, not capitals.
+              dayTitle(day),
+              style: theme.textTheme.titleSmall?.copyWith(color: palette.muted),
             ),
           ),
         ),

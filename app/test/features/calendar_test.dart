@@ -97,7 +97,7 @@ void main() {
     await goTo(tester, AppRoutes.calendar);
     await settle(tester, 6);
     expect(find.text(en.calendarTitle), findsWidgets);
-    expect(find.text(en.calendarToday.toUpperCase()), findsOneWidget);
+    expect(find.text(en.calendarToday), findsOneWidget);
     expect(find.text('Vrtić'), findsOneWidget);
     expect(find.text('Sastanak tima'), findsOneWidget);
     expect(find.text('Rođendan – Ana'), findsOneWidget, reason: 'tomorrow');
@@ -108,8 +108,8 @@ void main() {
         find.byKey(ValueKey('calDay-${tomorrow.month}-${tomorrow.day}')),
       );
       await settle(tester, 2);
-      expect(find.text(en.calendarToday.toUpperCase()), findsNothing);
-      expect(find.text(en.calendarTomorrow.toUpperCase()), findsOneWidget);
+      expect(find.text(en.calendarToday), findsNothing);
+      expect(find.text(en.calendarTomorrow), findsOneWidget);
       expect(find.textContaining(en.calendarAllDay), findsWidgets);
     }
 

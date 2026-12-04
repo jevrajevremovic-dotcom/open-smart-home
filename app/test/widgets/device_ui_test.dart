@@ -13,7 +13,7 @@ void main() {
     expect(find.text(en.summaryTemperature), findsOneWidget);
     // One temperature sensor: in the summary and big on its room's card.
     expect(find.text('22.4°'), findsNWidgets(2));
-    expect(find.text(en.lightsOnOf(2, 3)), findsOneWidget);
+    expect(find.text(en.onNowLights(2)), findsOneWidget);
     expect(find.text('Filmsko veče'), findsOneWidget); // scene chip
     expect(find.text('Spavaća soba'), findsOneWidget); // room card
     expect(

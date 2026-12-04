@@ -15,28 +15,35 @@ import '../../assist/presentation/assist_sheet.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../cameras/application/camera_providers.dart';
 import '../../cameras/presentation/camera_view.dart';
+import '../../calendar/application/calendar_providers.dart';
 import '../../calendar/presentation/calendar_browser.dart';
 import '../../calendar/presentation/calendar_widgets.dart';
-import '../../dashboard/application/home_sentence.dart';
 import '../../dashboard/presentation/dashboard_screen.dart'
-    show ConnectionProblemCard, CriticalAlertsBanner, NowPlayingCard;
+    show
+        ConnectionProblemCard,
+        CriticalAlertsBanner,
+        HomeSentence,
+        NowPlayingCard;
+import '../../../core/widgets/edge_fade.dart';
 import '../../devices/presentation/stale_data_banner.dart';
 import '../../todo/todo_lists.dart';
 import '../../todo/todo_screen.dart' show TodoListsCard;
 import '../../weather/presentation/weather_card.dart';
 import '../../dashboard/application/home_summaries.dart';
 import '../../dashboard/presentation/on_now_strip.dart';
+import '../../devices/application/device_command_service.dart';
 import '../../devices/application/device_groups.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_command.dart';
 import '../../devices/domain/device_kind.dart';
 import '../../devices/domain/smart_home_device.dart';
 import '../../devices/presentation/device_actions.dart';
-import '../../devices/presentation/big_slider.dart';
 import '../../devices/presentation/device_history.dart';
 import '../../devices/presentation/device_detail_screen.dart'
     show deviceControlsFor;
 import '../../devices/presentation/device_presentation.dart';
+import '../../devices/presentation/device_state_layer.dart';
+import '../../devices/presentation/switch_on_spread.dart';
 import '../../energy/application/energy_providers.dart';
 import '../../energy/data/energy_repository.dart';
 import '../../energy/presentation/energy_format.dart';
@@ -46,7 +53,6 @@ import '../../household/presentation/person_avatar.dart';
 import '../../rooms/presentation/room_look.dart';
 import '../../rooms/presentation/room_photo.dart';
 import '../../timers/kiosk_timers.dart';
-import '../../extras/air_advice.dart';
 import '../../extras/celebrations.dart';
 import '../../extras/extras_sheet.dart';
 import '../../scenes/presentation/scene_colors.dart';
@@ -112,10 +118,10 @@ final _weekEnergyProvider = FutureProvider.autoDispose<EnergyReport?>((
   return repository.loadReport(prefs, EnergyRange.week, now: DateTime.now());
 });
 
-/// The "columns" kiosk (like a tablet home app): home, rooms, scenes and
-/// automations on the left; the home overview (weather, music, calendar,
-/// lists) or the chosen room's devices in the middle; the chosen device's
-/// controls on the right. Follows the app's light or dark theme. Left
+/// The "columns" kiosk (like a tablet home app): tools, people, scenes and
+/// rooms on the left (automations are under "More"); the home overview
+/// (weather, calendar, music, lists) or the chosen room's devices in the
+/// middle; the chosen device's controls on the right. Follows the app's light or dark theme. Left
 /// alone, it goes back to the home overview.
 class KioskColumnsLayout extends ConsumerStatefulWidget {
   const KioskColumnsLayout({super.key});
@@ -245,7 +251,7 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
                         key: ValueKey(roomId ?? 'home'),
                         child: roomId == null
                             ? _HomeOverview(withQuickControls: !_wide)
-                            : _RoomColumn(roomId: roomId),
+                            : _RoomColumn(roomId: roomId, withDetail: _wide),
                       ),
                     ),
                   ),
@@ -266,13 +272,15 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
               key: const Key('kioskColumns'),
               color: scheme.surfaceContainerLow,
               child: SafeArea(
+                // Narrow: the drawer's button in a row of its own, top-left
+                // where the drawer comes from, so it never lands on a
+                // header's own controls (overview, room or details).
                 child: compact
-                    ? Stack(
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Positioned.fill(child: middle),
-                          Positioned(
-                            top: 8,
-                            right: 8,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                             child: IconButton.filledTonal(
                               key: const Key('kioskColumnsMenu'),
                               tooltip: context.l10n.navRooms,
@@ -281,6 +289,7 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
                                   _scaffold.currentState?.openDrawer(),
                             ),
                           ),
+                          Expanded(child: middle),
                         ],
                       )
                     : Row(
@@ -406,20 +415,25 @@ class _HomeOverview extends ConsumerWidget {
     final cards = ref.watch(kioskSettingsProvider.select((s) => s.homeCards));
     return Stack(
       children: [
-        // The sky outside, faintly, behind the greeting.
+        // The sky outside, faintly, behind the greeting; December's snow
+        // (a birthday's confetti) falls in that sky only, behind the text
+        // and never over a control.
         const Positioned(
           top: 0,
           left: 0,
           right: 0,
           height: 220,
-          child: IgnorePointer(child: WeatherSky()),
+          child: IgnorePointer(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [WeatherSky(), CelebrationLayer()],
+            ),
+          ),
         ),
         ListView(
           key: const Key('kioskColumnsOverview'),
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
           children: [
-            const _BirthdayBanner(),
-            const _WeekBanner(),
             Row(
               children: [
                 Expanded(
@@ -445,16 +459,20 @@ class _HomeOverview extends ConsumerWidget {
                 ),
               ],
             ),
+            // A birthday and the week's story are said here, under the
+            // greeting, not in banners of their own.
+            const _BirthdayLine(),
             const SizedBox(height: 8),
-            Text(
-              ref.watch(homeSentenceProvider(l10n)),
+            // The air advice is part of the sentence, as on the phone.
+            HomeSentence(
+              padding: EdgeInsets.zero,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w400,
               ),
             ),
+            const _WeekLine(),
             const OnNowStrip(padding: EdgeInsets.only(top: 12)),
-            const AirAdviceCard(padding: EdgeInsets.only(top: 12)),
             const SizedBox(height: 4),
             // The household's choice and order of cards (Edit, top right).
             for (final card in cards)
@@ -492,7 +510,7 @@ class _HomeOverview extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Left: home, search (Assist), scenes, rooms, automations, people
+// Left: home, tools, people, search (Assist), scenes, rooms
 // ---------------------------------------------------------------------------
 
 class _Sidebar extends ConsumerWidget {
@@ -517,28 +535,59 @@ class _Sidebar extends ConsumerWidget {
         .whereType<SmartHomeDevice>()
         .take(8)
         .toList();
-    final automations =
-        devices.values
-            .where((d) => d.kind == DeviceKind.automation && !d.isAuxiliary)
-            .toList()
-          ..sort(
-            (a, b) => (b.state.lastTriggered ?? DateTime(0)).compareTo(
-              a.state.lastTriggered ?? DateTime(0),
-            ),
-          );
     final alarm = ref.watch(kioskAlarmProvider);
     final messages = ref.watch(familyMessagesProvider.select((m) => m.length));
 
     Widget label(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
       child: Text(
-        text.toUpperCase(),
-        style: theme.textTheme.labelLarge?.copyWith(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
           color: scheme.onSurfaceVariant,
-          letterSpacing: 0.6,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
+
+    final tools = [
+      _ToolTile(
+        key: const Key('kioskTimer'),
+        icon: Icons.timer_outlined,
+        label: l10n.timerTitle,
+        onTap: () => showTimerPicker(context, ref),
+      ),
+      if (alarm != null)
+        _ToolTile(
+          key: const Key('kioskAlarm'),
+          icon:
+              alarm.state.alarmState == AlarmState.disarmed ||
+                  alarm.state.alarmState == null
+              ? Icons.shield_outlined
+              : Icons.shield,
+          label: l10n.kioskToolAlarm,
+          tooltip: DevicePresentation.status(l10n, alarm),
+          onTap: () => showKioskAlarm(context),
+        ),
+      _ToolTile(
+        key: const Key('kioskLeaving'),
+        icon: Icons.directions_walk,
+        label: l10n.kioskLeaving,
+        onTap: () => showKioskLeaving(context),
+      ),
+      _ToolTile(
+        key: const Key('kioskMessages'),
+        icon: Icons.forum_outlined,
+        label: l10n.familyMessages,
+        badge: messages,
+        onTap: () => showFamilyMessages(context),
+      ),
+      _ToolTile(
+        key: const Key('kioskExtras'),
+        icon: Icons.apps,
+        label: l10n.extrasTitle,
+        onTap: () => showExtras(context),
+      ),
+    ];
 
     return ListView(
       key: const Key('kioskColumnsLeft'),
@@ -547,79 +596,54 @@ class _Sidebar extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Wraps to a second line in a narrow sidebar (portrait).
             Expanded(
-              child: Wrap(
-                children: [
-                  _SideIcon(
-                    key: const Key('kioskTimer'),
-                    icon: Icons.timer_outlined,
-                    tooltip: l10n.timerTitle,
-                    onTap: () => showTimerPicker(context, ref),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  if (alarm != null)
-                    _SideIcon(
-                      key: const Key('kioskAlarm'),
-                      icon:
-                          alarm.state.alarmState == AlarmState.disarmed ||
-                              alarm.state.alarmState == null
-                          ? Icons.shield_outlined
-                          : Icons.shield,
-                      tooltip: DevicePresentation.status(l10n, alarm),
-                      onTap: () => showKioskAlarm(context),
-                    ),
-                  _SideIcon(
-                    key: const Key('kioskLeaving'),
-                    icon: Icons.directions_walk,
-                    tooltip: l10n.kioskLeaving,
-                    onTap: () => showKioskLeaving(context),
-                  ),
-                  _SideIcon(
-                    key: const Key('kioskExtras'),
-                    icon: Icons.apps,
-                    tooltip: l10n.extrasTitle,
-                    onTap: () => showExtras(context),
-                  ),
-                  _SideIcon(
-                    key: const Key('kioskMessages'),
-                    icon: Icons.forum_outlined,
-                    tooltip: l10n.familyMessages,
-                    badge: messages,
-                    onTap: () => showFamilyMessages(context),
-                  ),
-                ],
+                ),
               ),
             ),
-            _SideIcon(
+            // For whoever looks after the panel: quiet, behind a PIN.
+            IconButton(
               key: const Key('kioskExit'),
-              icon: Icons.lock_outline,
               tooltip: l10n.kioskExit,
-              onTap: () async {
+              onPressed: () async {
                 if (await showKioskExitDialog(context, ref) &&
                     context.mounted) {
                   context.go(AppRoutes.home);
                 }
               },
+              icon: Icon(Icons.lock_outline, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        // Three to a row, each with its name: read and hit from afar.
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 8.0;
+            final perRow = c.maxWidth >= 240 ? 3 : 2;
+            final width = (c.maxWidth - gap * (perRow - 1)) / perRow;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final t in tools) SizedBox(width: width, child: t),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
         // Who is at the panel: their greeting and quick controls; tapping
         // again (or a while untouched) goes back to everyone.
         Wrap(
-          spacing: 8,
+          spacing: 4,
           runSpacing: 8,
           children: [
             for (final id in ref.watch(peopleIdsProvider).take(6))
@@ -643,7 +667,7 @@ class _Sidebar extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      l10n.assistHint,
+                      l10n.kioskAssistShort,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(
@@ -667,9 +691,12 @@ class _Sidebar extends ConsumerWidget {
           label(l10n.scenesTitle),
           SizedBox(
             height: 104,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [for (final s in scenes) _SceneCircle(scene: s)],
+            // A faded edge says there are more to the side.
+            child: EdgeFade(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [for (final s in scenes) _SceneCircle(scene: s)],
+              ),
             ),
           ),
         ],
@@ -692,18 +719,15 @@ class _Sidebar extends ConsumerWidget {
             icon: null,
             selected: roomId == kioskNoRoom,
           ),
-        if (automations.isNotEmpty) ...[
-          label(l10n.automationsTitle),
-          for (final a in automations.take(5)) _AutomationRow(device: a),
-        ],
       ],
     );
   }
 }
 
-/// "Happy birthday, Ana!" on the day (birthdays are set per member).
-class _BirthdayBanner extends ConsumerWidget {
-  const _BirthdayBanner();
+/// "Happy birthday, Ana!" on the day (birthdays are set per member), as a
+/// line under the greeting.
+class _BirthdayLine extends ConsumerWidget {
+  const _BirthdayLine();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -712,25 +736,106 @@ class _BirthdayBanner extends ConsumerWidget {
     final names = [for (final id in ids) ?ref.watch(deviceProvider(id))?.name]
         .map(firstName)
         .join(', ');
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Card(
-        key: const Key('kioskBirthday'),
-        elevation: 0,
-        color: scheme.primaryContainer,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Row(
+      key: const Key('kioskBirthday'),
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(Icons.cake_outlined, color: color, size: 28),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.l10n.birthdayGreeting(names),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sunday evening until Monday noon: the week's story, one tap away, as a
+/// link under the home sentence.
+class _WeekLine extends ConsumerWidget {
+  const _WeekLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(kioskNowProvider);
+    final show =
+        (now.weekday == DateTime.sunday && now.hour >= 17) ||
+        (now.weekday == DateTime.monday && now.hour < 12);
+    if (!show) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: const Key('kioskWeek'),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          ),
+          onPressed: () => showWeekWrapped(context),
+          icon: const Icon(Icons.auto_awesome_outlined),
+          label: Text(context.l10n.kioskWeekBanner),
+        ),
+      ),
+    );
+  }
+}
+
+/// A member of the household: their face and first name.
+class _PersonButton extends ConsumerWidget {
+  const _PersonButton({required this.personId});
+
+  final String personId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final chosen = ref.watch(kioskUserProvider) == personId;
+    final name = ref.watch(deviceProvider(personId).select((d) => d?.name));
+    return Semantics(
+      button: true,
+      selected: chosen,
+      label: name == null ? null : context.l10n.kioskPersonButton(name),
+      child: InkWell(
+        key: ValueKey('kioskPerson-$personId'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => ref.read(kioskUserProvider.notifier).toggle(personId),
+        child: SizedBox(
+          width: 64,
+          child: Column(
             children: [
-              const Text('🎂', style: TextStyle(fontSize: 40)),
-              const SizedBox(width: 16),
-              Expanded(
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: chosen ? scheme.primary : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: PersonAvatar(personId: personId, size: 44),
+              ),
+              const SizedBox(height: 2),
+              // Said already by the button's label.
+              ExcludeSemantics(
                 child: Text(
-                  context.l10n.birthdayGreeting(names),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
+                  name == null ? '' : firstName(name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: chosen ? scheme.primary : scheme.onSurfaceVariant,
+                    fontWeight: chosen ? FontWeight.w700 : null,
                   ),
                 ),
               ),
@@ -742,117 +847,68 @@ class _BirthdayBanner extends ConsumerWidget {
   }
 }
 
-/// Sunday evening until Monday noon: the week's story, one tap away.
-class _WeekBanner extends ConsumerWidget {
-  const _WeekBanner();
+/// "Ana Petrović" → "Ana".
+String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
+
+/// A tool in the left column: icon with its name under it, big enough to
+/// read and hit from across the room.
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.tooltip,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// More than the label says (the alarm's state).
+  final String? tooltip;
+  final int badge;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(kioskNowProvider);
-    final show =
-        (now.weekday == DateTime.sunday && now.hour >= 17) ||
-        (now.weekday == DateTime.monday && now.hour < 12);
-    if (!show) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Card(
-        key: const Key('kioskWeek'),
-        elevation: 0,
-        color: scheme.secondaryContainer,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => showWeekWrapped(context),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final glyph = Icon(icon, color: scheme.primary, size: 28);
+    final tile = Material(
+      color: scheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 76),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text('✨', style: TextStyle(fontSize: 32)),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    context.l10n.kioskWeekBanner,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: scheme.onSecondaryContainer),
+                if (badge > 0)
+                  Badge.count(count: badge, child: glyph)
+                else
+                  glyph,
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.onSurface,
                   ),
                 ),
-                Icon(Icons.chevron_right, color: scheme.onSecondaryContainer),
               ],
             ),
           ),
         ),
       ),
     );
-  }
-}
-
-class _PersonButton extends ConsumerWidget {
-  const _PersonButton({required this.personId});
-
-  final String personId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final chosen = ref.watch(kioskUserProvider) == personId;
-    final name = ref.watch(deviceProvider(personId).select((d) => d?.name));
-    return Semantics(
-      button: true,
-      selected: chosen,
-      label: name == null ? null : context.l10n.kioskPersonButton(name),
-      child: InkWell(
-        key: ValueKey('kioskPerson-$personId'),
-        customBorder: const CircleBorder(),
-        onTap: () => ref.read(kioskUserProvider.notifier).toggle(personId),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: chosen ? scheme.primary : Colors.transparent,
-              width: 3,
-            ),
-          ),
-          child: PersonAvatar(personId: personId, size: 44),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Ana Petrović" → "Ana".
-String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
-
-class _SideIcon extends StatelessWidget {
-  const _SideIcon({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.badge = 0,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      // Six fit in a row in the left column.
-      visualDensity: VisualDensity.compact,
-      icon: badge > 0
-          ? Badge.count(
-              count: badge,
-              child: Icon(icon, color: color),
-            )
-          : Icon(icon, color: color),
-    );
+    return tooltip == null ? tile : Tooltip(message: tooltip, child: tile);
   }
 }
 
@@ -898,36 +954,121 @@ class _SceneCircle extends ConsumerWidget {
   }
 }
 
-/// Agenda on the left, the month on the right, half each.
-class _OverviewCalendar extends StatelessWidget {
+/// What is coming: today and the next two days as a list. The month is a
+/// tap away ("Whole month"), not a grid that fills the overview.
+class _OverviewCalendar extends ConsumerWidget {
   const _OverviewCalendar();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final palette = CalendarPalette.of(theme);
+    final today = DateUtils.dateOnly(ref.watch(kioskNowProvider));
+    final calendars = ref.watch(calendarsProvider);
+    // The month's events reach three weeks into the next one.
+    final events = ref.watch(
+      calendarMonthEventsProvider(DateTime(today.year, today.month)),
+    );
+    final muted = theme.textTheme.bodyLarge?.copyWith(color: palette.muted);
+    final Widget body;
+    if (calendars.hasValue && calendars.value!.isEmpty) {
+      body = Text(
+        l10n.calendarNone,
+        key: const Key('calendarNone'),
+        style: muted,
+      );
+    } else if ((calendars.hasError && !calendars.hasValue) ||
+        (events.hasError && !events.hasValue)) {
+      body = Text(l10n.calendarUnavailable, style: muted);
+    } else if (!events.hasValue) {
+      body = LinearProgressIndicator(color: palette.accent, minHeight: 2);
+    } else {
+      body = CalendarAgenda(
+        key: const Key('calendarAgenda'),
+        events: events.value!,
+        from: today,
+        palette: palette,
+        days: 3,
+        shrinkWrap: true,
+      );
+    }
     return Card(
       key: const Key('kioskColumnsCalendar'),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: 330,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
-          child: CalendarBrowser(
-            palette: CalendarPalette.of(theme),
-            evenSplit: true,
-            fitGrid: true,
-            gridScale: 1.1,
-            header: Text(
-              l10n.calendarTitle,
-              style: theme.textTheme.titleMedium,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.calendarTitle,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                TextButton.icon(
+                  key: const Key('kioskCalendarMonth'),
+                  onPressed: () => _showMonth(context),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(l10n.kioskCalendarMonth),
+                ),
+              ],
             ),
-          ),
+            body,
+          ],
         ),
       ),
     );
   }
+
+  /// The whole month (and its agenda) over the panel; closes like any
+  /// dialog.
+  static Future<void> _showMonth(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) {
+      final theme = Theme.of(context);
+      final l10n = context.l10n;
+      final size = MediaQuery.sizeOf(context);
+      final wide = size.width >= 760;
+      final header = Row(
+        children: [
+          Expanded(
+            child: Text(l10n.calendarTitle, style: theme.textTheme.titleLarge),
+          ),
+          IconButton(
+            key: const Key('kioskCalendarClose'),
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      );
+      final browser = CalendarBrowser(
+        key: const Key('kioskCalendarDialog'),
+        palette: CalendarPalette.of(theme),
+        wide: wide,
+        evenSplit: true,
+        fitGrid: wide,
+        gridScale: wide ? 1.2 : 1,
+        header: wide ? header : null,
+      );
+      return Dialog(
+        insetPadding: const EdgeInsets.all(24),
+        child: SizedBox(
+          width: 920,
+          height: math.min(600, size.height - 48),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 12, 16),
+            child: wide ? browser : ListView(children: [header, browser]),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// Which cards the home overview shows, and in what order (drag).
@@ -1073,7 +1214,16 @@ class _OverviewCamerasState extends ConsumerState<_OverviewCameras> {
               ),
             ],
             const SizedBox(height: 12),
-            if (camera != null) _CameraCard(camera: camera),
+            // A glance, not a wall of video: a picture-sized view, the
+            // full one a tap away.
+            if (camera != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: _CameraCard(camera: camera),
+                ),
+              ),
           ],
         ),
       ),
@@ -1179,16 +1329,23 @@ class _RoomRow extends ConsumerWidget {
                     child: Icon(
                       Icons.lightbulb,
                       size: 18,
-                      color: selected ? fg : const Color(0xFFFFB300),
+                      semanticLabel: context.l10n.onNowLights(summary.lightsOn),
+                      color: selected
+                          ? fg
+                          : context.deviceAccents.of(DeviceAccent.light).icon,
                     ),
                   ),
                 if (summary.alertCount > 0)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
-                    child: Icon(
-                      Icons.circle,
-                      size: 10,
-                      color: selected ? fg : context.statusColors.critical,
+                    child: Tooltip(
+                      message: context.l10n.kioskRoomAlert,
+                      child: Icon(
+                        Icons.error,
+                        size: 20,
+                        semanticLabel: context.l10n.kioskRoomAlert,
+                        color: selected ? fg : context.statusColors.critical,
+                      ),
                     ),
                   ),
               ],
@@ -1200,46 +1357,18 @@ class _RoomRow extends ConsumerWidget {
   }
 }
 
-class _AutomationRow extends StatelessWidget {
-  const _AutomationRow({required this.device});
-
-  final SmartHomeDevice device;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final last = device.state.lastTriggered;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      dense: true,
-      leading: Icon(
-        Icons.schedule,
-        color: device.state.isOn == true
-            ? theme.colorScheme.primary
-            : theme.colorScheme.onSurfaceVariant,
-      ),
-      title: Text(device.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [
-          device.state.isOn == true ? l10n.stateOn : l10n.stateOff,
-          if (last != null)
-            DevicePresentation.relativeTime(l10n, last, DateTime.now()),
-        ].join(' · '),
-      ),
-      onTap: () => context.push(AppRoutes.device(device.id, kiosk: true)),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Middle: the room
 // ---------------------------------------------------------------------------
 
 class _RoomColumn extends ConsumerWidget {
-  const _RoomColumn({required this.roomId});
+  const _RoomColumn({required this.roomId, this.withDetail = false});
 
   final String? roomId;
+
+  /// The right column is shown: the device in it is marked here, also
+  /// when nothing was chosen and it shows the room's first device.
+  final bool withDetail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1272,7 +1401,14 @@ class _RoomColumn extends ConsumerWidget {
       for (final d in devices)
         if (d.id != media?.id && d.kind != DeviceKind.camera) d,
     ]);
-    final selected = ref.watch(kioskColumnsDeviceProvider);
+    final chosen = ref.watch(kioskColumnsDeviceProvider);
+    final selected = !withDetail
+        ? chosen
+        : chosen != null &&
+              (chosen.startsWith('group:') ||
+                  devices.any((d) => d.id == chosen))
+        ? chosen
+        : _DetailColumn._fallback(devices);
     String n(double v, String unit) =>
         formatNumber(l10n.localeName, v, unit: unit);
 
@@ -1286,41 +1422,53 @@ class _RoomColumn extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 4),
             child: RoomPhotoHeader(roomId: id, height: 200),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        // The room's name stays whole; its readings sit beside it when
+        // there is room, and under it on a narrow panel.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 16,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                roomId == kioskNoRoom ? l10n.roomNoRoom : room?.name ?? '',
-                key: const Key('kioskColumnsRoomTitle'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            Text(
+              roomId == kioskNoRoom ? l10n.roomNoRoom : room?.name ?? '',
+              key: const Key('kioskColumnsRoomTitle'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
-            if (summary.humidity != null) ...[
-              Icon(
-                Icons.water_drop_outlined,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
-              CountUpText(
-                value: summary.humidity!,
-                format: (v) => n(v, '%'),
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(width: 14),
-            ],
-            if (summary.temperature != null) ...[
-              Icon(Icons.thermostat, size: 18, color: scheme.onSurfaceVariant),
-              CountUpText(
-                value: summary.temperature!,
-                format: (v) => n(v, '°'),
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (summary.humidity != null) ...[
+                  Icon(
+                    Icons.water_drop_outlined,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  CountUpText(
+                    value: summary.humidity!,
+                    format: (v) => n(v, '%'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                if (summary.temperature != null) ...[
+                  Icon(
+                    Icons.thermostat,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  CountUpText(
+                    value: summary.temperature!,
+                    format: (v) => n(v, '°'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
         const SizedBox(height: 20),
@@ -1337,7 +1485,7 @@ class _RoomColumn extends ConsumerWidget {
                 for (final (i, g) in accessories.indexed)
                   SizedBox(
                     width: width,
-                    height: 136,
+                    height: 148,
                     // The room's cards arrive as a wave.
                     child: StaggeredEntrance(
                       index: i,
@@ -1372,9 +1520,13 @@ class _RoomColumn extends ConsumerWidget {
   }
 }
 
-/// A device in the room: tap shows it on the right, tapping its icon does
-/// the quick action (switch on/off), long press opens its full screen.
-class _AccessoryCard extends ConsumerWidget {
+/// A device in the room. One tap does the obvious thing: switches it on or
+/// off (a sensor or anything without a switch shows its details instead);
+/// the round info button shows its details on the right. Nothing hides
+/// behind a long press. A switch shows progress on the icon while it runs,
+/// and says what it did with an Undo, so a tap on the wrong card in passing
+/// is harmless.
+class _AccessoryCard extends ConsumerStatefulWidget {
   const _AccessoryCard({
     required this.group,
     required this.selected,
@@ -1389,7 +1541,68 @@ class _AccessoryCard extends ConsumerWidget {
   final String? roomName;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AccessoryCard> createState() => _AccessoryCardState();
+}
+
+class _AccessoryCardState extends ConsumerState<_AccessoryCard> {
+  bool _busy = false;
+
+  Future<void> _toggle(SmartHomeDevice d) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final service = ref.read(deviceCommandServiceProvider);
+    final wasOn = d.state.isOn == true;
+    final name = DevicePresentation.shortName(
+      widget.group.name,
+      widget.roomName,
+    );
+    setState(() => _busy = true);
+    try {
+      final done = await runDeviceCommand(
+        context,
+        ref,
+        d,
+        wasOn ? const TurnOff() : const TurnOn(),
+      );
+      if (!done || !mounted) return;
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              wasOn ? l10n.onNowTurnedOff(name) : l10n.kioskTurnedOn(name),
+            ),
+            // A safety net, not a question: it goes away by itself.
+            persist: false,
+            duration: const Duration(seconds: 10),
+            action: SnackBarAction(
+              key: const Key('kioskCardUndo'),
+              label: l10n.undo,
+              onPressed: () {
+                final back = wasOn ? const TurnOn() : const TurnOff();
+                // The card may be gone by now (another room): then
+                // straight through the service.
+                if (mounted) {
+                  final now = ref.read(deviceProvider(d.id)) ?? d;
+                  runDeviceCommand(context, ref, now, back);
+                } else {
+                  service?.execute(d, back).ignore();
+                }
+              },
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.group;
+    final selected = widget.selected;
+    final roomName = widget.roomName;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -1407,125 +1620,154 @@ class _AccessoryCard extends ConsumerWidget {
     final status = !group.available
         ? l10n.stateUnavailable
         : DevicePresentation.status(l10n, d);
-    // A light turning on glows once in its colour.
-    return OnGlow(
-      on: on && d.kind.isLight,
-      color: accent.icon,
-      radius: 22,
-      child: Material(
-        key: ValueKey('kioskColumnsDevice-${group.key}'),
-        color: scheme.surface,
-        elevation: selected ? 3 : 0,
-        shadowColor: scheme.shadow.withValues(alpha: 0.2),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
+    void toggle() => _toggle(d);
+    void showDetails() =>
+        ref.read(kioskColumnsDeviceProvider.notifier).select(group.key);
+    return Material(
+      key: ValueKey('kioskColumnsDevice-${group.key}'),
+      color: scheme.surface,
+      elevation: selected ? 3 : 0,
+      shadowColor: scheme.shadow.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: selected ? scheme.primary : scheme.outlineVariant,
+          width: selected ? 2 : 1,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () =>
-              ref.read(kioskColumnsDeviceProvider.notifier).select(group.key),
-          // A level to slide: the big slider; else the device's screen.
-          onLongPress: () => bigSliderFor(context.l10n, d) != null
-              ? showBigSlider(context, d.id)
-              : context.push(AppRoutes.device(d.id, kiosk: true)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Material(
-                      color: iconBg,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        key: ValueKey('kioskColumnsToggle-${d.id}'),
-                        customBorder: const CircleBorder(),
-                        onTap: quick
-                            ? () => runDeviceCommand(
-                                context,
-                                ref,
-                                d,
-                                d.state.isOn == true
-                                    ? const TurnOff()
-                                    : const TurnOn(),
-                              )
-                            : () => ref
-                                  .read(kioskColumnsDeviceProvider.notifier)
-                                  .select(group.key),
-                        child: SizedBox.square(
-                          dimension: 48,
-                          child: Center(
-                            child: LiveDeviceIcon(device: d, color: iconFg),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    if (d.state.raw == 'playing' && d.available)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: EqualizerBars(color: accent.icon),
-                      ),
-                    if (group.isGroup)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          '${group.members.length}',
-                          style: theme.textTheme.labelMedium,
-                        ),
-                      ),
-                    if (tone == DeviceTone.warning ||
-                        tone == DeviceTone.critical)
-                      Icon(
-                        Icons.error_outline,
-                        color: tone == DeviceTone.critical
-                            ? context.statusColors.critical
-                            : context.statusColors.warning,
-                      ),
-                  ],
-                ),
-                // Name and state at the bottom; a long name gives up its
-                // second line rather than overflow the card.
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      clipBehavior: Clip.antiAlias,
+      // Switching on, the device's colour spreads from the icon and
+      // settles (the same moment as the phone's tile).
+      child: SpreadWash(
+        on: on,
+        color: accent.container.withValues(
+          alpha: theme.brightness == Brightness.dark ? 0.22 : 0.45,
+        ),
+        origin: const Offset(40, 36),
+        animate: kioskMotion(context, ref),
+        // How bright the lamp is, how far the blind is down.
+        child: DeviceStateLayer(
+          device: d,
+          swatch: accent,
+          ink: scheme.onSurface,
+          onPastel: false,
+          // Centre of the icon disc (padding 16/12 + half of 48).
+          origin: const Offset(40, 36),
+          child: InkWell(
+            onTap: quick ? toggle : showDetails,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          DevicePresentation.shortName(group.name, roomName),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                      // Part of the card's tap (no target of its own). One
+                      // physical device made of several parts (a sensor with
+                      // temperature and humidity) wears a layers badge,
+                      // named for long press and TalkBack, not a bare "2".
+                      Badge(
+                        isLabelVisible: group.isGroup,
+                        backgroundColor: scheme.secondaryContainer,
+                        textColor: scheme.onSecondaryContainer,
+                        offset: const Offset(10, -6),
+                        label: Tooltip(
+                          message: l10n.kioskDeviceParts(group.members.length),
+                          child: Semantics(
+                            label: l10n.kioskDeviceParts(group.members.length),
+                            excludeSemantics: true,
+                            child: Row(
+                              key: ValueKey('kioskColumnsParts-${group.key}'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.layers_outlined, size: 12),
+                                const SizedBox(width: 2),
+                                Text('${group.members.length}'),
+                              ],
+                            ),
+                          ),
+                        ),
+                        child: Material(
+                          key: ValueKey('kioskColumnsToggle-${d.id}'),
+                          color: iconBg,
+                          shape: const CircleBorder(),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                LiveDeviceIcon(device: d, color: iconFg),
+                                if (_busy)
+                                  SizedBox.square(
+                                    key: const Key('kioskCardBusy'),
+                                    dimension: 46,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: on ? Colors.white : scheme.primary,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                      const Spacer(),
+                      if (d.state.raw == 'playing' && d.available)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: EqualizerBars(color: accent.icon),
                         ),
+                      if (tone == DeviceTone.warning ||
+                          tone == DeviceTone.critical)
+                        Icon(
+                          Icons.error_outline,
+                          color: tone == DeviceTone.critical
+                              ? context.statusColors.critical
+                              : context.statusColors.warning,
+                        ),
+                      IconButton(
+                        key: ValueKey('kioskColumnsInfo-${group.key}'),
+                        tooltip: l10n.kioskDeviceDetails,
+                        isSelected: selected,
+                        onPressed: showDetails,
+                        color: scheme.onSurfaceVariant,
+                        selectedIcon: Icon(Icons.info, color: scheme.primary),
+                        icon: const Icon(Icons.info_outline),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  // Name and state at the bottom; a long name gives up its
+                  // second line rather than overflow the card.
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            DevicePresentation.shortName(group.name, roomName),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        // Read from across the room: body size, not small.
+                        Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1638,11 +1880,7 @@ class _DetailColumn extends ConsumerWidget {
         return ListView(
           key: const Key('kioskColumnsDetail'),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          children: [
-            KioskBundleDetail(bundle: bundle),
-            const SizedBox(height: 20),
-            const _WeekEnergyCard(),
-          ],
+          children: [KioskBundleDetail(bundle: bundle)],
         );
       }
     }
@@ -1651,13 +1889,17 @@ class _DetailColumn extends ConsumerWidget {
     final climate =
         d != null &&
         (d.kind == DeviceKind.climate || d.kind == DeviceKind.thermostat);
+    // Home overview: the devices chosen to keep at hand come first; while
+    // none are chosen, the thermostat leads and the invitation follows.
+    final overview = roomId == null;
+    final quickFirst =
+        overview && ref.watch(kioskQuickControlsProvider).isNotEmpty;
 
     return ListView(
       key: const Key('kioskColumnsDetail'),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
-        // Home overview: the devices chosen to keep at hand come first.
-        if (roomId == null) ...[
+        if (quickFirst) ...[
           const KioskQuickControls(),
           const SizedBox(height: 24),
         ],
@@ -1719,7 +1961,12 @@ class _DetailColumn extends ConsumerWidget {
           ],
           const SizedBox(height: 20),
         ],
-        const _WeekEnergyCard(),
+        if (overview && !quickFirst) ...[
+          const KioskQuickControls(),
+          const SizedBox(height: 24),
+        ],
+        // The week's energy belongs to the home, not to one device.
+        if (overview) const _WeekEnergyCard(),
       ],
     );
   }

@@ -99,8 +99,20 @@ Future<void> settle(WidgetTester tester, [int steps = 10]) async {
   }
 }
 
+/// Scrolls the screen's main (vertical) list until [finder] is built: the
+/// lower cards of a lazily built screen do not exist until scrolled to.
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isNotEmpty) return;
+  final scrollable = find.byWidgetPredicate(
+    (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+  );
+  if (scrollable.evaluate().isEmpty) return;
+  await tester.scrollUntilVisible(finder, 300, scrollable: scrollable.first);
+}
+
 Future<void> tapKey(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
+  await reveal(tester, finder);
   await tester.ensureVisible(finder);
   await tester.pump(); // apply the scroll before hit-testing
   await tester.tap(finder);
@@ -211,8 +223,9 @@ void main() {
       await settle(tester, 20);
 
       expect(find.text('Demo dom (mock)'), findsOneWidget);
-      expect(find.text(en.statusConnected), findsOneWidget);
-      expect(find.text(en.summaryLights), findsOneWidget);
+      // Connected is the normal state: no chip in the app bar.
+      expect(find.text(en.statusConnected), findsNothing);
+      expect(find.byKey(const Key('homeSentence')), findsOneWidget);
       expect(
         (StoredCredential.parse(credentials.values.values.single)!
                 as LongLivedToken)

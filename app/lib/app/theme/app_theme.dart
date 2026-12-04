@@ -25,7 +25,7 @@ class StatusColors extends ThemeExtension<StatusColors> {
     onWarning: Colors.white,
     critical: Color(0xFFBA1A1A),
     onCritical: Colors.white,
-    unavailable: Color(0xFF6F7975),
+    unavailable: Color(0xFF7B7570),
     onUnavailable: Colors.white,
   );
 
@@ -36,8 +36,8 @@ class StatusColors extends ThemeExtension<StatusColors> {
     onWarning: Color(0xFF4A2800),
     critical: Color(0xFFFFB4AB),
     onCritical: Color(0xFF690005),
-    unavailable: Color(0xFFA9B3AE),
-    onUnavailable: Color(0xFF1B2421),
+    unavailable: Color(0xFFB5AFA9),
+    onUnavailable: Color(0xFF231F1B),
   );
 
   final Color ok;
@@ -311,6 +311,11 @@ abstract final class AppTheme {
   /// also used on wall-mounted tablets.
   static const double minTouchTarget = 52;
 
+  /// The app's face: Atkinson Hyperlegible Next (bundled, SIL OFL), drawn
+  /// for low vision. Distinct I/l/1 and 0/O matter on a panel read by
+  /// grandparents and children from across the room.
+  static const fontFamily = 'AtkinsonHyperlegibleNext';
+
   /// Corner radius of cards and tiles.
   static const double cardRadius = 24;
 
@@ -338,12 +343,12 @@ abstract final class AppTheme {
   static final ColorScheme _oledScheme = _darkScheme.copyWith(
     surface: Colors.black,
     surfaceContainerLowest: Colors.black,
-    surfaceContainerLow: const Color(0xFF111113),
-    surfaceContainer: const Color(0xFF17171A),
-    surfaceContainerHigh: const Color(0xFF1E1E22),
-    surfaceContainerHighest: const Color(0xFF27272C),
+    surfaceContainerLow: const Color(0xFF13110E),
+    surfaceContainer: const Color(0xFF1A1714),
+    surfaceContainerHigh: const Color(0xFF211E1B),
+    surfaceContainerHighest: const Color(0xFF2A2724),
     secondaryContainer: const Color(0xFF26231F),
-    outlineVariant: const Color(0xFF2A2A2F),
+    outlineVariant: const Color(0xFF2D2A27),
   );
 
   static ColorScheme _accented(ColorScheme base, Color? accent) {
@@ -394,17 +399,19 @@ abstract final class AppTheme {
         onPrimaryContainer: const Color(0xFFFFDCC4),
         secondaryContainer: const Color(0xFF34302C),
         onSecondaryContainer: const Color(0xFFF1E4D6),
-        // "Bubble" dark: near-black page, solid grey cards (as the kiosk).
-        surface: const Color(0xFF0E0E10),
+        // "Bubble" dark, lit like a room in the evening: a warm near-black
+        // page and solid cards tinted toward the hearth (as the kiosk).
+        // Lightness matches the old neutral greys, so contrast is unchanged.
+        surface: const Color(0xFF100E0B),
         onSurface: const Color(0xFFF2F0EC),
         onSurfaceVariant: const Color(0xFFB4B0AA),
-        surfaceContainerLowest: const Color(0xFF09090A),
-        surfaceContainerLow: const Color(0xFF1C1C1F),
-        surfaceContainer: const Color(0xFF242428),
-        surfaceContainerHigh: const Color(0xFF2C2C30),
-        surfaceContainerHighest: const Color(0xFF36363B),
+        surfaceContainerLowest: const Color(0xFF0B0907),
+        surfaceContainerLow: const Color(0xFF1F1C19),
+        surfaceContainer: const Color(0xFF272421),
+        surfaceContainerHigh: const Color(0xFF2F2C29),
+        surfaceContainerHighest: const Color(0xFF3A3632),
         outline: const Color(0xFF85827C),
-        outlineVariant: const Color(0xFF34343A),
+        outlineVariant: const Color(0xFF383430),
       );
 
   static ThemeData _build(
@@ -423,17 +430,33 @@ abstract final class AppTheme {
     final base = Typography.englishLike2021.merge(
       ThemeData(useMaterial3: true, colorScheme: scheme).textTheme,
     );
-    TextStyle? tight(TextStyle? s, FontWeight w, [double spacing = -0.2]) =>
+    TextStyle? tight(TextStyle? s, FontWeight w, [double spacing = 0]) =>
         s?.copyWith(fontWeight: w, letterSpacing: spacing);
+    // Atkinson Hyperlegible is spaced open on purpose (letters never touch
+    // for low vision): only the big sizes are drawn in a little, and body
+    // text loses Material's extra tracking meant for Roboto.
     final tightened = base.copyWith(
-      displaySmall: tight(base.displaySmall, FontWeight.w600, -0.8),
-      headlineLarge: tight(base.headlineLarge, FontWeight.w600, -0.6),
-      headlineMedium: tight(base.headlineMedium, FontWeight.w600, -0.5),
-      headlineSmall: tight(base.headlineSmall, FontWeight.w600, -0.4),
-      titleLarge: tight(base.titleLarge, FontWeight.w600, -0.3),
+      displayLarge: tight(base.displayLarge, FontWeight.w400, -0.5),
+      displayMedium: tight(base.displayMedium, FontWeight.w400, -0.4),
+      displaySmall: tight(base.displaySmall, FontWeight.w600, -0.5),
+      headlineLarge: tight(base.headlineLarge, FontWeight.w600, -0.4),
+      headlineMedium: tight(base.headlineMedium, FontWeight.w600, -0.3),
+      headlineSmall: tight(base.headlineSmall, FontWeight.w600, -0.2),
+      titleLarge: tight(base.titleLarge, FontWeight.w600, -0.1),
       titleMedium: tight(base.titleMedium, FontWeight.w600),
-      titleSmall: tight(base.titleSmall, FontWeight.w600, -0.1),
-      labelLarge: tight(base.labelLarge, FontWeight.w600, 0),
+      titleSmall: tight(base.titleSmall, FontWeight.w600),
+      bodyLarge: base.bodyLarge?.copyWith(letterSpacing: 0.1),
+      bodyMedium: base.bodyMedium?.copyWith(letterSpacing: 0.1),
+      // The smallest running text (status lines, captions) is read from
+      // arm's length by older eyes: 13, not Material's 12.
+      bodySmall: base.bodySmall?.copyWith(
+        fontSize: 13,
+        height: 18 / 13,
+        letterSpacing: 0.15,
+      ),
+      labelLarge: tight(base.labelLarge, FontWeight.w600),
+      labelMedium: base.labelMedium?.copyWith(letterSpacing: 0.2),
+      labelSmall: base.labelSmall?.copyWith(letterSpacing: 0.3),
     );
     // Digits of equal width everywhere: a clock, a temperature or watts do
     // not jitter as they change.
@@ -455,11 +478,12 @@ abstract final class AppTheme {
       labelLarge: tabular(tightened.labelLarge),
       labelMedium: tabular(tightened.labelMedium),
       labelSmall: tabular(tightened.labelSmall),
-    );
+    ).apply(fontFamily: fontFamily);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: fontFamily,
       textTheme: text,
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,

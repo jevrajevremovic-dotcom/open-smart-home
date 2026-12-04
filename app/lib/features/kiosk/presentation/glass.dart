@@ -7,13 +7,13 @@ final kioskPhotoStoreProvider = Provider<KioskPhotoStore>(
   (ref) => PlatformKioskPhotoStore(),
 );
 
-/// Surfaces of the dark kiosk cards.
+/// Surfaces of the dark kiosk cards: the dark theme's warm near-blacks.
 abstract final class BubbleColors {
-  static const Color background = Color(0xFF0E0E10);
-  static const Color card = Color(0xFF1C1C1F);
+  static const Color background = Color(0xFF100E0B);
+  static const Color card = Color(0xFF1F1C19);
 
   /// Buttons and chips on a card.
-  static const Color raised = Color(0xFF2C2C30);
+  static const Color raised = Color(0xFF2F2C29);
 }
 
 /// Text and icon colours on the dark kiosk cards.

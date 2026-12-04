@@ -12,10 +12,11 @@ class DashboardSummaryRow extends ConsumerWidget {
         : ref.watch(deviceProvider(s.powerDeviceId!));
     final locale = l10n.localeName;
     final colors = context.statusColors;
-    final outdoor = ref.watch(
-      homeWeatherProvider.select((w) => w?.now.temperature),
-    );
 
+    // The home sentence above already says the weather outside, how many
+    // lights are on and whether everything is closed, and critical alerts
+    // have their own banner on top: tiles add only what it does not say,
+    // or a way in (lights, what is open, power).
     return LayoutBuilder(
       builder: (context, constraints) {
         // Two equal columns on phones; natural widths on larger screens.
@@ -33,12 +34,6 @@ class DashboardSummaryRow extends ConsumerWidget {
                     ? null
                     : formatNumber(locale, s.averageTemperature!, unit: '°'),
               ),
-              if (outdoor != null)
-                _SummaryCard(
-                  icon: Icons.wb_cloudy_outlined,
-                  label: l10n.summaryOutdoor,
-                  value: formatNumber(locale, outdoor, unit: '°'),
-                ),
               _SummaryCard(
                 icon: Icons.water_drop_outlined,
                 label: l10n.summaryHumidity,
@@ -46,35 +41,41 @@ class DashboardSummaryRow extends ConsumerWidget {
                     ? null
                     : formatNumber(locale, s.averageHumidity!, unit: '%'),
               ),
-              if (s.lightsTotal > 0)
+              // While lights are on, the "on now" chip says how many and
+              // opens the same sheet; with all of them off, this is the way
+              // to turn them on.
+              if (s.lightsTotal > 0 && s.lightsOn == 0)
                 _SummaryCard(
                   key: const Key('summaryLights'),
                   icon: Icons.lightbulb_outline,
-                  label: l10n.summaryLights,
-                  value: l10n.lightsOnOf(s.lightsOn, s.lightsTotal),
+                  label: l10n.summaryLightsAll,
+                  value: l10n.summaryLightsAllOff,
                   onTap: () => showAllLightsSheet(context),
                 ),
-              _SummaryCard(
-                icon: Icons.door_front_door_outlined,
-                label: l10n.summaryOpenings,
-                value: s.openingIds.isEmpty
-                    ? l10n.summaryOpeningsClosed
-                    : l10n.summaryOpeningsOpen(s.openingIds.length),
-                color: s.openingIds.isEmpty ? null : colors.warning,
-              ),
+              // "All closed" is in the sentence; open ones get a tile that
+              // says which.
+              if (s.openingIds.isNotEmpty)
+                _SummaryCard(
+                  key: const Key('summaryOpenings'),
+                  icon: Icons.door_front_door_outlined,
+                  label: l10n.summaryOpenings,
+                  value: l10n.summaryOpeningsOpen(s.openingIds.length),
+                  color: colors.warning,
+                  onTap: () => _showDeviceList(
+                    context,
+                    title: l10n.summaryOpenings,
+                    ids: s.openingIds,
+                  ),
+                ),
               if (power != null)
                 _SummaryCard(
+                  key: const Key('summaryPower'),
                   icon: Icons.bolt,
                   label: l10n.summaryPower,
                   value: DevicePresentation.sensorValue(l10n, power.state),
                   tooltip: power.name,
+                  onTap: () => context.push(AppRoutes.energy),
                 ),
-              _SummaryCard(
-                icon: Icons.warning_amber_rounded,
-                label: l10n.summaryAlerts,
-                value: '${s.criticalIds.length}',
-                color: s.criticalIds.isEmpty ? null : colors.critical,
-              ),
             ],
           ),
         );
@@ -83,8 +84,8 @@ class DashboardSummaryRow extends ConsumerWidget {
   }
 }
 
-/// A link to a secondary screen (energy, calendar, activity). On phones the
-/// icon sits above the label so three fit in a row.
+/// A link to a secondary screen (energy, messages, more). On phones the
+/// icon sits above the label so they fit in one row.
 class _QuickLink extends StatelessWidget {
   const _QuickLink({
     super.key,
@@ -135,7 +136,8 @@ class _QuickLink extends StatelessWidget {
 }
 
 /// Lays out summary cards: two equal columns on phones, where an odd last
-/// card takes the whole row; natural widths otherwise.
+/// card takes the whole row; natural widths otherwise. With large text
+/// (130 %+) phones get one card per row, so values stay whole and readable.
 class _SummaryWrap extends StatelessWidget {
   const _SummaryWrap({required this.fullWidth, required this.children});
 
@@ -148,6 +150,12 @@ class _SummaryWrap extends StatelessWidget {
     final full = fullWidth;
     if (full == null) {
       return Wrap(spacing: 12, runSpacing: 12, children: children);
+    }
+    if (MediaQuery.textScalerOf(context).scale(10) >= 13) {
+      return Column(
+        spacing: 12,
+        children: [for (final c in children) c.withWidth(full)],
+      );
     }
     // Pairs of equal height, so a label on two lines does not leave its
     // neighbour shorter.
@@ -192,8 +200,13 @@ class _SummaryCard extends StatelessWidget {
 
   /// `null` = no such data in this home.
   final String? value;
+
+  /// A status colour (warning, critical); `null` = a neutral reading.
   final Color? color;
   final String? tooltip;
+
+  /// Tiles that open something show a chevron; the others are plain
+  /// readings and do not pretend to be buttons.
   final VoidCallback? onTap;
 
   _SummaryCard withWidth(double? width) => _SummaryCard(
@@ -210,8 +223,13 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final l10n = context.l10n;
-    final accent = color ?? theme.colorScheme.primary;
+    // Colour is kept for state: a neutral reading is not tinted like a
+    // warning.
+    final iconColor = color ?? scheme.onSurfaceVariant;
+    final iconBackground =
+        color?.withValues(alpha: 0.14) ?? scheme.surfaceContainerHighest;
     final card = Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -223,7 +241,7 @@ class _SummaryCard extends StatelessWidget {
               ? BoxConstraints.tightFor(width: width)
               : const BoxConstraints(minWidth: 150, maxWidth: 220),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.fromLTRB(14, 14, onTap == null ? 14 : 6, 14),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -231,10 +249,10 @@ class _SummaryCard extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: iconBackground,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 20, color: accent),
+                  child: Icon(icon, size: 20, color: iconColor),
                 ),
                 const SizedBox(width: 12),
                 Flexible(
@@ -246,7 +264,7 @@ class _SummaryCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                       // A changed value rolls in from below rather than
@@ -273,25 +291,24 @@ class _SummaryCard extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           children: [...previous, ?current],
                         ),
-                        // A long value ("All closed") shrinks to fit
-                        // rather than being cut off.
-                        child: FittedBox(
+                        // A long value wraps rather than shrinking, so the
+                        // user's text size is respected.
+                        child: Text(
+                          value ?? '—',
                           key: ValueKey(value),
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            value ?? '—',
-                            maxLines: 1,
-                            semanticsLabel: value ?? l10n.valueNotAvailable,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: color,
-                            ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          semanticsLabel: value ?? l10n.valueNotAvailable,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: color,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (onTap != null)
+                  Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
               ],
             ),
           ),
@@ -301,6 +318,60 @@ class _SummaryCard extends StatelessWidget {
     return tooltip == null ? card : Tooltip(message: tooltip, child: card);
   }
 }
+
+/// A short list of devices (what is open), each opening its detail.
+Future<void> _showDeviceList(
+  BuildContext context, {
+  required String title,
+  required Iterable<String> ids,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useSafeArea: true,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (_) => Consumer(
+    builder: (sheetContext, ref, _) {
+      final l10n = sheetContext.l10n;
+      final kiosk = ref.watch(kioskActiveProvider);
+      return SafeArea(
+        child: Column(
+          key: const Key('deviceListSheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                title,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final id in ids)
+                    if (ref.watch(deviceProvider(id)) case final d?)
+                      ListTile(
+                        leading: Icon(DevicePresentation.icon(d)),
+                        title: Text(d.name),
+                        subtitle: Text(DevicePresentation.status(l10n, d)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          context.push(AppRoutes.device(id, kiosk: kiosk));
+                        },
+                      ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  ),
+);
 
 /// Whether every label fits on one line in [width] (button text style and
 /// the user's text size).

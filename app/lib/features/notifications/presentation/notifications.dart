@@ -29,29 +29,26 @@ class NotificationsBanner extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
+      // A neutral surface: news from Home Assistant ("the washer is done")
+      // should not outshout warnings, which keep the strong fills.
       child: Card(
         key: const Key('notificationsBanner'),
-        color: scheme.primaryContainer,
+        color: scheme.surfaceContainerHigh,
+        elevation: 0,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Badge.count(
             count: items.length,
-            child: Icon(
-              Icons.notifications_outlined,
-              color: scheme.onPrimaryContainer,
-            ),
+            child: Icon(Icons.notifications_outlined, color: scheme.primary),
           ),
-          title: Text(
-            l10n.notificationsCount(items.length),
-            style: TextStyle(color: scheme.onPrimaryContainer),
-          ),
+          title: Text(l10n.notificationsCount(items.length)),
           subtitle: Text(
             items.first.title ?? items.first.plainMessage,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: scheme.onPrimaryContainer),
+            style: TextStyle(color: scheme.onSurfaceVariant),
           ),
-          trailing: Icon(Icons.chevron_right, color: scheme.onPrimaryContainer),
+          trailing: Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
           onTap: () => showNotificationsSheet(context),
         ),
       ),

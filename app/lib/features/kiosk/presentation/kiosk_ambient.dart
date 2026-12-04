@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +12,13 @@ import '../../dashboard/application/home_sentence.dart';
 import '../../dashboard/application/home_summaries.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/capability.dart';
+import '../../devices/domain/device_kind.dart';
 import '../../devices/domain/device_command.dart';
 import '../../devices/domain/smart_home_device.dart';
 import '../../devices/presentation/device_actions.dart';
 import '../../devices/presentation/device_presentation.dart';
+import '../../household/application/household_providers.dart';
+import '../../household/presentation/person_avatar.dart';
 import '../../media/application/media_providers.dart';
 import '../../todo/todo_lists.dart';
 import '../../weather/application/weather_providers.dart';
@@ -78,6 +82,8 @@ class KioskAmbient extends ConsumerWidget {
               seconds: settings.frameSeconds,
               shift: shift,
             )
+          : !night && !morning
+          ? _QuietHour(focus: settings.aodFocus, shift: shift)
           : ColoredBox(
               color: Colors.black,
               child: SafeArea(
@@ -90,9 +96,7 @@ class KioskAmbient extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         child: night
                             ? _NightClock(light: light)
-                            : morning
-                            ? const _Morning()
-                            : _Ambient(focus: settings.aodFocus),
+                            : const _Morning(),
                       ),
                     ),
                   ),
@@ -253,7 +257,9 @@ class _NightClock extends ConsumerWidget {
 }
 
 class _Clock extends ConsumerWidget {
-  const _Clock();
+  const _Clock({this.size = 132});
+
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -267,7 +273,7 @@ class _Clock extends ConsumerWidget {
           key: const Key('aodClock'),
           style: theme.textTheme.displayLarge?.copyWith(
             color: _bright,
-            fontSize: 132,
+            fontSize: size,
             fontWeight: FontWeight.w300,
             height: 1,
           ),
@@ -319,13 +325,26 @@ class _Weather extends ConsumerWidget {
   }
 }
 
-class _Ambient extends ConsumerWidget {
-  const _Ambient({required this.focus});
+/// The quiet hour: the idle screen by day and in the evening. Warm
+/// near-black, a large thin clock, who is home, the weather, the one
+/// chosen thing, and what is running right now (lights, heating, music).
+/// The more lights are on, the warmer the glow along the bottom. Nothing
+/// here is a button: a tap anywhere wakes the panel.
+class _QuietHour extends ConsumerWidget {
+  const _QuietHour({required this.focus, required this.shift});
 
   final AodFocus focus;
 
+  /// Burn-in walk, applied to the whole layout.
+  final Offset shift;
+
+  static const background = Color(0xFF100E0B);
+  static const _warm = Color(0xFFFFBE6E);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
     final focusWidget = switch (focus) {
       AodFocus.none => null,
       AodFocus.nextEvent => const _NextEvent(),
@@ -335,22 +354,199 @@ class _Ambient extends ConsumerWidget {
       AodFocus.media => const _MediaFocus(),
       AodFocus.home => const _HomeFocus(),
     };
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 900),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _Clock(),
-          const SizedBox(height: 24),
-          const _Weather(),
-          if (focusWidget != null) ...[
-            const SizedBox(height: 36),
-            KeyedSubtree(key: const Key('aodFocus'), child: focusWidget),
-          ],
-        ],
+    final lightsOn = ref.watch(
+      dashboardSummaryProvider.select((s) => s.lightsOn),
+    );
+    final people = ref.watch(peopleIdsProvider);
+    final glow = lightsOn == 0 ? 0.0 : math.min(0.08 + 0.04 * lightsOn, 0.24);
+    return ColoredBox(
+      key: const Key('aodQuietHour'),
+      color: background,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.bottomCenter,
+            radius: 0.9,
+            colors: [
+              _warm.withValues(alpha: glow),
+              _warm.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(48, 32, 48, 32),
+            child: Transform.translate(
+              offset: shift,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      for (final id in people.take(6))
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: PersonAvatar(personId: id, size: 36),
+                        ),
+                      const Spacer(),
+                      const _Weather(),
+                    ],
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 900),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const _Clock(size: 200),
+                              if (focusWidget != null) ...[
+                                const SizedBox(height: 32),
+                                KeyedSubtree(
+                                  key: const Key('aodFocus'),
+                                  child: focusWidget,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const _OnNow(),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.touch_app_outlined,
+                        color: _faint,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          l10n.kioskIdleWakeHint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: _faint,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// What is running right now, as quiet pastel labels in the colours of
+/// their kind: the lights that are on, heating or cooling (up to two),
+/// and what is playing. Hidden when nothing runs.
+class _OnNow extends ConsumerWidget {
+  const _OnNow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final lightsOn = ref.watch(
+      dashboardSummaryProvider.select((s) => s.lightsOn),
+    );
+    final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+    final climate = [
+      for (final d in devices.values)
+        if (d.available &&
+            (d.kind == DeviceKind.thermostat || d.kind == DeviceKind.climate) &&
+            d.state.hvacMode != null &&
+            d.state.hvacMode != 'off' &&
+            d.state.targetTemperature != null)
+          d,
+    ];
+    final playingId = ref.watch(nowPlayingIdProvider);
+    final playing = playingId == null
+        ? null
+        : ref.watch(deviceProvider(playingId));
+    final title = playing?.state.mediaTitle;
+    final chips = [
+      if (lightsOn > 0)
+        _OnChip(
+          icon: Icons.lightbulb_outline,
+          label: l10n.roomLightsOn(lightsOn),
+          background: const Color(0xFFFFD98A),
+          foreground: const Color(0xFF4A3305),
+        ),
+      for (final d in climate.take(2))
+        _OnChip(
+          icon: DevicePresentation.icon(d),
+          label:
+              '${d.name} · ${formatNumber(l10n.localeName, d.state.targetTemperature!, unit: '°')}',
+          background: const Color(0xFFFFD3C2),
+          foreground: const Color(0xFF5A1E08),
+        ),
+      if (title != null)
+        _OnChip(
+          icon: Icons.music_note,
+          label: title,
+          background: const Color(0xFFE3DAFF),
+          foreground: const Color(0xFF2E1F6B),
+        ),
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      key: const Key('aodOnNow'),
+      alignment: WrapAlignment.center,
+      spacing: 12,
+      runSpacing: 12,
+      children: chips,
+    );
+  }
+}
+
+class _OnChip extends StatelessWidget {
+  const _OnChip({
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 52, maxWidth: 380),
+    padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: foreground, size: 22),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 TextStyle? _focusStyle(BuildContext context) =>

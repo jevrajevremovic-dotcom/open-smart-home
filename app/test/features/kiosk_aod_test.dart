@@ -63,9 +63,20 @@ void main() {
       ),
     );
     expect(find.byKey(const Key('kioskScreensaver')), findsOneWidget);
+    // The quiet hour: clock, weather, the chosen list, what runs now
+    // (the demo home has lights on) and how to wake the panel.
+    expect(find.byKey(const Key('aodQuietHour')), findsOneWidget);
     expect(find.byKey(const Key('aodClock')), findsOneWidget);
     expect(find.byKey(const Key('aodWeather')), findsOneWidget);
-    expect(find.textContaining('Mleko'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('kioskScreensaver')),
+        matching: find.textContaining('Mleko'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('aodOnNow')), findsOneWidget);
+    expect(find.text(en.kioskIdleWakeHint), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('kioskScreensaver')));
     await settle(tester, 2);

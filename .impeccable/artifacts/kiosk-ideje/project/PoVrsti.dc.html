@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Po vrsti – kiosk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FFB27A}a:hover{color:#FFD0A8}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-variant-numeric: tabular-nums; background: #100E0B; color: #F2F0EC; overflow: hidden">
+
+  <div style="display: flex; align-items: center; gap: 24px; min-height: 52px">
+    <span style="font-size: 40px; font-weight: 300; letter-spacing: -1px">15:44</span>
+    <span style="font-size: 18px; color: #B4B0AA">četvrtak, 3. decembar · 17,5° oblačno</span>
+    <span style="margin-left: auto; font-size: 17px; color: #B4B0AA">Kod kuće: Marko</span>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 14px; min-height: 44px">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 700">Svetla</h2>
+      <span style="font-size: 16px; color: #B4B0AA">{{lightsSummary}}</span>
+      <button onClick="{{lightsOff}}" style="margin-left: auto; min-height: 44px; padding: 0 18px; border: none; border-radius: 999px; background: #2F2C29; color: #F2F0EC; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Ugasi sva</button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{lights}}" as="l" hint-placeholder-count="9">
+        <button onClick="{{l.toggle}}" aria-pressed="{{l.pressed}}" style="min-height: 104px; border: none; border-radius: 18px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; font: inherit; cursor: pointer; background: {{l.bg}}; color: {{l.fg}}">
+          <span style="display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 13px; font-weight: 600; color: {{l.sub}}">{{l.room}}</span>
+            <span style="font-size: 16px; font-weight: 700; line-height: 1.2">{{l.name}}</span>
+          </span>
+          <span style="display: flex; flex-direction: column; gap: 6px; width: 100%">
+            <span style="font-size: 14px; font-weight: 600; color: {{l.sub}}">{{l.text}}</span>
+            <span style="display: block; height: 6px; border-radius: 999px; background: {{l.trackBg}}; overflow: hidden"><span style="display: block; height: 6px; border-radius: 999px; background: #8A5A06; width: {{l.barW}}"></span></span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 700; min-height: 30px">Toplota</h2>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{climate}}" as="c" hint-placeholder-count="5">
+        <div style="min-height: 112px; border-radius: 18px; box-sizing: border-box; padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 10px; background: {{c.bg}}; color: {{c.fg}}">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-size: 16px; font-weight: 700">{{c.room}}</span>
+            <span style="font-size: 32px; font-weight: 300; letter-spacing: -1px">{{c.target}}</span>
+            <span style="font-size: 14px; font-weight: 500; color: {{c.sub}}">{{c.text}}</span>
+          </span>
+          <span style="display: flex; flex-direction: column; gap: 8px">
+            <button onClick="{{c.up}}" aria-label="{{c.upLabel}}" style="width: 48px; height: 44px; border: none; border-radius: 14px; background: {{c.btn}}; color: inherit; font: inherit; font-size: 24px; font-weight: 600; cursor: pointer">+</button>
+            <button onClick="{{c.down}}" aria-label="{{c.downLabel}}" style="width: 48px; height: 44px; border: none; border-radius: 14px; background: {{c.btn}}; color: inherit; font: inherit; font-size: 24px; font-weight: 600; cursor: pointer">−</button>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 700; min-height: 30px">Roletne</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{blinds}}" as="b" hint-placeholder-count="4">
+        <div style="min-height: 76px; border-radius: 18px; box-sizing: border-box; padding: 10px 10px 10px 16px; display: flex; align-items: center; gap: 10px; background: {{b.bg}}; color: {{b.fg}}">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+            <span style="display: flex; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 700"><span>{{b.room}}</span><span style="font-weight: 600; color: {{b.sub}}">{{b.text}}</span></span>
+            <span style="display: block; height: 6px; border-radius: 999px; background: {{b.trackBg}}; overflow: hidden"><span style="display: block; height: 6px; border-radius: 999px; background: #1A7F88; width: {{b.barW}}"></span></span>
+          </span>
+          <button onClick="{{b.up}}" aria-label="{{b.upLabel}}" style="width: 52px; height: 52px; border: none; border-radius: 14px; background: {{b.btn}}; color: inherit; cursor: pointer; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <button onClick="{{b.down}}" aria-label="{{b.downLabel}}" style="width: 52px; height: 52px; border: none; border-radius: 14px; background: {{b.btn}}; color: inherit; cursor: pointer; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 700; min-height: 30px">Vrata, aparati i bezbednost</h2>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{others}}" as="o" hint-placeholder-count="6">
+        <button onClick="{{o.toggle}}" aria-pressed="{{o.pressed}}" style="min-height: 68px; border: none; border-radius: 18px; box-sizing: border-box; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; font: inherit; cursor: pointer; background: {{o.bg}}; color: {{o.fg}}">
+          <span style="font-size: 16px; font-weight: 700">{{o.name}}</span>
+          <span style="font-size: 14px; font-weight: 500; color: {{o.sub}}">{{o.text}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const OFF = { bg: '#1F1C19', fg: '#F2F0EC', sub: '#B4B0AA', btn: '#2F2C29', trackBg: '#3A3632' };
+    const LIGHTS = [
+      ['l1', 'Dnevna soba', 'Glavno svetlo', true, 75], ['l2', 'Dnevna soba', 'Ambijent', true, 40],
+      ['l3', 'Kuhinja', 'Plafon', false, 100], ['l4', 'Kuhinja', 'Radna ploča', false, 80],
+      ['l5', 'Spavaća soba', 'Noćna lampa', false, 30], ['l6', 'Dečja soba', 'Svetlo', false, 90],
+      ['l7', 'Dečja soba', 'Noćno svetlo', true, 10], ['l8', 'Hodnik', 'Plafon', false, 60],
+      ['l9', 'Dvorište', 'Reflektor', false, 100]
+    ];
+    const CLIMATE = [
+      ['t1', 'Dnevna soba', 22.4, 23, true], ['t2', 'Kuhinja', 21.8, 21, false],
+      ['t3', 'Spavaća soba', 20.1, 19, false], ['t4', 'Dečja soba', 21.0, 21.5, true],
+      ['t5', 'Kupatilo', 23.0, 24, true]
+    ];
+    const BLINDS = [['b1', 'Dnevna soba', 100], ['b2', 'Kuhinja', 100], ['b3', 'Spavaća soba', 30], ['b4', 'Dečja soba', 0]];
+    const OTHERS = [
+      ['o1', 'Ulazna vrata', true, 'Zaključano', 'Otključano'], ['o2', 'Garaža', false, 'Otvorena', 'Zatvorena', true],
+      ['o3', 'Alarm', false, 'Uključen', 'Isključen'], ['o4', 'Televizor', false, 'Uključen', 'Isključen'],
+      ['o5', 'Mašina za sudove', true, 'Radi · još 40 min', 'Isključena'], ['o6', 'Prečišćivač', true, 'Uključen · tiho', 'Isključen']
+    ];
+    const s = this.state || {};
+    const v = s.v || {};
+    const val = (id, key, dflt) => (v[id] && v[id][key] !== undefined ? v[id][key] : dflt);
+    const set = (id, p) => this.setState({ v: { ...v, [id]: { ...(v[id] || {}), ...p } } });
+    const num = (n) => String(n).replace('.', ',') + '°';
+
+    let lit = 0;
+    const lights = LIGHTS.map(([id, room, name, on0, level]) => {
+      const on = val(id, 'on', on0);
+      if (on) lit += 1;
+      return {
+        room, name, text: on ? level + ' %' : 'Ugašeno', pressed: on ? 'true' : 'false',
+        bg: on ? '#FFD98A' : OFF.bg, fg: on ? '#4A3305' : OFF.fg, sub: on ? '#4A3305' : OFF.sub,
+        trackBg: on ? 'rgba(74, 51, 5, 0.18)' : OFF.trackBg, barW: on ? level + '%' : '0%',
+        toggle: () => set(id, { on: !on })
+      };
+    });
+    const lightsOff = () => {
+      const next = { ...v };
+      LIGHTS.forEach(([id]) => { next[id] = { ...(next[id] || {}), on: false }; });
+      this.setState({ v: next });
+    };
+
+    const climate = CLIMATE.map(([id, room, now, t0, on0]) => {
+      const t = val(id, 't', t0);
+      const on = val(id, 'on', on0);
+      const heating = on && t > now;
+      return {
+        room, target: num(t),
+        text: on ? (heating ? 'Greje · sada ' + num(now) : 'Drži · sada ' + num(now)) : 'Isključeno · ' + num(now),
+        bg: on ? '#FFD3C2' : OFF.bg, fg: on ? '#5A1E08' : OFF.fg, sub: on ? '#5A1E08' : OFF.sub,
+        btn: on ? 'rgba(90, 30, 8, 0.12)' : OFF.btn,
+        upLabel: room + ': povisi temperaturu', downLabel: room + ': snizi temperaturu',
+        up: () => set(id, { t: t + 0.5, on: true }), down: () => set(id, { t: t - 0.5, on: true })
+      };
+    });
+
+    const blinds = BLINDS.map(([id, room, p0]) => {
+      const p = val(id, 'p', p0);
+      const open = p > 0;
+      return {
+        room, text: p === 100 ? 'Otvoreno' : (p === 0 ? 'Zatvoreno' : p + ' %'), barW: p + '%',
+        bg: open ? '#D3EEF0' : OFF.bg, fg: open ? '#0F4146' : OFF.fg, sub: open ? '#0F4146' : OFF.sub,
+        btn: open ? 'rgba(15, 65, 70, 0.12)' : OFF.btn, trackBg: open ? 'rgba(15, 65, 70, 0.15)' : OFF.trackBg,
+        upLabel: room + ': podigni roletnu', downLabel: room + ': spusti roletnu',
+        up: () => set(id, { p: Math.min(100, p + 25) }), down: () => set(id, { p: Math.max(0, p - 25) })
+      };
+    });
+
+    const others = OTHERS.map(([id, name, on0, onText, offText, warn]) => {
+      const on = val(id, 'on', on0);
+      return {
+        name, text: on ? onText : offText, pressed: on ? 'true' : 'false',
+        bg: on ? (warn ? '#FFE4BC' : '#CDEFD9') : OFF.bg, fg: on ? (warn ? '#5A3300' : '#0E4024') : OFF.fg, sub: on ? (warn ? '#5A3300' : '#0E4024') : OFF.sub,
+        toggle: () => set(id, { on: !on })
+      };
+    });
+
+    return {
+      lights, climate, blinds, others, lightsOff,
+      lightsSummary: lit === 0 ? 'sva ugašena' : 'upaljeno ' + lit + ' od ' + LIGHTS.length
+    };
+  }
+}
+</script>
+</body>
+</html>

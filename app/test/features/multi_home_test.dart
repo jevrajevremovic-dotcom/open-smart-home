@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/app.dart';
@@ -6,7 +6,7 @@ import 'package:open_smart_home/app/router/app_router.dart';
 import 'package:open_smart_home/features/authentication/application/session_controller.dart';
 
 import '../widgets/app_widget_test.dart'
-    show en, goTo, pumpApp, settle, tapKey, unmount;
+    show goTo, pumpApp, settle, tapKey, unmount;
 
 void main() {
   test('adding a home keeps the connect screens reachable', () {
@@ -76,7 +76,10 @@ void main() {
     await tester.tap(find.byKey(ValueKey('switchHome-${first.id}')));
     await settle(tester, 10);
     expect(container().read(activeProfileProvider)!.id, first.id);
-    expect(find.text(en.statusConnected), findsWidgets);
+    expect(
+      container().read(connectionStatusProvider).value?.isConnected,
+      isTrue,
+    );
 
     // Signing out of the active home moves to the other one.
     await container().read(sessionControllerProvider.notifier).signOut();

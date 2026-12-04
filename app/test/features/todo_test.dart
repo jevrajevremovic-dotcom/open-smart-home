@@ -6,7 +6,8 @@ import 'package:open_smart_home/features/todo/todo_lists.dart';
 import 'package:open_smart_home/integrations/home_assistant/home_assistant_providers.dart';
 import 'package:open_smart_home/integrations/home_assistant/mock/mock_home_assistant.dart';
 
-import '../widgets/app_widget_test.dart' show pumpApp, settle, tapKey, unmount;
+import '../widgets/app_widget_test.dart'
+    show pumpApp, reveal, settle, tapKey, unmount;
 
 void main() {
   test('items are read as Home Assistant sends them', () {
@@ -43,6 +44,7 @@ void main() {
     ).read(mockHomeAssistantServerProvider);
 
     // Home: the card lists what is still to buy.
+    await reveal(tester, find.text('Mleko, Hleb, Kafa'));
     expect(find.text('Mleko, Hleb, Kafa'), findsOneWidget);
     await tapKey(tester, 'todoCard-todo.shopping_list');
     await settle(tester, 4);

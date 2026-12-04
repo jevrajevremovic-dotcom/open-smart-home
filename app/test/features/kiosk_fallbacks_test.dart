@@ -10,7 +10,7 @@ import 'package:open_smart_home/integrations/home_assistant/models/ha_models.dar
 import 'package:open_smart_home/integrations/home_assistant/models/ha_registry.dart';
 
 import '../widgets/app_widget_test.dart'
-    show en, goTo, pumpApp, settle, tapKey, unmount;
+    show en, goTo, pumpApp, reveal, settle, tapKey, unmount;
 
 /// A Home Assistant without a weather entity and without calendars.
 MockHomeAssistantServer bareServer() => MockHomeAssistantServer(
@@ -132,7 +132,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('music card is there even without media players and explains', (
+  testWidgets('without media players the phone home has no music card', (
     tester,
   ) async {
     final server = MockHomeAssistantServer(
@@ -148,15 +148,9 @@ void main() {
       server: server,
     );
     await settle(tester, 10);
-    final card = find.byKey(const Key('nowPlayingCard'));
-    expect(card, findsOneWidget);
-    expect(
-      find.descendant(of: card, matching: find.text(en.mediaNoPlayersShort)),
-      findsOneWidget,
-    );
-    await tester.tap(card);
-    await settle(tester, 3);
-    expect(find.text(en.mediaNoPlayers), findsOneWidget);
+    // Nothing to play: no card taking room on the phone's Home.
+    await reveal(tester, find.byKey(const Key('openExtras')));
+    expect(find.byKey(const Key('nowPlayingCard')), findsNothing);
     await unmount(tester);
   });
 }

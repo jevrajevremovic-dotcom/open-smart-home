@@ -1,0 +1,144 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-03T16:05:00Z"
+  },
+  "title": "Kiosk – ideje za novi izgled",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "1 · Prozor: ceo ekran je nebo sata",
+      "radius": 28
+    },
+    "KucaNaDlanu.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "2 · Kuća na dlanu: sobe kao tlocrt",
+      "radius": 28
+    },
+    "MirniSat.dc.html": {
+      "x": 0,
+      "y": 920,
+      "w": 1280,
+      "h": 800,
+      "title": "3 · Mirni sat = ekran mirovanja (dodir budi kiosk)",
+      "radius": 28
+    },
+    "PorodicnaTabla.dc.html": {
+      "x": 1360,
+      "y": 920,
+      "w": 1280,
+      "h": 800,
+      "title": "4 · Porodična tabla: ljudi i dan pre uređaja",
+      "radius": 28
+    },
+    "SveSobe.dc.html": {
+      "x": 0,
+      "y": 2140,
+      "w": 1280,
+      "h": 800,
+      "title": "5 · Sve sobe odjednom: svaki uređaj je jedno dugme",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "SobaUFokusu.dc.html": {
+      "x": 1360,
+      "y": 2140,
+      "w": 1280,
+      "h": 800,
+      "title": "6 · Soba u fokusu: sobe levo, kontrole uživo u sredini",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "PoVrsti.dc.html": {
+      "x": 2720,
+      "y": 2140,
+      "w": 1280,
+      "h": 800,
+      "title": "7 · Po vrsti: sva svetla, toplota i roletne u redovima",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "VecernjaTabla.dc.html": {
+      "x": 0,
+      "y": 3340,
+      "w": 1280,
+      "h": 800,
+      "title": "8 · Redizajn 6: kartice pokazuju koliko, ne samo da li",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "Klizaci.dc.html": {
+      "x": 1360,
+      "y": 3340,
+      "w": 1280,
+      "h": 800,
+      "title": "9 · Klizači kao na zidu: jedan pokret za svako svetlo i roletnu",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "PredloziSada.dc.html": {
+      "x": 2720,
+      "y": 3340,
+      "w": 1280,
+      "h": 800,
+      "title": "10 · Predlozi za sada: desna traka zna šta treba uraditi",
+      "radius": 28,
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "KucaNaDlanu.dc.html",
+    "MirniSat.dc.html",
+    "PorodicnaTabla.dc.html",
+    "SveSobe.dc.html",
+    "SobaUFokusu.dc.html",
+    "PoVrsti.dc.html",
+    "VecernjaTabla.dc.html",
+    "Klizaci.dc.html",
+    "PredloziSada.dc.html"
+  ],
+  "notes": {
+    "naslov": {
+      "x": 0,
+      "y": -300,
+      "text": "Kiosk (zidni tablet): četiri pravca za novi izgled",
+      "kind": "title1",
+      "maxW": 2640
+    },
+    "mirovanje": {
+      "x": 2720,
+      "y": 920,
+      "w": 420,
+      "text": "Mirni sat kao ekran mirovanja: posle nekoliko minuta bez dodira kiosk se utiša na sat, rečenicu o kući i ono što je upaljeno. Dodir bilo gde vraća izabrani glavni ekran (5, 6 ili 7). Noću se dodatno zatamni.",
+      "fill": "orange",
+      "size": "m"
+    },
+    "naslov2": {
+      "x": 0,
+      "y": 1860,
+      "text": "Informacija na dodir: sve vidljivo, sve jednim dodirom",
+      "kind": "title1",
+      "maxW": 4000
+    },
+    "naslov3": {
+      "x": 0,
+      "y": 3060,
+      "text": "Tri trake: sobe · kontrole · brze radnje",
+      "kind": "title1",
+      "maxW": 4000
+    }
+  },
+  "designSystems": []
+}

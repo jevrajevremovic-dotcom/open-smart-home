@@ -15,6 +15,7 @@ RUTE.prijava = (_, params) => {
           <a href="/prijava?posle=${pp}" ${registracija ? "" : 'aria-current="page"'}>Prijavi se</a>
           <a href="/prijava?r=1&posle=${pp}" ${registracija ? 'aria-current="page"' : ""}>Novi nalog</a></nav>
         <form class="au-telo" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}" data-korak="1" novalidate>
+          <div class="au-google" id="googleMesto" hidden><button type="button" class="btn btn-block au-google-dugme" data-google>${GOOGLE_LOGO}Nastavi sa Google-om</button><div class="au-ili">ili ${registracija ? "napravi nalog e-mailom" : "e-mailom i lozinkom"}</div></div>
         ${registracija ? `
           <div class="au-koraci" aria-hidden="true"><span class="on">1. Nalog</span><span data-korak-oznaka="2">2. O tebi</span></div>
           <div class="au-korak" data-korak-deo="1">
@@ -52,15 +53,69 @@ RUTE.prijava = (_, params) => {
           <li>${ikona("bell")}<span><b>Prati šta tražiš</b><small>Obaveštenje kad se pojavi broj koji ti fali</small></span></li>
           <li>${ikona("shelf")}<span><b>Pokaži kolekciju</b><small>Polica, serijali i procena vrednosti</small></span></li>
         </ul></aside>
-    </div></section>`, posle: pokreniTurnstile };
+    </div></section>`, posle: () => { pokreniTurnstile(); SERVER.googleUkljucen().then((da) => { const m = document.getElementById("googleMesto"); if (m) m.hidden = !da; }); } };
 };
+const GOOGLE_LOGO = `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-google]");
+  if (!b || !SERVER) return;
+  b.disabled = true;
+  try { await SERVER.prijavaGoogle(document.getElementById("authForm")?.dataset.posle); }
+  catch (err) { b.disabled = false; const m = document.getElementById("authMsg"); if (m) { m.className = "form-msg"; m.textContent = porukaGreske(err); } }
+});
 
 // Moj nalog: zaglavlje, bočni meni i jedan odeljak na ekranu (/prijava?t=…)
 const NALOG_ODELJCI = [
   ["Moje", [["pregled", "home", "Pregled"], ["oglasi", "tag", "Moji oglasi"], ["polica", "shelf", "Polica i serijali"]]],
   ["Podešavanja", [["profil", "user", "Profil"], ["privatnost", "shield", "Kontakt i privatnost"], ["obavestenja", "bell", "Obaveštenja"], ["odmor", "clock", "Odmor"], ["nalog", "lock", "Lozinka i nalog"]]],
 ];
+// Nalog napravljen preko Google-a dobija privremeno ime (kolekcionar_xxxxxxxx): prvo se bira pravo
+const privremenoIme = (ime) => /^kolekcionar_[0-9a-f]{8}$/.test(ime || "");
+function predlogImena(k) {
+  const izvor = k.googleIme || (k.email || "").split("@")[0] || "";
+  let s = izvor.toLowerCase().replace(/đ/g, "dj").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+  if (s.length < 3) s = "kolekcionar";
+  let ime = s, n = 2;
+  while (PRODAVCI[ime] && n < 100) ime = `${s.slice(0, 20)}${n++}`;
+  return ime;
+}
+function dovrsiProfil(k) {
+  return { naslov: "Dobrodošao", html: `<section class="form au"><div class="au-kartica" style="max-width:520px;margin:0 auto">
+    <div class="au-telo"><span class="eyebrow">${ikona("user", "sm")} Još jedan korak</span><h1 style="margin:0">Izaberi korisničko ime</h1>
+      <p class="muted">Prijavio si se preko Google-a${k.googleIme ? ` kao <b>${esc(k.googleIme)}</b>` : ""}. Ime i prezime su privatni. Korisničko ime vide svi na oglasima i u porukama.</p>
+      <form id="dovrsiForm" class="au-korak" novalidate>
+        <label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(predlogImena(k))}">
+          <span class="help"><b class="au-ime-status" id="imeStatus" aria-live="polite"></b>Mala slova, brojevi i donja crta. Kasnije možeš da ga promeniš u nalogu.</span></label>
+        <div class="two au-dva"><label class="field"><span>Grad <span class="muted small">(nije obavezno)</span></span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option ${k.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
+          <label class="field"><span>Telefon <span class="muted small">(nije obavezno)</span></span><input name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="064 123 4567" value="${esc(k.telefon || "")}"></label></div>
+        <p class="small muted">Nastavkom prihvataš <a class="link" href="/uslovi" target="_blank">Pravila korišćenja</a> i <a class="link" href="/privatnost" target="_blank">Politiku privatnosti</a>.</p>
+        <p class="form-msg" id="dovrsiMsg" role="alert"></p>
+        <button class="btn btn-primary btn-block" type="submit">${ikona("check")}Sačuvaj i nastavi</button>
+      </form></div></div></section>`, posle: () => document.querySelector("#dovrsiForm [name=username]")?.dispatchEvent(new Event("input", { bubbles: true })) };
+}
+document.addEventListener("submit", async (e) => {
+  const f = e.target;
+  if (f.id !== "dovrsiForm") return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("dovrsiMsg"), k = SERVER.korisnik;
+  const ime = (d.username || "").trim();
+  if (!/^[a-z0-9_]{3,24}$/.test(ime) || privremenoIme(ime)) { msg.textContent = "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta."; f.username.focus(); return; }
+  if (PRODAVCI[ime] && ime !== k.ime) { msg.textContent = "To korisničko ime je zauzeto."; f.username.focus(); return; }
+  const tel = (d.phone || "").trim();
+  if (tel && !TELEFON_RE.test(tel)) { msg.textContent = "Broj telefona nije ispravan (npr. 064 123 4567)."; f.phone.focus(); return; }
+  const dugme = f.querySelector("[type=submit]"); dugme.disabled = true;
+  try {
+    await SERVER.sacuvajProfil({ username: ime, city: d.city || null }, undefined, { full_name: k.imePrezime || k.googleIme || null, phone: tel || null, show_name: k.prikaziIme, show_phone: k.prikaziTelefon });
+    toast(`Zdravo, @${ime}`, "user");
+    let posle = "/"; try { posle = sessionStorage.getItem("gs.posle") || "/"; sessionStorage.removeItem("gs.posle"); } catch { /* početna */ }
+    idiNa(posle);
+  } catch (err) { msg.textContent = /duplicate|unique/i.test(err.message) ? "To korisničko ime je zauzeto." : porukaGreske(err); dugme.disabled = false; }
+});
+
 function nalogStrana(k, t) {
+  if (privremenoIme(k.ime)) return dovrsiProfil(k);
+  // posle prijave preko Google-a: nazad na stranu sa koje je korisnik krenuo
+  try { const posle = sessionStorage.getItem("gs.posle"); if (posle) { sessionStorage.removeItem("gs.posle"); if (posle !== "/prijava") { setTimeout(() => idiNa(posle), 0); } } } catch { /* ostaje na nalogu */ }
   if (!NALOG_ODELJCI.some(([, l]) => l.some(([id]) => id === t))) t = "pregled";
   const p = PRODAVCI[k.ime] || {}, moji = sviOglasi().filter((o) => o.prodavac === k.ime);
   const cekaBroj = (SERVER.neprocitano || 0) + (SERVER.obavNeprocitano || 0);
@@ -192,7 +247,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-au-nazad]")) auKorak(f, 1);
 });
 document.addEventListener("input", (e) => {
-  if (e.target.name !== "username" || !e.target.closest("#authForm")) return;
+  if (e.target.name !== "username" || !e.target.closest("#authForm, #dovrsiForm")) return;
   const v = e.target.value.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "").slice(0, 24);
   if (v !== e.target.value) e.target.value = v;
   const s = document.getElementById("imeStatus");

@@ -1286,3 +1286,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 /* Blokovi forme za oglas: neutralna senka u tamnoj temi (svetla zadržava crnu) */
 .nf-blok { box-shadow: 6px 6px 0 var(--dugme-okvir); }
 :root[data-theme="light"] .nf-blok { box-shadow: var(--hard); }
+/* Prijava preko Google-a: belo dugme sa Google logom (kako Google traži), u obe teme */
+.au-google { display: flex; flex-direction: column; gap: 14px; }
+.btn.au-google-dugme { background: #FFFFFF; color: #1F1F1F; border-color: #DADCE0; font-family: var(--font-b); font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 16px; min-height: 50px; }
+.btn.au-google-dugme:hover { background: #F8F9FA; box-shadow: 3px 3px 0 var(--dugme-okvir); }
+.au-google-dugme .ico { width: 20px; height: 20px; }

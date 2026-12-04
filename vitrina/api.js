@@ -135,6 +135,20 @@ class Server {
     return location.origin + "/slike/" + String(put).split("/").map(encodeURIComponent).join("/");
   }
 
+  // Da li je prijava preko Google-a uključena u Supabase-u (javna podešavanja; dugme se ne prikazuje dok nije)
+  async googleUkljucen() {
+    if (this._google !== undefined) return this._google;
+    try {
+      const r = await fetch(`${this.sb.supabaseUrl}/auth/v1/settings`, { headers: { apikey: this.sb.supabaseKey } });
+      this._google = !!(await r.json())?.external?.google;
+    } catch { this._google = false; }
+    return this._google;
+  }
+  async prijavaGoogle(posle) {
+    try { sessionStorage.setItem("gs.posle", posle || "/"); } catch { /* bez povratka na prethodnu stranu */ }
+    const { error } = await this.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/prijava" } });
+    if (error) throw error;
+  }
   async prijavaIzSesije() {
     const { data } = await this.sb.auth.getSession();
     const u = data.session?.user;
@@ -145,7 +159,7 @@ class Server {
       this.sb.rpc("moj_nedeljni_pregled").then((r) => r, () => ({ data: false })),
       this.sb.from("profile_private").select("full_name,phone,show_name,show_phone").eq("id", u.id).maybeSingle().then((r) => r, () => ({ data: null })),
     ]);
-    this.korisnik = { id: u.id, email: u.email, ime: p?.username, grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
+    this.korisnik = { id: u.id, email: u.email, ime: p?.username, googleIme: u.user_metadata?.full_name || u.user_metadata?.name || "", grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
       emailObavestenja: st?.[0]?.email_notifications !== false, nedeljniPregled: nedeljni === true,
       imePrezime: priv?.full_name || "", telefon: priv?.phone || "", prikaziIme: !!priv?.show_name, prikaziTelefon: !!priv?.show_phone,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };

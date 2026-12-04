@@ -53,7 +53,9 @@ async function serverInit() {
       await SERVER.prijavaIzSesije();
       await Promise.all([SERVER.osveziKorisnika(), SERVER.ucitajZajednicu()]); // moderator vidi predloge, autor svoje
       SERVER.sacuvajKes();
-      ruta();
+      // nalog napravljen preko Google-a: prvo izbor korisničkog imena, gde god da se korisnik vratio
+      if (typeof privremenoIme === "function" && privremenoIme(SERVER.korisnik?.ime) && !trenutna().startsWith("/prijava")) idiNa("/prijava");
+      else ruta();
       obnoviPushPosleprijave();
     }, 0);
   });

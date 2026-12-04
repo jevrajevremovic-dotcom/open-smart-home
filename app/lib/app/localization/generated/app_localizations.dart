@@ -6189,6 +6189,12 @@ abstract class AppLocalizations {
   /// **'None (a tap wakes the screen)'**
   String get kioskNightLightNone;
 
+  /// No description provided for @kioskIdleWakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the screen for every room and device'**
+  String get kioskIdleWakeHint;
+
   /// No description provided for @kioskLeaving.
   ///
   /// In en, this message translates to:

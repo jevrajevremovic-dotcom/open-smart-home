@@ -3564,6 +3564,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String get kioskNightLightNone => 'Nijedno (dodir budi ekran)';
 
   @override
+  String get kioskIdleWakeHint => 'Dodirnite ekran za sve sobe i uređaje';
+
+  @override
   String get kioskLeaving => 'Izlazim';
 
   @override

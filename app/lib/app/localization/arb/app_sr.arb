@@ -1016,6 +1016,7 @@
   "kioskNightClockHint": "Noću ekran u mirovanju prikazuje samo vreme, prigušeno crveno.",
   "kioskNightLight": "Noćno svetlo na dodir",
   "kioskNightLightNone": "Nijedno (dodir budi ekran)",
+  "kioskIdleWakeHint": "Dodirnite ekran za sve sobe i uređaje",
   "kioskLeaving": "Izlazim",
   "kioskLeavingAllGood": "Sve je ugašeno i zatvoreno. Prijatan dan!",
   "kioskLeavingManual": "Prozore i vrata bez kvačice treba zatvoriti ručno.",

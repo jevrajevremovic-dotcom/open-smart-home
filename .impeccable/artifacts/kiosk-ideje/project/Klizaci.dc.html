@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Klizači kao na zidu – kiosk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#A94C17}a:hover{color:#8C4115}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 24px; display: flex; gap: 20px; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-variant-numeric: tabular-nums; background: #F5F1EB; color: #26221E; overflow: hidden">
+
+  <nav aria-label="Sobe" style="width: 248px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 16px">
+      <span style="font-size: 54px; font-weight: 300; letter-spacing: -2px; line-height: 1.05">15:44</span>
+      <span style="font-size: 16px; color: #6B6258">petak, 4. decembar · 11,5°</span>
+    </div>
+    <sc-for list="{{rooms}}" as="r" hint-placeholder-count="5">
+      <button onClick="{{r.pick}}" aria-current="{{r.current}}" style="min-height: 76px; border: none; border-radius: 20px; box-sizing: border-box; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: left; font: inherit; cursor: pointer; background: {{r.bg}}; color: {{r.fg}}">
+        <span style="display: flex; justify-content: space-between; width: 100%; font-size: 18px; font-weight: 700"><span>{{r.name}}</span><span style="font-weight: 500">{{r.temp}}</span></span>
+        <span style="display: flex; align-items: flex-end; gap: 4px; height: 18px" aria-hidden="true">
+          <sc-for list="{{r.bars}}" as="b" hint-placeholder-count="4">
+            <span style="width: 10px; border-radius: 3px; height: {{b.h}}; background: {{b.c}}"></span>
+          </sc-for>
+        </span>
+      </button>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; min-height: 52px">
+      <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.5px">{{roomName}}</h1>
+      <span style="font-size: 17px; color: #6B6258">Dodir na klizač pali i gasi · strelice podešavaju</span>
+    </div>
+
+    <div style="display: flex; gap: 12px; align-items: stretch">
+      <sc-for list="{{faders}}" as="f" hint-placeholder-count="5">
+        <div style="width: 104px; display: flex; flex-direction: column; gap: 8px">
+          <span style="min-height: 44px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 15px; font-weight: 700; line-height: 1.2">{{f.name}}</span>
+          <button onClick="{{f.toggle}}" aria-pressed="{{f.pressed}}" aria-label="{{f.label}}" style="position: relative; height: 340px; border: none; border-radius: 24px; padding: 0; overflow: hidden; background: #E9E3DB; cursor: pointer; font: inherit">
+            <span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{f.fill}}; background: {{f.color}}; border-top: 4px solid {{f.edge}}"></span>
+            <span style="position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: 22px; font-weight: 700; color: #26221E">{{f.value}}</span>
+            <span style="position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 13px; font-weight: 600; color: {{f.stateInk}}">{{f.state}}</span>
+          </button>
+          <span style="display: flex; gap: 6px">
+            <button onClick="{{f.down}}" aria-label="{{f.downLabel}}" style="flex: 1; height: 48px; border: none; border-radius: 14px; background: #FFFFFF; color: #26221E; cursor: pointer; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button onClick="{{f.up}}" aria-label="{{f.upLabel}}" style="flex: 1; height: 48px; border: none; border-radius: 14px; background: #FFFFFF; color: #26221E; cursor: pointer; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap">
+      <sc-for list="{{switches}}" as="w" hint-placeholder-count="2">
+        <button onClick="{{w.toggle}}" aria-pressed="{{w.pressed}}" style="min-height: 72px; min-width: 200px; border: none; border-radius: 20px; padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; cursor: pointer; background: {{w.bg}}; color: {{w.fg}}">
+          <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700">{{w.name}}</span><span style="font-size: 14px; font-weight: 500">{{w.text}}</span></span>
+          <span aria-hidden="true" style="width: 36px; height: 52px; border-radius: 10px; box-sizing: border-box; padding: 4px; display: flex; flex-direction: column; justify-content: {{w.rock}}; background: {{w.track}}"><span style="height: 22px; border-radius: 7px; background: #FFFFFF"></span></span>
+        </button>
+      </sc-for>
+    </div>
+  </main>
+
+  <aside style="width: 256px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; padding: 8px 4px 2px; font-size: 18px; font-weight: 700; color: #6B6258">Scene</h2>
+    <button style="min-height: 64px; border: none; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; gap: 12px; text-align: left; background: #FFFFFF; color: #26221E; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #FFD98A; border: 2px solid #B07A0E"></span>Jutro</button>
+    <button style="min-height: 64px; border: none; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; gap: 12px; text-align: left; background: #FFFFFF; color: #26221E; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #CDEFD9; border: 2px solid #1E8E4A"></span>Izlazim iz kuće</button>
+    <button style="min-height: 64px; border: none; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; gap: 12px; text-align: left; background: #FFFFFF; color: #26221E; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #E3DAFF; border: 2px solid #5B45C4"></span>Filmsko veče</button>
+    <button style="min-height: 64px; border: none; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; gap: 12px; text-align: left; background: #FFFFFF; color: #26221E; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #D3EEF0; border: 2px solid #1A7F88"></span>Laku noć</button>
+    <button onClick="{{allOff}}" style="min-height: 64px; border: none; border-radius: 18px; padding: 0 18px; background: #A94C17; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer">Ugasi sva svetla ({{lightsOn}})</button>
+
+    <div style="margin-top: auto; border-radius: 18px; padding: 14px 16px; background: #FFE4BC; color: #5A3300; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 16px; font-weight: 700">Spavaća soba</span>
+      <span style="font-size: 15px">Vazduh zagušljiv, otvorite prozor</span>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const KIND = {
+      light: { color: '#FFD98A', edge: '#B07A0E', step: 10 },
+      blind: { color: '#D3EEF0', edge: '#1A7F88', step: 25 },
+      climate: { color: '#FFD3C2', edge: '#C2410C', step: 0.5 }
+    };
+    const ROOMS = [
+      { name: 'Dnevna soba', temp: '22,4°', devices: [
+        { id: 'd1', name: 'Glavno svetlo', kind: 'light', on: true, v: 75 },
+        { id: 'd2', name: 'Ambijent', kind: 'light', on: true, v: 40 },
+        { id: 'd3', name: 'Lampa za čitanje', kind: 'light', on: false, v: 60 },
+        { id: 'd4', name: 'Roletne', kind: 'blind', on: true, v: 100 },
+        { id: 'd5', name: 'Klima', kind: 'climate', on: true, v: 23 },
+        { id: 'd6', name: 'Televizor', kind: 'switch', on: false, onText: 'Uključen', offText: 'Isključen' },
+        { id: 'd7', name: 'Utičnica lampe', kind: 'switch', on: true, onText: 'Uključena · 18 W', offText: 'Isključena' }
+      ] },
+      { name: 'Kuhinja', temp: '21,8°', devices: [
+        { id: 'k1', name: 'Plafon', kind: 'light', on: false, v: 100 },
+        { id: 'k2', name: 'Radna ploča', kind: 'light', on: true, v: 80 },
+        { id: 'k3', name: 'Roletna', kind: 'blind', on: true, v: 100 },
+        { id: 'k4', name: 'Mašina za sudove', kind: 'switch', on: true, onText: 'Radi · još 40 min', offText: 'Isključena' }
+      ] },
+      { name: 'Spavaća soba', temp: '20,1°', devices: [
+        { id: 's1', name: 'Noćna lampa', kind: 'light', on: false, v: 30 },
+        { id: 's2', name: 'Roletne', kind: 'blind', on: true, v: 25 },
+        { id: 's3', name: 'Grejanje', kind: 'climate', on: false, v: 21 },
+        { id: 's4', name: 'Prečišćivač', kind: 'switch', on: true, onText: 'Uključen · tiho', offText: 'Isključen' }
+      ] },
+      { name: 'Dečja soba', temp: '21,0°', devices: [
+        { id: 'c1', name: 'Svetlo', kind: 'light', on: false, v: 90 },
+        { id: 'c2', name: 'Noćno svetlo', kind: 'light', on: true, v: 10 },
+        { id: 'c3', name: 'Roletne', kind: 'blind', on: false, v: 0 }
+      ] },
+      { name: 'Ulaz i dvorište', temp: '11,5°', devices: [
+        { id: 'u1', name: 'Hodnik', kind: 'light', on: false, v: 60 },
+        { id: 'u2', name: 'Dvorište', kind: 'light', on: true, v: 100 },
+        { id: 'u3', name: 'Ulazna vrata', kind: 'switch', on: true, onText: 'Zaključano', offText: 'Otključano' },
+        { id: 'u4', name: 'Garaža', kind: 'switch', on: false, onText: 'Otvorena', offText: 'Zatvorena', warn: true }
+      ] }
+    ];
+    const s = this.state || {};
+    const room = s.room ?? 0;
+    const dev = s.dev || {};
+    const get = (d) => ({ ...d, ...(dev[d.id] || {}) });
+    const patch = (id, p) => this.setState({ dev: { ...dev, [id]: { ...(dev[id] || {}), ...p } } });
+    const deg = (n) => String(n).replace('.', ',') + '°';
+
+    const rooms = ROOMS.map((r, i) => {
+      const sel = i === room;
+      return {
+        name: r.name, temp: r.temp, current: sel ? 'true' : 'false',
+        bg: sel ? '#26221E' : '#FFFFFF', fg: sel ? '#F5F1EB' : '#26221E',
+        bars: r.devices.map(get).filter((d) => KIND[d.kind]).map((d) => {
+          const pct = d.kind === 'climate' ? (d.on ? 70 : 0) : (d.on ? d.v : 0);
+          return { h: Math.max(4, Math.round(pct * 0.18)) + 'px', c: pct > 0 ? KIND[d.kind].edge : (sel ? '#5A544E' : '#D6CEC3') };
+        }),
+        pick: () => this.setState({ room: i })
+      };
+    });
+
+    const devices = ROOMS[room].devices.map(get);
+    const faders = devices.filter((d) => KIND[d.kind]).map((d) => {
+      const k = KIND[d.kind];
+      const isClimate = d.kind === 'climate';
+      const pct = isClimate ? Math.round(((d.v - 15) / 15) * 100) : d.v;
+      const shown = d.on ? pct : 0;
+      const lo = isClimate ? 15 : 0;
+      const hi = isClimate ? 30 : 100;
+      const value = isClimate ? deg(d.v) : (d.kind === 'blind' ? (d.on ? d.v + ' %' : '0 %') : (d.on ? d.v + ' %' : '0 %'));
+      const state = isClimate ? (d.on ? 'Greje' : 'Isključeno') : (d.kind === 'blind' ? (d.on && d.v > 0 ? 'Otvoreno' : 'Zatvoreno') : (d.on ? 'Upaljeno' : 'Ugašeno'));
+      return {
+        name: d.name, value, state, fill: shown + '%', color: k.color, edge: shown > 0 ? k.edge : 'transparent',
+        stateInk: shown > 8 ? '#26221E' : '#6B6258',
+        pressed: d.on ? 'true' : 'false', label: d.name + ': ' + state + (d.on ? ', dodirnite da isključite' : ', dodirnite da uključite'),
+        upLabel: d.name + ': više', downLabel: d.name + ': manje',
+        toggle: () => patch(d.id, d.kind === 'blind' ? { on: !(d.on && d.v > 0), v: d.on && d.v > 0 ? 0 : 100 } : { on: !d.on }),
+        up: () => { const v = Math.min(hi, d.v + k.step); patch(d.id, { v, on: true }); },
+        down: () => { const v = Math.max(lo, d.v - k.step); patch(d.id, { v, on: isClimate ? d.on : v > 0 }); }
+      };
+    });
+    const switches = devices.filter((d) => d.kind === 'switch').map((d) => ({
+      name: d.name, text: d.on ? d.onText : d.offText, pressed: d.on ? 'true' : 'false',
+      bg: d.on ? (d.warn ? '#FFE4BC' : '#CDEFD9') : '#FFFFFF', fg: d.on ? (d.warn ? '#5A3300' : '#0E4024') : '#26221E',
+      track: d.on ? (d.warn ? '#B76E00' : '#1E8E4A') : '#9C9286', rock: d.on ? 'flex-start' : 'flex-end',
+      toggle: () => patch(d.id, { on: !d.on })
+    }));
+
+    const all = ROOMS.flatMap((r) => r.devices.map(get));
+    const lightsOn = all.filter((d) => d.kind === 'light' && d.on).length;
+    const allOff = () => {
+      const next = { ...dev };
+      all.forEach((d) => { if (d.kind === 'light') next[d.id] = { ...(next[d.id] || {}), on: false }; });
+      this.setState({ dev: next });
+    };
+    return { rooms, faders, switches, lightsOn, allOff, roomName: ROOMS[room].name };
+  }
+}
+</script>
+</body>
+</html>

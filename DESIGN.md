@@ -262,6 +262,9 @@ The heart of the system. A tile shows one physical device: a 48px circular icon 
 
 **The Switch-On Spread (the one authored motion).** When a device turns on, its colour spreads out from the icon to the card's far corner, the way a lamp fills a room: 600 ms, `Cubic(0.16, 1, 0.3, 1)`, fast out of the switch and settling at the edges. On the phone the spread carries the tile's pastel fill (`SpreadFill`); on the panel's plain card a wash of the glow spreads and lets go over 900 ms (`SpreadWash`). Turning off is a 200 ms fade, because leaving is faster than arriving. With Remove animations on (or the panel dimmed) every change is a 200 ms crossfade. No other control on the screen gets its own flourish: this is the moment.
 
+### Quiet hour (the wall panel at rest)
+When nobody has touched the panel for a while it settles into the quiet hour (`_QuietHour` in `kiosk_ambient.dart`): warm near-black (#100E0B), who is home as small avatars top-left, the weather top-right, a 200px thin clock with the chosen thing under it (next event, a list, the home sentence…), and along the bottom what is running right now as pastel labels in their kind's glow: lights on, heating with its set point, what is playing. The more lights are on, the warmer the glow rising from the bottom edge (up to 24 %). A faint line says a tap wakes the panel. Nothing on it is a button: the first tap only wakes, so a passing hand never switches anything. The whole layout drifts a few pixels each minute against burn-in. Mornings keep the day-ahead screen, nights the dim red clock, and the photo frame replaces it when chosen.
+
 ### Inputs / Fields
 - **Style:** filled Card White, 16px radius, Stone Line outline.
 - **Focus:** outline turns Hearth Terracotta at 2px.

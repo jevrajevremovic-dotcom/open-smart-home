@@ -3550,6 +3550,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kioskNightLightNone => 'None (a tap wakes the screen)';
 
   @override
+  String get kioskIdleWakeHint => 'Tap the screen for every room and device';
+
+  @override
   String get kioskLeaving => 'I\'m leaving';
 
   @override

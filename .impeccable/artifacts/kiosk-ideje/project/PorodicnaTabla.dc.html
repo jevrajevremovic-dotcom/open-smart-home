@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Porodična tabla – kiosk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#A94C17}a:hover{color:#8C4115}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 40px 48px 36px; display: flex; flex-direction: column; gap: 24px; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-variant-numeric: tabular-nums; background: #F5F1EB; color: #26221E; overflow: hidden">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.5px">Dobar dan</h1>
+      <div style="font-size: 18px; color: #6B6258">četvrtak, 3. decembar · 15:44 · 17,5° oblačno</div>
+    </div>
+    <div style="display: flex; gap: 12px">
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+        <div style="min-height: 60px; box-sizing: border-box; padding: 8px 18px 8px 8px; border-radius: 999px; display: flex; align-items: center; gap: 10px; background: #FFFFFF">
+          <span style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 700; background: {{p.color}}; color: #fff">{{p.initial}}</span>
+          <span style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700">{{p.name}}</span><span style="font-size: 14px; color: #6B6258">{{p.where}}</span></span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+    <section style="border-radius: 24px; background: #FFFFFF; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700">Danas</h2>
+      <div style="display: flex; gap: 14px; align-items: baseline"><span style="width: 64px; font-size: 18px; font-weight: 600; color: #6B6258">08:00</span><span style="display: flex; flex-direction: column"><span style="font-size: 19px; font-weight: 600">Vrtić</span><span style="font-size: 15px; color: #6B6258">do 16:00</span></span></div>
+      <div style="display: flex; gap: 14px; align-items: baseline"><span style="width: 64px; font-size: 18px; font-weight: 600; color: #6B6258">09:00</span><span style="display: flex; flex-direction: column"><span style="font-size: 19px; font-weight: 600">Sastanak tima</span><span style="font-size: 15px; color: #6B6258">do 11:00</span></span></div>
+      <div style="height: 1px; background: #E2DBD1"></div>
+      <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #6B6258">Sutra</h3>
+      <div style="display: flex; gap: 14px; align-items: baseline"><span style="width: 64px; font-size: 18px; font-weight: 600; color: #6B6258">ceo dan</span><span style="font-size: 19px; font-weight: 600">Rođendan – Ana</span></div>
+      <div style="display: flex; gap: 14px; align-items: baseline"><span style="width: 64px; font-size: 18px; font-weight: 600; color: #6B6258">13:00</span><span style="font-size: 19px; font-weight: 600">Prezentacija</span></div>
+    </section>
+
+    <section style="border-radius: 24px; background: #FFFFFF; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0 0 6px; font-size: 22px; font-weight: 700">Spisak za kupovinu</h2>
+      <sc-for list="{{shopping}}" as="s" hint-placeholder-count="4">
+        <label style="min-height: 48px; display: flex; align-items: center; gap: 14px; font-size: 19px; color: {{s.color}}; text-decoration: {{s.strike}}">
+          <input type="checkbox" checked="{{s.done}}" style="width: 26px; height: 26px; accent-color: #A94C17">
+          {{s.name}}
+        </label>
+      </sc-for>
+      <button style="margin-top: auto; align-self: flex-start; min-height: 48px; padding: 0 18px; border: none; border-radius: 999px; background: #FFE2CC; color: #4A2006; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Dodaj glasom</button>
+    </section>
+
+    <section style="border-radius: 24px; background: #FFFFFF; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700">Poruke</h2>
+      <div style="border-radius: 18px; background: #F1E4D6; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 15px; font-weight: 700; color: #3B2E22">Marko · 14:10</span>
+        <span style="font-size: 18px; color: #3B2E22">Ko pokupi Anu iz vrtića, uzmite i hleb.</span>
+      </div>
+      <div style="border-radius: 18px; background: #F1E4D6; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 15px; font-weight: 700; color: #3B2E22">Kućni poslovi</span>
+        <span style="font-size: 18px; color: #3B2E22">Zameniti filter klime, izneti smeće</span>
+      </div>
+      <button style="margin-top: auto; align-self: flex-start; min-height: 48px; padding: 0 18px; border: none; border-radius: 999px; background: #FFE2CC; color: #4A2006; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Ostavi poruku</button>
+    </section>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 10px; border-radius: 999px; background: #FFFFFF; padding: 8px 8px 8px 22px">
+    <span style="font-size: 17px; font-weight: 600; color: #6B6258; margin-right: 6px">Upaljeno</span>
+    <button style="min-height: 48px; padding: 0 18px; border: none; border-radius: 999px; background: #FFD98A; color: #4A3305; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">2 svetla</button>
+    <button style="min-height: 48px; padding: 0 18px; border: none; border-radius: 999px; background: #FFD3C2; color: #5A1E08; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Grejanje 23°</button>
+    <button style="min-height: 48px; padding: 0 18px; border: none; border-radius: 999px; background: #E3DAFF; color: #2E1F6B; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Kafa i kiša</button>
+    <span style="font-size: 17px; font-weight: 600; color: #8A4A04; margin-left: 8px">Spavaća soba: otvorite prozor</span>
+    <a href="#" style="margin-left: auto; min-height: 48px; padding: 0 22px; border-radius: 999px; display: flex; align-items: center; text-decoration: none; background: #A94C17; color: #FFFFFF; font-size: 17px; font-weight: 600">Sve sobe</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const item = (name, done) => ({ name, done, color: done ? '#6B6258' : '#26221E', strike: done ? 'line-through' : 'none' });
+    return {
+      people: [
+        { initial: 'M', name: 'Marko', where: 'Kod kuće', color: '#C2410C' },
+        { initial: 'A', name: 'Ana', where: 'Vrtić', color: '#7A4FC2' },
+        { initial: 'J', name: 'Jelena', where: 'Posao', color: '#1F6BB0' }
+      ],
+      shopping: [item('Mleko', false), item('Hleb', false), item('Kafa', false), item('Jaja', true)]
+    };
+  }
+}
+</script>
+</body>
+</html>

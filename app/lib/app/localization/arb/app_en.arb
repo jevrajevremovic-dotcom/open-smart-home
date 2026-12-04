@@ -1508,6 +1508,7 @@
   "kioskNightClockHint": "At night the idle screen shows only the time, in dim red.",
   "kioskNightLight": "Night light on tap",
   "kioskNightLightNone": "None (a tap wakes the screen)",
+  "kioskIdleWakeHint": "Tap the screen for every room and device",
   "kioskLeaving": "I'm leaving",
   "kioskLeavingAllGood": "Everything is off and closed. Have a nice day!",
   "kioskLeavingManual": "Windows and doors marked without a tick must be closed by hand.",

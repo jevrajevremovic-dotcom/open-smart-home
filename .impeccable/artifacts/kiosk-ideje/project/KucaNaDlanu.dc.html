@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Kuća na dlanu – kiosk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@300;400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#A94C17}a:hover{color:#8C4115}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: flex; font-family: 'Atkinson Hyperlegible Next', sans-serif; font-variant-numeric: tabular-nums; background: #F5F1EB; color: #26221E; overflow: hidden">
+
+  <div style="width: 250px; flex-shrink: 0; box-sizing: border-box; padding: 40px 28px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="font-size: 18px; font-weight: 600; color: #6B6258">Demo dom</div>
+      <div style="font-size: 64px; font-weight: 300; letter-spacing: -2px; line-height: 1.05">15:44</div>
+      <div style="font-size: 16px; color: #6B6258">četvrtak, 3. decembar</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 18px">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11.2 3.5 3.5 0 0 0 7 18z"/></svg>
+      <span style="font-weight: 600">17,5°</span><span style="color: #6B6258">oblačno</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="font-size: 16px; font-weight: 600; color: #6B6258">Ko je kod kuće</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 17px"><span style="width: 36px; height: 36px; border-radius: 50%; background: #FF7A45; color: #fff; display: grid; place-items: center; font-weight: 700">M</span>Marko · kod kuće</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 17px; color: #6B6258"><span style="width: 36px; height: 36px; border-radius: 50%; background: #E9E3DB; color: #6B6258; display: grid; place-items: center; font-weight: 700">A</span>Ana · napolju</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 17px; color: #6B6258"><span style="width: 36px; height: 36px; border-radius: 50%; background: #E9E3DB; color: #6B6258; display: grid; place-items: center; font-weight: 700">J</span>Jelena · posao</div>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+      <button style="min-height: 52px; border: none; border-radius: 999px; background: #A94C17; color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Izlazim iz kuće</button>
+      <button style="min-height: 52px; border: none; border-radius: 999px; background: #FFFFFF; color: #26221E; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer">Filmsko veče</button>
+    </div>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 40px 24px 40px 8px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.5px">Prizemlje</h1>
+      <div style="display: flex; gap: 8px">
+        <button style="min-height: 44px; padding: 0 18px; border: none; border-radius: 999px; background: #FFE2CC; color: #4A2006; font: inherit; font-size: 16px; font-weight: 600">Prizemlje</button>
+        <button style="min-height: 44px; padding: 0 18px; border: none; border-radius: 999px; background: #FFFFFF; color: #26221E; font: inherit; font-size: 16px; font-weight: 600">Sprat</button>
+        <button style="min-height: 44px; padding: 0 18px; border: none; border-radius: 999px; background: #FFFFFF; color: #26221E; font: inherit; font-size: 16px; font-weight: 600">Dvorište</button>
+      </div>
+    </div>
+    <div style="position: relative; width: 680px; height: 600px">
+      <button style="position: absolute; left: 0; top: 0; width: 404px; height: 300px; border: 3px solid #A94C17; border-radius: 26px; box-sizing: border-box; padding: 22px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(circle at 70% 40%, #FFF2D2 0, #FFE3A1 35%, #FFD98A 75%); color: #4A3305">
+        <span style="display: flex; justify-content: space-between; width: 100%"><span style="font-size: 24px; font-weight: 700">Dnevna soba</span><span style="font-size: 20px; font-weight: 600">22,4°</span></span>
+        <span style="display: flex; gap: 8px; flex-wrap: wrap">
+          <span style="padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.7); font-size: 15px; font-weight: 600">2 svetla</span>
+          <span style="padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.7); font-size: 15px; font-weight: 600">Grejanje 23°</span>
+          <span style="padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.7); font-size: 15px; font-weight: 600">Muzika</span>
+        </span>
+      </button>
+      <button style="position: absolute; left: 416px; top: 0; width: 264px; height: 190px; border: none; border-radius: 26px; box-sizing: border-box; padding: 22px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; color: #26221E">
+        <span style="font-size: 22px; font-weight: 700">Kuhinja</span>
+        <span style="font-size: 16px; color: #6B6258">Sve ugašeno · 21,8°</span>
+      </button>
+      <button style="position: absolute; left: 416px; top: 202px; width: 264px; height: 98px; border: none; border-radius: 26px; box-sizing: border-box; padding: 18px 22px; text-align: left; font: inherit; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #FFFFFF; color: #26221E">
+        <span style="font-size: 22px; font-weight: 700">Hodnik</span>
+        <span style="font-size: 16px; color: #6B6258">Ugašeno</span>
+      </button>
+      <button style="position: absolute; left: 0; top: 312px; width: 300px; height: 288px; border: none; border-radius: 26px; box-sizing: border-box; padding: 22px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; background: #FFE4BC; color: #5A3300">
+        <span style="font-size: 22px; font-weight: 700">Spavaća soba</span>
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>
+          Vazduh zagušljiv: otvorite prozor
+        </span>
+      </button>
+      <button style="position: absolute; left: 312px; top: 312px; width: 176px; height: 288px; border: none; border-radius: 26px; box-sizing: border-box; padding: 22px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; color: #26221E">
+        <span style="font-size: 22px; font-weight: 700">Kupatilo</span>
+        <span style="font-size: 16px; color: #6B6258">[VAŠA SOBA]</span>
+      </button>
+      <button style="position: absolute; left: 500px; top: 312px; width: 180px; height: 288px; border: none; border-radius: 26px; box-sizing: border-box; padding: 22px; text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; color: #26221E">
+        <span style="font-size: 22px; font-weight: 700">Garaža</span>
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: #8A4A04">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 11v2"/></svg>
+          Slaba baterija
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div style="width: 330px; flex-shrink: 0; box-sizing: border-box; padding: 40px 32px 40px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 26px; font-weight: 700; letter-spacing: -0.3px">Dnevna soba</div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{devices}}" as="d" hint-placeholder-count="6">
+        <div style="min-height: 64px; box-sizing: border-box; padding: 10px 14px 10px 16px; border-radius: 18px; display: flex; align-items: center; gap: 12px; background: {{d.bg}}; color: {{d.fg}}">
+          <div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 600">{{d.name}}</span><span style="font-size: 14px">{{d.state}}</span></div>
+          <button aria-label="{{d.label}}" aria-pressed="{{d.on}}" style="width: 56px; height: 34px; border: none; border-radius: 999px; padding: 4px; display: flex; justify-content: {{d.knobSide}}; background: {{d.track}}; cursor: pointer"><span style="width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF"></span></button>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = (name, state, bg, fg, track) => ({ name, state, bg, fg, track, on: true, knobSide: 'flex-end', label: name + ': isključi' });
+    const off = (name, state) => ({ name, state, bg: '#FFFFFF', fg: '#26221E', track: '#9C9286', on: false, knobSide: 'flex-start', label: name + ': uključi' });
+    return {
+      devices: [
+        on('Glavno svetlo', 'Uključeno · 75 %', '#FFD98A', '#4A3305', '#B07A0E'),
+        on('Ambijent', 'Uključeno · 50 %', '#FFE6A8', '#4A3305', '#B07A0E'),
+        on('Klima dnevna soba', 'Grejanje · 23°', '#FFD3C2', '#5A1E08', '#C2410C'),
+        on('Roletne', 'Otvoreno · 100 %', '#D3EEF0', '#0F4146', '#1A7F88'),
+        off('Televizor', 'Isključeno'),
+        on('Utičnica TV', 'Uključeno', '#CDEFD9', '#0E4024', '#1E8E4A')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

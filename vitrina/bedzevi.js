@@ -43,8 +43,8 @@ const BEDZEVI = [
     uslov: (s) => s.kupljeno >= 50, napredak: (s) => [s.kupljeno, 50] },
   { id: "sajmovi", naziv: "Redovan na sajmovima", ikona: "calendar", boja: "#1D4ED8", opis: "Prodaje na najmanje 2 kolekcionarska događaja.",
     uslov: (s) => s.sajmova >= 2, napredak: (s) => [s.sajmova, 2] },
-  { id: "katalog", naziv: "Graditelj kataloga", ikona: "shelf", boja: "#4D7C0F", opis: "Dodao 3 ili više odobrena predmeta u katalog.",
-    uslov: (s) => s.katalog >= 3, napredak: (s) => [s.katalog, 3] },
+  ...!KATALOG_UKLJUCEN ? [] : [{ id: "katalog", naziv: "Graditelj kataloga", ikona: "shelf", boja: "#4D7C0F", opis: "Dodao 3 ili više odobrena predmeta u katalog.",
+    uslov: (s) => s.katalog >= 3, napredak: (s) => [s.katalog, 3] }],
 ];
 
 function bedzeviZa(ime) {

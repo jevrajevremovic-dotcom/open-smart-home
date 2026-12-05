@@ -6,7 +6,7 @@ require __DIR__ . '/seo/lib.php';
 $adrese = [];
 $dodaj = function ($put, $izmena = null) use (&$adrese) { $adrese[] = [GS_BAZA . $put, $izmena]; };
 
-foreach (['/', '/oglasi', '/oglasi?tip=licitacija', '/katalog', '/gradovi', '/serijali', '/dogadjaji', '/trazim',
+foreach (['/', '/oglasi', '/oglasi?tip=licitacija', '/gradovi', '/serijali', '/dogadjaji', '/trazim',
           '/vodic-stanja', '/proveren-prodavac', '/bedzevi', '/bezbedna-kupovina', '/o-sajtu', '/uslovi', '/privatnost'] as $p) $dodaj($p);
 foreach ($GS_PODACI['kategorije'] as $k) {
   $dodaj('/oglasi?kat=' . rawurlencode($k['id']));
@@ -26,7 +26,6 @@ if ($prodavci) {
   foreach (sb('profiles?select=id,username', 600) ?: [] as $p) if (isset($prodavci[$p['id']])) $dodaj('/prodavac/' . rawurlencode($p['username']));
 }
 foreach (sb('events?select=id,created_at&status=eq.odobren&ends_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z')), 600) ?: [] as $e) $dodaj('/dogadjaj/' . rawurlencode($e['id']));
-foreach (sb('catalog_items?select=id&status=eq.odobren&limit=10000', 600) ?: [] as $x) $dodaj('/katalog/' . rawurlencode($x['id']));
 foreach (sb('series?select=id&status=eq.odobren', 600) ?: [] as $x) $dodaj('/serijali/' . rawurlencode($x['id']));
 $dodaj('/forum');
 $dodaj('/vodic');

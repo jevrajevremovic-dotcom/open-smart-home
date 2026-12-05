@@ -531,7 +531,7 @@ document.addEventListener("input", (e) => {
   if (!f.naslov.value.trim()) f.naslov.value = k.naziv;
   if (f.kat.value !== k.kat) { f.kat.value = k.kat; f.kat.dispatchEvent(new Event("change", { bubbles: true })); }
 });
-const trzisteIzForme = (f) => ({ katalog: f.katalog.value || undefined, ocenaStanja: f.ocenaStanja?.value || undefined, ponude: !!f.ponude?.checked, minPonuda: +f.minPonuda?.value || undefined });
+const trzisteIzForme = (f) => ({ katalog: f.katalog?.value || undefined, ocenaStanja: f.ocenaStanja?.value || undefined, ponude: !!f.ponude?.checked, minPonuda: +f.minPonuda?.value || undefined });
 
 /* ---------- 9. strane gradova ---------- */
 const slugGrada = (g) => bezKvacica(g).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

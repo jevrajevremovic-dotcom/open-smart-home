@@ -83,7 +83,7 @@ RUTE["o-sajtu"] = () => ({ naslov: "O sajtu", html: `<article class="section leg
     <li><b>Kupuj i prodaj</b> po fiksnoj ceni, šalji ponude ili pokreni <a class="link" href="/oglasi?tip=licitacija">licitaciju</a>.</li>
     <li><b>Menjaj</b>: ponudi razmenu za oglas ili nađi kolekcionare kojima je višak baš ono što tebi fali.</li>
     <li><b>Vodi kolekciju</b> i <a class="link" href="/serijali">serijale</a> (npr. Zagor, Alan Ford, albumi sličica): označi šta imaš, šta ti fali i duplikate.</li>
-    <li><b>Katalog</b>: kolekcionari zajedno prave <a class="link" href="/katalog">katalog predmeta</a> sa podacima ko ima i ko traži.</li>
+    ${KATALOG_UKLJUCEN ? `<li><b>Katalog</b>: kolekcionari zajedno prave <a class="link" href="/katalog">katalog predmeta</a> sa podacima ko ima i ko traži.</li>` : ""}
     <li><b>Događaji</b>: <a class="link" href="/dogadjaji">sajmovi stripa, turniri i buvljaci</a> širom Srbije, i ko od prodavaca dolazi.</li>
   </ul></section>
   <section><h2>Ko stoji iza sajta</h2>

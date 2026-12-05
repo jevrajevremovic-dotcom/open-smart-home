@@ -6,6 +6,8 @@
 let SERVER = null;
 // Poređenje cena iz prodavnica je skriveno dok ne stignu prave prodavnice (true = vrati nazad)
 const CENE_UKLJUCENE = false;
+// Katalog predmeta je sklonjen sa sajta (podaci ostaju u bazi; true ga vraća)
+const KATALOG_UKLJUCEN = false;
 const ZAVRSENI = {}; // prodati i završeni oglasi (nisu u listama, ali se otvaraju direktno)
 const ja = () => SERVER?.ime || "ti"; // korisničko ime trenutnog korisnika („ti“ u demo režimu)
 

@@ -208,7 +208,7 @@ function nalogBezbednost(k) {
     </div>
     <details class="panel danger-zone"><summary><b>Obriši nalog</b></summary>
       <p class="small muted" style="margin-top:10px">Brišu se profil, svi tvoji oglasi i fotografije, poruke, ponude, kolekcija, serijali, lista želja i obaveštenja. Ovo ne može da se vrati.
-      Predmeti koje si dodao u katalog i predloženi događaji ostaju na sajtu, bez tvog imena.</p>
+      Predloženi događaji ostaju na sajtu, bez tvog imena.</p>
       <button class="btn btn-danger" type="button" data-obrisi-nalog style="margin-top:12px">${ikona("trash")}Obriši nalog zauvek</button></details>`;
 }
 // „Ovako te vide drugi“ dok se menjaju prekidači

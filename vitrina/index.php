@@ -11,6 +11,8 @@ parse_str($uri['query'] ?? '', $q);
 $d = array_values(array_filter(explode('/', $put), 'strlen'));
 $prvi = $d[0] ?? '';
 $drugi = $d[1] ?? '';
+// Katalog je sklonjen sa sajta: stare adrese trajno vode na početnu
+if ($prvi === 'katalog') { header('Location: ' . GS_BAZA . '/', true, 301); exit; }
 
 // Stari WordPress blog koji je ranije bio na ovom domenu: članci vode na najsrodniju stranu (301),
 // a sve ostalo (kategorije, autor, feed, wp-*) javlja da je trajno uklonjeno (410), da Google brzo zaboravi blog
@@ -64,10 +66,10 @@ $STATICNE = [
   'dogadjaji' => ['Kolekcionarski događaji u Srbiji', 'Sajmovi stripa, turniri, buvljaci i okupljanja kolekcionara u Srbiji: datumi, mesta i ko od prodavaca dolazi.'],
   'trazim' => ['Šta kolekcionari traže', 'Spisak predmeta koje kolekcionari u Srbiji traže. Javi se ako imaš nešto od ovoga.'],
   'vodic-stanja' => ['Vodič za stanje predmeta', 'Kako se ocenjuje stanje stripova, kartica, figura, ploča i igara: od „Novo neotvoreno“ do „Oštećeno“.'],
-  'bedzevi' => ['Bedževi kolekcionara', 'Bedževi na Geek Srbiji: prva prodaja, pouzdan prodavac, odlične ocene, redovan na sajmovima, graditelj kataloga i drugi. Kako se dobijaju.'],
+  'bedzevi' => ['Bedževi kolekcionara', 'Bedževi na Geek Srbiji: prva prodaja, pouzdan prodavac, odlične ocene, redovan na sajmovima i drugi. Kako se dobijaju.'],
   'proveren-prodavac' => ['Proveren prodavac', 'Šta znači oznaka Proveren prodavac na Geek Srbiji i kako se dobija.'],
   'bezbedna-kupovina' => ['Kako da kupuješ bezbedno', 'Saveti za bezbednu kupovinu kolekcionarskih stvari: najčešće prevare, plaćanje, slanje i šta da radiš ako nešto nije u redu.'],
-  'o-sajtu' => ['Šta je Geek Srbija', 'Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: kupovina, prodaja, licitacije, razmena, katalog, serijali i kolekcionarski događaji.'],
+  'o-sajtu' => ['Šta je Geek Srbija', 'Geek Srbija je besplatan oglasnik i pijaca za kolekcionare iz Srbije: kupovina, prodaja, licitacije, razmena, serijali i kolekcionarski događaji.'],
   'uslovi' => ['Pravila korišćenja', 'Pravila korišćenja sajta Geek Srbija.'],
   'privatnost' => ['Politika privatnosti', 'Kako Geek Srbija čuva i koristi lične podatke.'],
 ];

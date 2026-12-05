@@ -209,7 +209,7 @@ function početna() {
       return `<a class="cat" href="/oglasi?kat=${k.id}" style="background-color:${k.boja}">${ikona(k.ikona)}<div><b>${k.naziv}</b><small class="${n ? "" : "prvi"}">${n ? oglasaTekst(n) : "Budi prvi"}</small></div></a>`;
     }).join("")}
       <a class="cat cat-nav" href="/oglasi">${ikona("search")}<div><b>Svi oglasi →</b><small>${svi.length ? oglasaTekst(svi.length) : "pregledaj"}</small></div></a>
-      <a class="cat cat-nav bela" href="/katalog">${ikona("shelf")}<div><b>Katalog →</b><small>ko ima, ko traži</small></div></a>
+      ${KATALOG_UKLJUCEN ? `<a class="cat cat-nav bela" href="/katalog">${ikona("shelf")}<div><b>Katalog →</b><small>ko ima, ko traži</small></div></a>` : ""}
       <a class="cat cat-nav nar" href="/serijali">${ikona("tag")}<div><b>Serijali →</b><small>šta ti fali</small></div></a>
     </div>
     <button type="button" class="btn cats-vise" data-sve-kategorije>Sve kategorije (${KATEGORIJE.length})</button>
@@ -465,7 +465,7 @@ function oglas(id) {
       ${nosimPanel(o) || (o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : "")}
       ${paketPanel(o)}
       ${stavkePaketaHtml(o)}
-      ${katalogPanel(o)}
+      ${KATALOG_UKLJUCEN ? katalogPanel(o) : ""}
       ${istorijaProdaja(o)}
       ${(() => { const pr = o.gtin && proizvod(o.gtin); if (!pr) return "";
         const n = najnizaPonuda(pr), razlika = n.cena - trenutnaCena(o);
@@ -526,7 +526,7 @@ function dodaj(params = new URLSearchParams()) {
       <section class="nf-blok"><h2 class="nf-naslov">Osnovni podaci</h2>
         <label class="field"><span data-nf-tekst="naslov">Naslov</span><input name="naslov" required maxlength="90" placeholder="npr. Funko Pop! Darth Vader #01" value="${esc(v.naslov)}">
           <span class="help" data-nf-samo="pojedinacni">Navedi naziv, izdanje i jezik ako je bitno.</span><span class="help" data-nf-samo="paket">npr. Zagor LMS komplet, 12 brojeva</span></label>
-        <div data-nf-samo="pojedinacni">${poljeKataloga(kt?.id)}</div>
+        ${KATALOG_UKLJUCEN ? `<div data-nf-samo="pojedinacni">${poljeKataloga(kt?.id)}</div>` : ""}
         <label class="field"><span>Kategorija</span><select name="kat">${KATEGORIJE.map((k) => `<option value="${k.id}" ${v.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
         <div class="two nf-dva">${poljePodkategorije(kat0, prepoznajPodkategoriju(kat0, v.naslov))}
           ${poljeIzdavaca(kat0, prepoznajIzdavaca(kat0, v.naslov))}</div>
@@ -806,6 +806,7 @@ function ruta() {
   }
   // Skriveno poređenje cena: stari linkovi vode na početnu
   if (!CENE_UKLJUCENE && ["cene", "cena", "za-prodavnice"].includes(delovi[0])) return idiNa("/", { zameni: true });
+  if (!KATALOG_UKLJUCEN && delovi[0] === "katalog") return idiNa("/", { zameni: true });
   switch (delovi[0]) {
     case "oglasi": html = oglasi(params); naslov = "Oglasi – Geek Srbija"; break;
     case "oglas": html = oglas(idOglasa(delovi[1])); { const o = nadjiOglas(delovi[1]); if (o) naslov = o.naslov + " – Geek Srbija"; } break;

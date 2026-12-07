@@ -1536,3 +1536,6 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
 }
 @media (max-width: 760px) { body:has(.inbox.has-thread) .foot, body:has(.inbox.has-thread) .gs-ivica-podnozje { display: none; } }
 @media (max-width: 760px) { .inbox.has-thread { border: 0; box-shadow: none; } }
+/* „Šta kolekcionari traže“: dugačka potraga (naziv + cena + „tvoja“) se prelama u kartici, ne izlazi van ekrana */
+.wanted-chips .chip { max-width: 100%; min-width: 0; white-space: normal; flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 2px; text-align: left; line-height: 1.25; padding-block: 8px; }
+.wanted-chips .chip .dot { flex: none; }

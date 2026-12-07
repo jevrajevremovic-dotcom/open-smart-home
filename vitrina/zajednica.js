@@ -420,8 +420,10 @@ function pocetnaZajednica() {
   return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Potražnja</span><h2>Šta kolekcionari traže</h2></div><a href="/trazim">Objavi šta tražiš ${ikona("arrow", "sm")}</a></div>
     <p class="muted" style="margin:-8px 0 16px;max-width:680px">Javne potrage iz „Tražim“. Imaš nešto od ovoga? Klikni i objavi oglas: ko traži dobija obaveštenje čim oglas izađe.</p>
-    ${TRAZENO_DEMO.length ? `<div class="wanted-chips">${TRAZENO_DEMO.slice(0, 8).map((t) => `<a class="chip ${t.moja ? "on" : ""}" href="${t.moja ? "/trazim" : `/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat || ""}`}" title="${t.moja ? "Tvoja potraga" : `Traži @${esc(t.ko)}`}">
-      <span class="dot" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>${esc(t.pojam)}${t.maxCena ? `<span class="muted small">do ${rsd(t.maxCena)}</span>` : ""}${t.moja ? `<span class="small">· tvoja</span>` : ""}</a>`).join("")}</div>`
+    ${TRAZENO_DEMO.length ? `<div class="trazi-kartice">${TRAZENO_DEMO.slice(0, 8).map((t) => { const k = kat(t.kat); return `<a class="trazi-kartica ${t.moja ? "moja" : ""}" href="${t.moja ? "/trazim" : `/dodaj?naslov=${encodeURIComponent(t.pojam)}&kat=${t.kat || ""}`}">
+      <span class="tk-ik" style="background:${k.boja}">${ikona(k.ikona)}</span>
+      <span class="tk-tekst"><b>${esc(t.pojam)}</b><span class="tk-meta"><span class="tk-kat">${esc(k.naziv.split(/[:(]/)[0].trim())}${t.maxCena ? " · " : ""}</span>${t.maxCena ? `do <span class="num">${rsd(t.maxCena)}</span>` : ""}</span>
+        <span class="tk-radnja">${t.moja ? `${ikona("bell", "sm")}Tvoja potraga` : `<span class="tk-dugo">Imaš ovo?&nbsp;</span>Objavi oglas ${ikona("arrow", "sm")}`}</span></span></a>`; }).join("")}</div>`
       : `<p class="muted">Još niko nije javno objavio šta traži. <a class="link" href="/trazim">Budi prvi</a>.</p>`}
   </section>
   ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uskoro</span><h2>Sledeći događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>

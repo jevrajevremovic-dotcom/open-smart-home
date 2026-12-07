@@ -1539,3 +1539,32 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
 /* „Šta kolekcionari traže“: dugačka potraga (naziv + cena + „tvoja“) se prelama u kartici, ne izlazi van ekrana */
 .wanted-chips .chip { max-width: 100%; min-width: 0; white-space: normal; flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 2px; text-align: left; line-height: 1.25; padding-block: 8px; }
 .wanted-chips .chip .dot { flex: none; }
+
+/* „Šta kolekcionari traže“: kartice kao događaji (okvir, boja kategorije, jasna radnja) */
+.trazi-kartice { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; }
+.trazi-kartica { display: flex; gap: 12px; align-items: flex-start; padding: 14px; background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r); text-decoration: none; transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.trazi-kartica:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
+.trazi-kartica:focus-visible { outline: 3px solid var(--dugme); outline-offset: 2px; }
+.tk-ik { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: #FFFFFF; border: 2px solid var(--ink); }
+.tk-ik .ico { width: 22px; height: 22px; }
+.tk-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tk-tekst b { font: 800 20px/1.05 var(--font-d); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.tk-meta { font-size: 13px; color: var(--muted); }
+.tk-meta .num { color: var(--ink); font-weight: 800; }
+.tk-radnja { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--dugme-tekst); }
+.trazi-kartica.moja { border-color: var(--dugme); background: var(--dugme-meko); }
+.trazi-kartica.moja .tk-radnja { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .trazi-kartica { transition: none; } }
+@media (max-width: 560px) {
+  .trazi-kartice { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .trazi-kartica { flex-direction: column; gap: 8px; padding: 12px; }
+  .tk-ik { width: 36px; height: 36px; }
+  .tk-ik .ico { width: 18px; height: 18px; }
+  .tk-tekst b { font-size: 17px; }
+  .tk-radnja { font-size: 12px; }
+}
+@media (max-width: 560px) {
+  .tk-kat, .tk-dugo { display: none; }
+  .tk-meta .num { white-space: nowrap; }
+  .tk-radnja { margin-top: 2px; }
+}

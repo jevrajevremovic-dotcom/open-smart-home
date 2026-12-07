@@ -59,7 +59,7 @@ function brziOdgovoriHtml(c) {
   const o = nadjiOglas(c.listing_id), prodavac = c.seller_id === SERVER?.korisnik?.id;
   const lista = prodavac
     ? ["Da, još je dostupno.", "Šaljem sutra Post Expressom.", o?.grad ? `Može lično preuzimanje u ${o.grad}.` : "Može lično preuzimanje.", o?.cena ? `Poslednja cena je ${rsd(o.cena)}.` : "", "Hvala, javiću se kad pošaljem.", "Nažalost, prodato je."]
-    : ["Da li je još dostupno?", "Da li može lično preuzimanje?", "Koliko košta slanje?", "Da li može malo niža cena?", "Imate li još fotografija?", "Uzimam. Kako da se dogovorimo?"];
+    : ["Da li je još dostupno?", "Da li može lično preuzimanje?", "Koliko košta slanje?", "Da li može malo niža cena?", "Imaš li još fotografija?", "Uzimam. Kako da se dogovorimo?"];
   return `<div class="brzi-odgovori" aria-label="Brzi odgovori">${lista.filter(Boolean).map((t) => `<button type="button" class="chip" data-brzi="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
 }
 document.addEventListener("click", (e) => {

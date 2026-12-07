@@ -28,6 +28,7 @@ await writeFile(path.join(izlaz, "seo", "podaci.json"), JSON.stringify({
 await writeFile(path.join(izlaz, "robots.txt"), `User-agent: *
 Disallow: /poruke
 Disallow: /prijava
+Disallow: /nalog
 Disallow: /admin
 Disallow: /obavestenja
 Disallow: /nova-lozinka

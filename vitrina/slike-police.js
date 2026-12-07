@@ -46,7 +46,7 @@ async function dopuniSlikePolice() {
     }
   } finally { dopunjavamSlike = false; }
   status(nadjeno ? `Pronađeno slika: ${nadjeno}. Ako neka nije prava, klikni „Slika“ i izaberi drugu.` : "");
-  if (nadjeno && (trenutna().startsWith("/kolekcija") || trenutna().startsWith("/prijava"))) { const y = scrollY; ruta(); scrollTo(0, y); }
+  if (nadjeno && (trenutna().startsWith("/kolekcija") || /^\/(prijava|nalog)/.test(trenutna()))) { const y = scrollY; ruta(); scrollTo(0, y); }
 }
 
 function slikaPredmetaHtml(s, k) {

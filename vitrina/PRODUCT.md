@@ -43,7 +43,7 @@ What a general classifieds site does not offer: series tracking with duplicate m
 
 - Stack (existing): vanilla JS single-page app without a build step, Supabase (Postgres with RLS, Auth, Storage, Edge Functions, pg_cron), a PHP layer on shared cPanel hosting for server-rendered SEO and the sitemap, Cloudflare in front (DNS, cache, Turnstile). Deploy via `scripts/objavi.sh` (FTPS).
 - Language: Serbian, Latin script only.
-- 13 categories (ids: drustvene, kartice, figure, stripovi, videoigre, muzika, numizmatika, lego, slicice, modeli, minijature, igracke, film).
+- 16 categories (ids: drustvene, kartice, figure, stripovi, videoigre, muzika, numizmatika, lego, slicice, modeli, minijature, igracke, film, odeca, tablice, knjige), each with subtypes and, for most, publisher or maker filters.
 - Listing condition: four base states (Novo neotvoreno, Mint, Korišćeno, Oštećeno) plus optional category grading scales.
 - Free-tier limits matter: Supabase storage and bandwidth, Brevo email (300/day).
 - Undecided: whether shops or price comparison ever return; monetization (none planned).

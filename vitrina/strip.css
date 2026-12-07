@@ -1204,8 +1204,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .nl-akcije { display: flex; gap: 8px; flex-wrap: wrap; }
 .nl-raspored { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; margin-top: 24px; align-items: start; }
 .nl-meni { position: sticky; top: calc(var(--vrh, 124px) + 14px); display: flex; flex-direction: column; gap: 4px; }
-.nl-meni h4 { margin: 14px 10px 4px; font: 700 11px var(--font-b); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.nl-meni h4:first-child { margin-top: 0; }
+.nl-meni .nl-grupa { margin: 14px 10px 4px; font: 700 11px var(--font-b); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.nl-meni .nl-grupa:first-child { margin-top: 0; }
 .nl-meni a, .nl-meni button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 2px solid transparent; background: none; color: var(--ink); font: 600 15px var(--font-b); padding: 9px 10px; border-radius: var(--r); cursor: pointer; text-decoration: none; }
 .nl-meni .ico { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .nl-meni a:hover, .nl-meni button:hover { background: var(--surface-2); }
@@ -1216,7 +1216,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 @media (max-width: 860px) {
   .nl-raspored { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .nl-meni { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; scrollbar-width: thin; }
-  .nl-meni h4 { display: none; }
+  .nl-meni .nl-grupa { display: none; }
   .nl-meni a, .nl-meni button { width: auto; flex: none; white-space: nowrap; border-color: var(--line); margin: 0; }
 }
 .nl-odeljak { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -1315,3 +1315,106 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 :root[data-theme="light"].js #app:has(> .seo-pre)::before { background-image: url("/logo-svetla.png"); }
 @keyframes gs-ucitava { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.92); opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .js #app:has(> .seo-pre)::before { animation: none; } }
+
+/* ---------- prepravke posle pregleda (dec 2026) ---------- */
+/* Profil prodavca: karta + identitet u prvom redu, brojke u ravnom redu ispod (ime se ne lomi) */
+@media (min-width: 761px) {
+  .profile-head { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .profile-head h1 { overflow-wrap: normal; word-break: normal; }
+  .profile-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .profile-stats > * { background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+}
+/* Forma za oglas: gost, nacrt, pregled pre objave */
+.nf-gost, .nf-nacrt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 0; padding: 12px 14px; border: 2px solid var(--dugme); border-radius: var(--r-lg); background: var(--dugme-meko); }
+.nf-gost > span, .nf-nacrt > span { flex: 1 1 220px; display: flex; flex-direction: column; }
+.nf-gost > .ico, .nf-nacrt > .ico { flex: none; color: var(--dugme-tekst); }
+.nf-nacrt small { color: var(--muted); }
+.nf-sazetak { margin: 0; font-size: 14px; color: var(--muted); text-align: left; overflow-wrap: anywhere; }
+.nf-sazetak:empty { display: none; }
+.nf-sazetak b { color: var(--ink); }
+.nf-fali { display: block; margin-top: 4px; color: var(--danger); font-weight: 600; }
+
+/* Oglas na telefonu: traka sa cenom i glavnom radnjom iznad donjeg menija */
+.oglas-traka { display: none; }
+@media (max-width: 760px) {
+  .oglas-traka { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; position: fixed; z-index: 39; left: 0; right: 0;
+    bottom: calc(66px + env(safe-area-inset-bottom)); padding: 8px max(12px, env(safe-area-inset-left)); background: var(--surface); border-top: 2px solid var(--line); }
+  .oglas-traka .ot-cena { font: 900 24px/1 var(--font-d); white-space: nowrap; }
+  .oglas-traka > .btn { min-height: 46px; }
+  .ot-vise { position: relative; }
+  .ot-vise > summary { list-style: none; min-width: 46px; min-height: 46px; padding: 0; font-size: 22px; }
+  .ot-vise > summary::-webkit-details-marker { display: none; }
+  .ot-meni { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 210px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; }
+  body.ima-traku #app { padding-bottom: 76px; }
+  .detail .gallery .gal-main, .detail .gallery .art { max-height: 46vh; }
+}
+
+/* Filteri na telefonu: prozor odozdo, sa zatvaranjem i brojem rezultata */
+.f-glava, .f-prikazi { display: none; }
+@media (max-width: 900px) {
+  .filters.open { position: fixed; z-index: 70; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain;
+    border-radius: 18px 18px 0 0; border-bottom: 0; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .filters.open .f-glava { display: flex; align-items: center; gap: 12px; position: sticky; top: -18px; z-index: 1; margin: -18px -16px 0; padding: 14px 16px; background: var(--surface); border-bottom: 2px solid var(--line); }
+  .f-glava b { flex: 1; font: 900 24px var(--font-d); text-transform: uppercase; }
+  .f-glava .f-reset-mali { color: var(--dugme-tekst); font-weight: 600; }
+  .f-zatvori { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 10px; background: none; color: var(--ink); cursor: pointer; }
+  .filters.open .f-prikazi { display: flex; position: sticky; bottom: 0; width: 100%; min-height: 50px; }
+  .filters.open .f-reset { display: none; }
+  body.filteri-otvoreni { overflow: hidden; }
+  body.filteri-otvoreni .bottom-nav { display: none; }
+}
+/* Ulaz strane: posle animacije bez trajnog transforma, da elementi „position: fixed“ (filteri, trake) ostanu vezani za ekran */
+#app.ulaz { animation-fill-mode: backwards; }
+@media (max-width: 900px) { .filters.open > * { flex-shrink: 0; } }
+
+/* Kontrast i sitan tekst (pregled dec 2026) */
+input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
+:root[data-theme="light"] input::placeholder, :root[data-theme="light"] textarea::placeholder { color: #6B6B6B; }
+/* crvena podloga u tamnoj temi je svetla: tamna slova (6,3:1 umesto 3,1:1) */
+.count, .off, .tab-count:not(:empty), .heart[aria-pressed="true"], .btn[aria-pressed="true"] { color: #0F0F0F; }
+:root[data-theme="light"] .count, :root[data-theme="light"] .off, :root[data-theme="light"] .tab-count:not(:empty),
+:root[data-theme="light"] .heart[aria-pressed="true"], :root[data-theme="light"] .btn[aria-pressed="true"] { color: #FFFFFF; }
+/* linkovi u petrolej boji kao dugmad; narandžasta ostaje za cene, logo i nalepnice */
+.link { color: var(--dugme-tekst); }
+:root[data-theme="light"] .eyebrow { color: #B93A17; }
+@media (max-width: 760px) {
+  .badge { font-size: 11px; padding: 2px 6px; }
+  .cat small { font-size: 12px; }
+  .event .ev-tags .badge, .event .ev-date span { font-size: 11.5px; }
+  .f-tema-broj span { font-size: 11px; }
+  .f-kat small { font-size: 13px; }
+  .heart, .card .heart { width: 44px; height: 44px; }
+  .search .btn-sm, .search .btn { min-height: 44px; }
+}
+.detail .eyebrow { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
+/* Zaglavlje: Forum je u traci odeljaka, pa ikona Foruma ostaje samo na telefonu; na širokom ekranu ikone imaju natpis */
+.nav-natpis { display: none; }
+@media (min-width: 761px) { .top .nav a.nav-forum { display: none !important; } }
+@media (min-width: 1240px) {
+  .nav .icon-link:has(.nav-natpis) { flex-direction: column; gap: 1px; min-width: 64px; padding: 0 4px; }
+  .nav-natpis { display: block; font: 600 11.5px var(--font-b); color: var(--muted); line-height: 1; }
+  .nav .icon-link:has(.nav-natpis) .count { top: -2px; right: 8px; }
+}
+
+/* Početna: prazne kategorije čekaju „Sve kategorije“; ukrasni pokreti se odvrte jednom pa stanu (skeleti i „učitavam“ ostaju) */
+.gs-pocetna .cats:not(.otvoreno) .cat.prazna { display: none; }
+.gs-nasl { animation-iteration-count: 1; }
+.gs-traka span { animation: none; }
+.kart-slika.holo .art::after, .kp-lice::after { animation-iteration-count: 1; }
+.pulse { animation-iteration-count: 3; }
+.prasak { animation-iteration-count: 2; }
+/* „Podaci o predmetu“: u tamnoj temi ista tamna kartica kao ostali okviri (papir ostaje u svetloj) */
+:root:not([data-theme="light"]) .panel.papir { background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: var(--r-lg); }
+:root:not([data-theme="light"]) .panel.papir .facts dt { color: var(--muted); }
+:root:not([data-theme="light"]) .panel.papir > p { border-top-color: var(--line); }
+:root:not([data-theme="light"]) .panel.papir a { color: var(--dugme-tekst); }
+/* poruke: vreme poslednje poruke desno u spisku razgovora */
+.conv .conv-vreme { flex: none; align-self: flex-start; margin-left: auto; font-size: 12px; }
+/* brzi odgovori se prelamaju u redove umesto da budu odsečeni */
+.brzi-odgovori { flex-wrap: wrap; overflow-x: visible; }
+/* Bele sekcije početne (i u tamnoj temi): dugmad i linkovi u tamnijem petroleju, meke podloge svetle, cijan tamniji */
+.gs-bela { --dugme: #0E7490; --dugme-tekst: #0B5E75; --dugme-meko: rgba(14, 116, 144, .1); --dugme-okvir: #D4D4CE; --primary-soft: #FFE6DD; --primary: #C2361A; --cijan: #0B5E75; --bid: #0B5E75; }
+.gs-bela .btn-primary { background: #0E7490; color: #FFFFFF; border-color: #0E7490; }
+.section-head a { color: var(--dugme-tekst); }
+.gs-nar .section-head a { color: #0F0F0F; }
+@media (max-width: 760px) { .eyebrow { font-size: 11.5px; } }

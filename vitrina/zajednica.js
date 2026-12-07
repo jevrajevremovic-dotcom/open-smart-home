@@ -287,7 +287,7 @@ function osveziObavestenja() {
   const n = brojNovih() + (SERVER?.obavNeprocitano || 0), c = document.getElementById("alertCount");
   c.closest("a").href = SERVER?.korisnik ? "/obavestenja" : "/trazim";
   c.textContent = n; c.dataset.n = n;
-  c.closest("a").setAttribute("aria-label", n ? `Tražim – ${n} ${n === 1 ? "novo poklapanje" : "nova poklapanja"}` : "Tražim – obaveštenja");
+  c.closest("a").setAttribute("aria-label", n ? `Obaveštenja – ${n} ${n === 1 ? "novo" : "nova"}` : "Obaveštenja");
 }
 
 RUTE.trazim = () => {
@@ -424,7 +424,7 @@ function pocetnaZajednica() {
       <span class="dot" style="background:${kat(t.kat).boja}">${ikona(kat(t.kat).ikona)}</span>${esc(t.pojam)}${t.maxCena ? `<span class="muted small">do ${rsd(t.maxCena)}</span>` : ""}${t.moja ? `<span class="small">· tvoja</span>` : ""}</a>`).join("")}</div>`
       : `<p class="muted">Još niko nije javno objavio šta traži. <a class="link" href="/trazim">Budi prvi</a>.</p>`}
   </section>
-  ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h2>Sledeći događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
+  ${ev.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uskoro</span><h2>Sledeći događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
     <div class="events">${ev.map(dogadjajKartica).join("")}</div></section>` : ""}`;
 }
 

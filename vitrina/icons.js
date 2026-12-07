@@ -4,7 +4,7 @@ const IKONE = {
   dice: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/>',
   cards: '<rect x="8" y="2.5" width="12" height="17" rx="2"/><path d="M5 5.6l-1 .3a1.5 1.5 0 0 0-1 1.8l3.3 12.4a1.5 1.5 0 0 0 1.8 1l6.4-1.7"/><path d="M14 7.5l1.8 3.5-1.8 3.5-1.8-3.5z"/>',
   figure: '<circle cx="12" cy="5" r="2.5"/><path d="M8 21v-6H6.5v-4a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3v4H16v6M12 15v6"/>',
-  comic: '<path d="M21 11.5c0 4.4-4 8-9 8a9.6 9.6 0 0 1-3.6-.7L3 20.5l1.6-4.4A7.6 7.6 0 0 1 3 11.5c0-4.4 4-8 9-8s9 3.6 9 8z"/><path d="M8.5 10h7M8.5 13.5h4"/>',
+  comic: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="18" height="8" rx="1"/>',
   gamepad: '<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
   cassette: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><circle cx="8" cy="11.5" r="2"/><circle cx="16" cy="11.5" r="2"/><path d="M10 11.5h4M6.5 18.5l1.5-3h8l1.5 3"/>',
   vinyl: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>',

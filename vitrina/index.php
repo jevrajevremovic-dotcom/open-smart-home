@@ -73,7 +73,7 @@ $STATICNE = [
   'uslovi' => ['Pravila korišćenja', 'Pravila korišćenja sajta Geek Srbija.'],
   'privatnost' => ['Politika privatnosti', 'Kako Geek Srbija čuva i koristi lične podatke.'],
 ];
-$PRIVATNE = ['poruke', 'prijava', 'admin', 'obavestenja', 'dodaj', 'zelje', 'kolekcija', 'nova-lozinka'];
+$PRIVATNE = ['poruke', 'prijava', 'nalog', 'admin', 'obavestenja', 'dodaj', 'zelje', 'kolekcija', 'nova-lozinka'];
 
 if ($prvi === '') {
   $s['naslov'] = 'Geek Srbija – pijaca za kolekcionare: figure, kartice, stripovi, LEGO';

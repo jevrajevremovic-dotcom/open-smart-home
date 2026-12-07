@@ -138,9 +138,57 @@ function dodajStavku() {
   redStavke(v); inp.value = ""; inp.focus();
   nfOsvezi(inp.form);
 }
+// Nacrt oglasa: čuva se dok se kuca (bez fotografija), nudi se pri sledećem otvaranju forme
+const NACRT_KLJUC = "vitrina.nacrtOglasa";
+function procitajNacrt() { try { const n = JSON.parse(localStorage.getItem(NACRT_KLJUC)); return n && Date.now() - n.kada < 30 * 864e5 ? n : null; } catch { return null; } }
+function obrisiNacrt() { try { localStorage.removeItem(NACRT_KLJUC); } catch { /* nema skladišta */ } }
+let nacrtTajmer = null;
+function sacuvajNacrt(f) {
+  clearTimeout(nacrtTajmer);
+  nacrtTajmer = setTimeout(() => {
+    if (!f.isConnected || document.getElementById("nfNacrt")) return; // ponuđen stari nacrt: ne pregazi ga dok korisnik ne izabere
+    const polja = {};
+    for (const el of f.elements) {
+      if (!el.name || el.type === "file" || el.type === "hidden" || el.name.startsWith("stavka_")) continue;
+      if (el.type === "checkbox") (polja[el.name] ||= []).push(...(el.checked ? [el.value] : []));
+      else if (el.type === "radio") { if (el.checked) polja[el.name] = el.value; }
+      else polja[el.name] = el.value;
+    }
+    const stavke = [...f.querySelectorAll(".nf-predmet")].map((r) => [r.querySelector("[name=stavka_naziv]").value, r.querySelector("[name=stavka_stanje]").value, r.querySelector("[name=stavka_cena]").value]);
+    if (!(polja.naslov || "").trim() && !(polja.opis || "").trim() && !stavke.length) return;
+    try { localStorage.setItem(NACRT_KLJUC, JSON.stringify({ kada: Date.now(), naslov: (polja.naslov || "").trim(), polja, stavke })); } catch { /* pun ili blokiran */ }
+  }, 600);
+}
+function vratiNacrt(f, n) {
+  const p = n.polja || {};
+  for (const [ime, vr] of Object.entries(p)) {
+    const els = f.querySelectorAll(`[name="${CSS.escape(ime)}"]`);
+    els.forEach((el) => {
+      if (el.type === "checkbox") el.checked = Array.isArray(vr) && vr.includes(el.value);
+      else if (el.type === "radio") el.checked = el.value === vr;
+      else el.value = vr;
+    });
+    if (ime === "kat") f.kat.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  // vrsta i izdavač postoje tek posle izbora kategorije
+  if (p.pod && f.pod) f.pod.value = p.pod;
+  if (p.izd && f.izd) f.izd.value = p.izd;
+  (n.stavke || []).forEach(([naziv, stanje, cena]) => { redStavke(naziv); const r = [...f.querySelectorAll(".nf-predmet")].at(-1); r.querySelector("[name=stavka_stanje]").value = stanje; r.querySelector("[name=stavka_cena]").value = cena; });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nacrt]");
+  if (!b) return;
+  const f = document.getElementById("addForm"), n = procitajNacrt();
+  document.getElementById("nfNacrt")?.remove();
+  if (b.dataset.nacrt === "nastavi" && f && n) { vratiNacrt(f, n); toast("Nacrt je vraćen. Fotografije dodaj ponovo.", "check"); }
+  else obrisiNacrt();
+  nfOsvezi(f);
+});
+
 // Pojedinačni predmet ili paket, fiksna cena ili licitacija: forma prikazuje samo polja koja važe
 function nfOsvezi(f) {
   if (!f || f.id !== "addForm") return;
+  sacuvajNacrt(f);
   const paket = f.vrstaOglasa?.value === "paket", lic = f.nacin?.value === "licitacija";
   f.dataset.vrsta = paket ? "paket" : "pojedinacni"; f.dataset.nacin = lic ? "licitacija" : "fiksna";
   f.paket.checked = paket;
@@ -158,11 +206,20 @@ function nfOsvezi(f) {
   // pregled kartice: isti izgled kao u spisku oglasa
   const pr = document.getElementById("nfPregled");
   if (pr) {
-    const o = { id: "pregled", naslov: f.naslov.value.trim() || (paket ? "Naziv paketa" : "Naslov oglasa"), kat: f.kat.value, stanje: f.stanje?.value || "Korišćeno", cena,
+    const o = { id: "pregled", naslov: f.naslov.value.trim() || (paket ? "Naziv paketa" : "Naslov oglasa"), kat: f.kat.value || KATEGORIJE[0].id, stanje: f.stanje?.value || "Korišćeno", cena,
       prodavac: ja(), grad: f.grad.value, razmena: f.razmena.checked, paket, dana: 0, slike: SLIKE_FORMA.slice(0, 1), opis: "",
       dostava: [...f.querySelectorAll("[name=dostava]:checked")].map((c) => c.value), stavke: [],
       licitacija: lic ? { kraj: Date.now() + (+f.trajanje.value || 7) * 864e5, start: cena, ponude: [] } : undefined };
     try { pr.innerHTML = kartica(o).replace(/href="[^"]*"/g, 'href="#" tabindex="-1"'); } catch { pr.innerHTML = ""; }
+  }
+  // Pregled pre objave: jedna rečenica sa onim što će kupac videti, i šta još fali
+  const sz = document.getElementById("nfSazetak");
+  if (sz) {
+    const k = KATEGORIJE.find((x) => x.id === f.kat.value), grad = GRADOVI.find((g) => g.toLowerCase() === f.grad.value.trim().toLowerCase());
+    const dost = [...f.querySelectorAll("[name=dostava]:checked")].map((c) => (c.value === "posta" ? "pošta" : "lično"));
+    const fali = [!f.naslov.value.trim() && "naslov", !k && "kategorija", !grad && "grad", !(+f.cena.value) && "cena"].filter(Boolean);
+    sz.innerHTML = `<b>Pre objave:</b> ${esc(f.naslov.value.trim() || "bez naslova")} · ${k ? esc(k.naziv) : "kategorija?"} · ${grad ? esc(grad) : "grad?"} · ${+f.cena.value ? rsd(+f.cena.value) : "cena?"}${lic ? " (početna)" : ""} · ${dost.join(" i ") || "bez preuzimanja"} · ${SLIKE_FORMA.length} ${SLIKE_FORMA.length === 1 ? "fotografija" : "fotografija"}`
+      + (fali.length ? `<span class="nf-fali">Još fali: ${fali.join(", ")}</span>` : "");
   }
 }
 document.addEventListener("change", (e) => {

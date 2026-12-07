@@ -64,7 +64,8 @@ document.addEventListener("click", async (e) => {
   catch (err) { b.disabled = false; const m = document.getElementById("authMsg"); if (m) { m.className = "form-msg"; m.textContent = porukaGreske(err); } }
 });
 
-// Moj nalog: zaglavlje, bočni meni i jedan odeljak na ekranu (/prijava?t=…)
+// Moj nalog: zaglavlje, bočni meni i jedan odeljak na ekranu (/nalog?t=…; stara /prijava?t=… radi isto)
+RUTE.nalog = (d, params) => RUTE.prijava(d, params);
 const NALOG_ODELJCI = [
   ["Moje", [["pregled", "home", "Pregled"], ["oglasi", "tag", "Moji oglasi"], ["polica", "shelf", "Polica i serijali"]]],
   ["Podešavanja", [["profil", "user", "Profil"], ["privatnost", "shield", "Kontakt i privatnost"], ["obavestenja", "bell", "Obaveštenja"], ["odmor", "clock", "Odmor"], ["nalog", "lock", "Lozinka i nalog"]]],
@@ -117,7 +118,7 @@ function nalogStrana(k, t) {
   if (!NALOG_ODELJCI.some(([, l]) => l.some(([id]) => id === t))) t = "pregled";
   const p = PRODAVCI[k.ime] || {}, moji = sviOglasi().filter((o) => o.prodavac === k.ime);
   const cekaBroj = (SERVER.neprocitano || 0) + (SERVER.obavNeprocitano || 0);
-  const meni = NALOG_ODELJCI.map(([naslov, l]) => `<h4>${naslov}</h4>${l.map(([id, ik, tekst]) => `<a href="/prijava?t=${id}" ${id === t ? 'aria-current="page"' : ""}>${ikona(ik)}${tekst}${id === "pregled" && cekaBroj ? `<span class="nl-broj">${cekaBroj}</span>` : ""}</a>`).join("")}`).join("")
+  const meni = NALOG_ODELJCI.map(([naslov, l]) => `<p class="nl-grupa">${naslov}</p>${l.map(([id, ik, tekst]) => `<a href="/nalog?t=${id}" ${id === t ? 'aria-current="page"' : ""}>${ikona(ik)}${tekst}${id === "pregled" && cekaBroj ? `<span class="nl-broj">${cekaBroj}</span>` : ""}</a>`).join("")}`).join("")
     + `<button type="button" class="nl-odjava" data-odjava>${ikona("arrow")}Odjavi se</button>`;
   const glava = `<section class="nl-glava" aria-label="Tvoj nalog">
       <span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>
@@ -146,7 +147,7 @@ function nalogPregled(k, moji) {
     if (dana !== null && dana <= 5) stavke.push(["clock", `„${o.naslov}” ističe za ${dana <= 0 ? "manje od dan" : dana + (dana === 1 ? " dan" : " dana")}`, "Osveži ga i važi još 60 dana", urlOglasa(o), "Otvori", false]);
   }
   const od = PRODAVCI[k.ime]?.odmor;
-  if (od) stavke.unshift(["clock", `Na odmoru si do ${kadDan(od.do)}`, "Oglasi su pauzirani, kupci dobijaju automatski odgovor", "/prijava?t=odmor", "Vrati se", true]);
+  if (od) stavke.unshift(["clock", `Na odmoru si do ${kadDan(od.do)}`, "Oglasi su pauzirani, kupci dobijaju automatski odgovor", "/nalog?t=odmor", "Vrati se", true]);
   const n = zelje().length, polica = kolekcija().length;
   return `<header><h2>Šta te čeka</h2><p class="muted">Ono što traži tvoj odgovor, najhitnije prvo.</p></header>
     ${stavke.length ? `<ul class="nl-ceka">${stavke.map(([ik, b, s, href, dugme, hitno]) => `<li class="${hitno ? "hitno" : ""}"><span class="nl-ik">${ikona(ik)}</span><span class="nl-tx"><b>${esc(b)}</b><span>${esc(s)}</span></span><a class="btn ${hitno ? "" : "btn-ghost"}" href="${href}">${dugme}</a></li>`).join("")}</ul>`
@@ -266,7 +267,7 @@ document.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f)), msg = document.getElementById("authMsg");
     // Sopstvena provera umesto oblačića pregledača (njih na računaru zna da prekrije ponuda za lozinke)
-    const greska = (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; const deo = f[polje].closest("[data-korak-deo]"); if (deo) auKorak(f, +deo.dataset.korakDeo); f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); };
+    const greska = (polje, tekst) => { msg.className = "form-msg"; msg.textContent = tekst; (f[polje].closest(".au-lozinka") || f[polje]).closest(".field")?.after(msg); const deo = f[polje].closest("[data-korak-deo]"); if (deo) auKorak(f, +deo.dataset.korakDeo); f[polje].focus(); f[polje].setAttribute("aria-invalid", "true"); };
     f.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
     if (f.dataset.r === "1" && !/^[a-z0-9_]{3,24}$/.test(d.username || "")) return greska("username", "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta.");
     if (f.dataset.r === "1" && (d.full_name || "").trim().length < 2) return greska("full_name", "Upiši ime i prezime.");
@@ -342,7 +343,7 @@ document.addEventListener("click", async (e) => {
     const [id, status] = st.dataset.status.split(":");
     if (status === "sold") return pitajKomeProdato(id);
     if (status === "removed" && !confirm("Ukloniti oglas? Neće se više prikazivati na sajtu.")) return;
-    try { await SERVER.promeniStatus(id, status); toast(status === "sold" ? "Oglas je označen kao prodat" : "Oglas je uklonjen", "check"); trenutna().startsWith("/prijava") ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja())); }
+    try { await SERVER.promeniStatus(id, status); toast(status === "sold" ? "Oglas je označen kao prodat" : "Oglas je uklonjen", "check"); /^\/(prijava|nalog)/.test(trenutna()) ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja())); }
     catch (err) { toast(porukaGreske(err), "close"); }
   }
 });
@@ -371,7 +372,7 @@ document.addEventListener("submit", async (e) => {
     await SERVER.rpc("oznaci_prodato", { p_id: +f.dataset.id, p_kupac: f.kupac.value || null });
     await SERVER.osveziOglas(f.dataset.id);
     zatvoriModal(); toast(f.kupac.value ? "Prodato. Oboje ćete dobiti poziv da ocenite jedno drugo." : "Oglas je označen kao prodat", "check");
-    trenutna().startsWith("/prijava") ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja()));
+    /^\/(prijava|nalog)/.test(trenutna()) ? ruta() : idiNa("/prodavac/" + encodeURIComponent(ja()));
   } catch (err) { document.getElementById("prodatoMsg").textContent = porukaGreske(err); b.disabled = false; }
 });
 
@@ -385,6 +386,13 @@ RUTE.poruke = ([convId]) => {
     <div class="inbox" id="inbox"><p class="muted">Učitavam…</p></div></section>` };
 };
 
+// „14:20“ danas, „juče“, „3. dec“ ranije
+function kratkoVreme(iso) {
+  const d = new Date(iso), danas = new Date(); danas.setHours(0, 0, 0, 0);
+  if (d >= danas) return d.toLocaleTimeString("sr-Latn-RS", { hour: "2-digit", minute: "2-digit" });
+  if (d >= danas - 864e5) return "juče";
+  return d.toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "short" });
+}
 function crtajPoruke(convId) {
   const box = document.getElementById("inbox");
   if (!box || !razgovoriKes) return;
@@ -396,6 +404,7 @@ function crtajPoruke(convId) {
       <span class="avatar" aria-hidden="true">${esc((c.sagovornik || "?")[0].toUpperCase())}</span>
       <span class="conv-main"><b>@${esc(c.sagovornik)}</b><span class="small muted">${esc(c.listing?.title || "Direktna poruka")}</span>
       <span class="small conv-last">${c.poslednja ? esc((c.poslednja.sender_id === SERVER.korisnik.id ? "Ti: " : "") + c.poslednja.body) : ""}</span></span>
+      ${c.poslednja ? `<time class="conv-vreme small muted" datetime="${esc(c.poslednja.created_at)}">${esc(kratkoVreme(c.poslednja.created_at))}</time>` : ""}
       ${c.neprocitano ? `<span class="count" data-n="${c.neprocitano}">${c.neprocitano}</span>` : ""}</a></li>`).join("")}</ul>
     <div class="thread" id="thread">${izabran ? nitHtml(izabran) : `<p class="muted thread-empty">Izaberi razgovor.</p>`}</div>`;
   if (izabran) {

@@ -58,7 +58,7 @@ function brojIde(t) {
 const prodavciNa = (t) => PRODAJU_NA.filter((x) => x.dogadjaj === t.id && (x.dan || null) === (t.dan || null));
 const mojaProdaja = (t) => prodavciNa(t).find((x) => x.ime === ja());
 const dolazakNaDogadjaje = (ime) => sledeciDogadjaji().filter((t) => prodavciNa(t).some((x) => x.ime === ime));
-const ideTekst = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kolekcionar ide" : "kolekcionara ide"}`;
+const ideTekst = (n) => (n ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kolekcionar ide" : "kolekcionara ide"}` : "Budi prvi koji ide");
 
 function icsFajl(d) {
   const f = (s) => s.replace(/[-:]/g, "") + "00";
@@ -133,7 +133,7 @@ RUTE.dogadjaji = ([pod], params) => {
   lista.forEach((d) => { const m = datumDogadjaja(d.pocetak).toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" }); (poMesecu[m] ||= []).push(d); });
   const moji = SERVER?.korisnik ? DOGADJAJI.filter((d) => d.mojPredlog && d.status !== "odobren") : [];
   const html = `<section class="section">
-    <div class="cene-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h1>Događaji</h1>
+    <div class="cene-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uskoro</span><h1>Događaji</h1>
       <p class="muted">Sajmovi, buvljaci, berze i turniri širom Srbije. Označi da ideš, a prodavci javljaju šta donose.</p></div>
       <a class="btn btn-primary" href="/dogadjaji/novi">${ikona("plus")}Predloži događaj</a></div>
     ${moji.length ? `<div class="panel"><b>Tvoji predlozi</b><ul class="sales-list">${moji.map((d) => `<li><span>${esc(d.naziv)} <span class="muted small">· ${datumDogadjaja(d.pocetak).toLocaleDateString("sr-Latn-RS")}</span></span>
@@ -395,5 +395,5 @@ function dolazakProdavcaHtml(ime, kratko = false) {
   if (kratko) { const x = t[0];
     return `<a class="panel shop-compare" href="/dogadjaj/${x.kljuc}"><span class="si">${ikona("calendar")}</span>
       <span style="flex:1"><b>@${esc(ime)} dolazi na „${esc(x.naziv)}”</b><span class="small muted" style="display:block">${datumDogadjaja(x.pocetak).toLocaleDateString("sr-Latn-RS", { weekday: "long", day: "numeric", month: "long" })}, ${esc(x.grad)} · dogovori lično preuzimanje bez slanja</span></span>${ikona("arrow")}</a>`; }
-  return `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uživo</span><h2>Biće na</h2></div></div><div class="events">${t.slice(0, 4).map(dogadjajKartica).join("")}</div></section>`;
+  return `<section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("calendar", "sm")} Uskoro</span><h2>Biće na</h2></div></div><div class="events">${t.slice(0, 4).map(dogadjajKartica).join("")}</div></section>`;
 }

@@ -1306,3 +1306,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 @media (max-width: 760px) { .top .logo-img { height: 36px; } }
 @media (max-width: 360px) { .top .logo-img { height: 30px; } }
 .foot .logo-img { display: none !important; }
+
+/* ---------- učitavanje: serverski tekst (za Google) se ne prikazuje dok se aplikacija pokreće ---------- */
+.js:not(.ssr-vidljiv) .seo-pre { display: none; }
+.js:not(.ssr-vidljiv) #app:has(> .seo-pre) { min-height: 62vh; display: grid; place-items: center; align-content: center; gap: 18px; }
+.js:not(.ssr-vidljiv) #app:has(> .seo-pre)::before { content: ""; width: 74px; height: 108px; background: url("/logo-tamna.png") center / contain no-repeat; animation: gs-ucitava 1.4s ease-in-out infinite; }
+.js:not(.ssr-vidljiv) #app:has(> .seo-pre)::after { content: "Učitavam…"; font: 900 22px var(--font-d); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+:root[data-theme="light"].js #app:has(> .seo-pre)::before { background-image: url("/logo-svetla.png"); }
+@keyframes gs-ucitava { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.92); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .js #app:has(> .seo-pre)::before { animation: none; } }

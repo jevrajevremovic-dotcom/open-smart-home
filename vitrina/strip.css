@@ -1396,13 +1396,8 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
   .nav .icon-link:has(.nav-natpis) .count { top: -2px; right: 8px; }
 }
 
-/* Početna: prazne kategorije čekaju „Sve kategorije“; ukrasni pokreti se odvrte jednom pa stanu (skeleti i „učitavam“ ostaju) */
+/* Početna: prazne kategorije čekaju „Sve kategorije“ */
 .gs-pocetna .cats:not(.otvoreno) .cat.prazna { display: none; }
-.gs-nasl { animation-iteration-count: 1; }
-.gs-traka span { animation: none; }
-.kart-slika.holo .art::after, .kp-lice::after { animation-iteration-count: 1; }
-.pulse { animation-iteration-count: 3; }
-.prasak { animation-iteration-count: 2; }
 /* „Podaci o predmetu“: u tamnoj temi ista tamna kartica kao ostali okviri (papir ostaje u svetloj) */
 :root:not([data-theme="light"]) .panel.papir { background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: var(--r-lg); }
 :root:not([data-theme="light"]) .panel.papir .facts dt { color: var(--muted); }

@@ -1535,3 +1535,4 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
   .inbox.has-thread .reply > button[type="submit"] { width: 42px; min-width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%; }
 }
 @media (max-width: 760px) { body:has(.inbox.has-thread) .foot, body:has(.inbox.has-thread) .gs-ivica-podnozje { display: none; } }
+@media (max-width: 760px) { .inbox.has-thread { border: 0; box-shadow: none; } }

@@ -1486,3 +1486,7 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
 .f-kat b { text-shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 0 1px rgba(0, 0, 0, .8); }
 @media (max-width: 960px) { .nf-pregled { display: none; } }
 @media (max-width: 760px) { .inbox.has-thread .chat-tip { font-size: 13px; padding: 8px 10px; } }
+/* Filteri na telefonu: dugme „Prikaži N oglasa“ je puno (ne providno), na punoj traci boje panela */
+@media (max-width: 900px) {
+  .filters.open .f-prikazi, .filters.open .f-prikazi:hover { background: #0E7490; color: #FFFFFF; border-color: #0E7490; box-shadow: 0 -16px 0 var(--surface), 0 14px 0 var(--surface), 0 -18px 0 var(--surface); }
+}

@@ -80,7 +80,7 @@ components:
     rounded: "{rounded.md}"
     height: "44px"
   price-sticker:
-    backgroundColor: "{colors.orange}"
+    backgroundColor: "#FFE14D"
     textColor: "#0F0F0F"
     rounded: "{rounded.sm}"
 ---
@@ -96,7 +96,7 @@ The site feels like a Serbian comic and toy shop: black walls, white paper, oran
 The logo is a dragon wrapped around the letter G (red G, black dragon; the dragon turns white on dark backgrounds). Files: `logo-tamna.png` (dark theme), `logo-svetla.png` (light theme).
 
 **Key characteristics:**
-- Black, white and orange. Orange belongs to prices, the logo, stickers and the brand wordmark.
+- Black, white and orange. Orange belongs to the logo, discount bursts, the „Prodaj“ button in the bottom bar and the user's avatar; price stickers are yellow (#FFE14D).
 - Actions are petrol teal: outlined in the dark theme, filled in the light theme. Links use the same teal.
 - Big Shoulders Display, uppercase and condensed, for headings, prices and buttons; Archivo for reading.
 - Hard offset shadows and torn edges are part of the comic world, used on hero blocks, cards on hover and the main form blocks.
@@ -107,7 +107,8 @@ The logo is a dragon wrapped around the letter G (red G, black dragon; the drago
 ### Dark theme (default)
 - **Page** `#0F0F0F`, **surface** `#1A1A1A`, **surface-2** `#242424`, **line** `#2E2E2E`.
 - **Ink** `#FFFFFF`, **muted** `#A6A6A6`. Placeholder text `#8F8F8F` (5.3:1 on surface).
-- **Orange** `#FD4B22`: price stickers, logo tile, hero accent word, discount bursts. Not for links or buttons.
+- **Orange** `#FD4B22`: logo tile, hero accent word, discount bursts, the centre „Prodaj“ button and the avatar circle. Not for links or other buttons.
+- **Sticker yellow** `#FFE14D`: price stickers on listing cards, with black text.
 - **Action teal**: outline `#1A8FAD`, text `#5CC3DA`, hover wash `rgba(14,116,144,.22)`.
 - **Cyan** `#6FE0E9`: eyebrows and the bid colour.
 - **Amber** `#FFC94D`, **danger** `#FF5A5A` (dark text on it, never white).
@@ -122,7 +123,7 @@ The logo is a dragon wrapped around the letter G (red G, black dragon; the drago
 Novo (cyan), Mint (green), Korišćeno (amber), Oštećeno (red), shown as a dot plus a 4-segment meter. They only ever describe condition.
 
 ### Named rules
-**The Price Sticker Rule.** Orange means "price" or "Geek Srbija". A clickable thing is teal, never orange.
+**The Price Sticker Rule.** Prices sit on yellow stickers. Orange means "Geek Srbija" (logo, „Prodaj“, avatar, discounts). Every other clickable thing is teal, never orange: active menu items, sliders, links, tiles.
 **The One Action Colour Rule.** Every primary action is petrol teal; secondary buttons are a quiet grey outline with no shadow at rest.
 
 ## Typography
@@ -153,7 +154,7 @@ Centred container up to about 1180px, 16px gutters on phones. Listing grid auto-
 - **Choice cards** (listing type, sale method, pickup): selected = teal outline with a teal wash on dark, filled teal on light.
 - **Toggles:** 44×26 switch, teal when on.
 - **Listing card:** surface face, image on top, condition badge, price sticker, heart (44px target).
-- **Price sticker:** orange, black text, rotated a few degrees, 2px black border.
+- **Price sticker:** yellow #FFE14D, black text, rotated a few degrees, 2px black border.
 - **Header:** logo, search, icon actions with labels on wide screens (Obaveštenja, Želje, Poruke), theme toggle, "Dodaj oglas". Section bar below on desktop.
 
 ## Do's and Don'ts
@@ -167,6 +168,6 @@ Centred container up to about 1180px, 16px gutters on phones. Listing grid auto-
 
 ### Don't
 - Don't put white text on the light red or cyan of the dark theme; use near-black.
-- Don't add a second search field next to the header search.
+- Don't add a second visible search field next to the header search; section searches (forum) open from a button.
 - Don't use the speech-bubble icon for anything but messages; Forum has its own two-bubble icon and comics have a panel icon.
 - Don't reintroduce the old violet / Space Grotesk look.

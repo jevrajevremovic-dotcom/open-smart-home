@@ -244,7 +244,7 @@ RUTE.forum = ([deo, id], params) => {
   }
   return { naslov: "Forum", html: `<section class="section forum">
     ${forumGlava(`${ikona("forum", "sm")} Zajednica`, "Forum", "Pitaj, pokaži kolekciju, proveri izdanje i koliko nešto vredi. Isti nalog kao za oglase.")}
-    ${pretragaForuma("")}
+    <details class="f-trazi-skriveno"><summary class="btn btn-sm">${ikona("search", "sm")}Pretraži forum</summary>${pretragaForuma("")}</details>
     <div class="f-kat-grid">${FORUM_OPSTE.map((k) => katKartica(k)).join("")}</div>
     <div class="section-head" style="margin-top:34px"><div><span class="eyebrow">Sveže</span><h2>Najnovije teme</h2></div></div>
     <div id="forumNovo">${skeletTema()}</div>

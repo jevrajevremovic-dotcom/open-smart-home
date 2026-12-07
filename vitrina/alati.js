@@ -57,6 +57,8 @@ async function crtajUvid(o) {
 function brziOdgovoriHtml(c) {
   if (!c.listing_id) return "";
   const o = nadjiOglas(c.listing_id), prodavac = c.seller_id === SERVER?.korisnik?.id;
+  // posle dogovora ili prodaje pitanja tipa „Da li je još dostupno?“ više nemaju smisla
+  if ((o?.status && o.status !== "active") || (c.poruke || []).some((m) => m.kind === "dogovor")) return "";
   const lista = prodavac
     ? ["Da, još je dostupno.", "Šaljem sutra Post Expressom.", o?.grad ? `Može lično preuzimanje u ${o.grad}.` : "Može lično preuzimanje.", o?.cena ? `Poslednja cena je ${rsd(o.cena)}.` : "", "Hvala, javiću se kad pošaljem.", "Nažalost, prodato je."]
     : ["Da li je još dostupno?", "Da li može lično preuzimanje?", "Koliko košta slanje?", "Da li može malo niža cena?", "Imaš li još fotografija?", "Uzimam. Kako da se dogovorimo?"];

@@ -24,7 +24,7 @@ function profilPodaci(ime) {
   if (ime === ja() && !SERVER) return { ...p, ime: "ti", grad: "", clanOd: null, opis: "Tvoj profil u demo verziji.", recenzije: [], polica: kolekcija() };
   return { ...p, ...pr };
 }
-const mesec = (ym) => new Date(ym + "-01").toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" });
+const mesec = (ym) => { const [g, m] = String(ym).split("-").map(Number); return m ? `${MESECI_GEN[m - 1]} ${g}.` : String(ym); };
 const zvezdice = (n) => `<span class="stars" aria-label="Ocena ${n} od 5">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= Math.round(n) ? "on" : ""}">${ikona("star")}</span>`).join("")}</span>`;
 
 // Kontakt prodavca: ime i telefon (dugmad za poziv, Viber, WhatsApp) samo ako ih je prodavac izabrao da prikaže

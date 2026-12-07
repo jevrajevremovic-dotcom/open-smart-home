@@ -315,8 +315,8 @@ const meracStanja = (s) => `<span class="merac" aria-hidden="true">${[1, 2, 3, 4
 const bedzStanja = (s) => `<span class="badge stanje st-${stanjeInfo(s).k}" title="Stanje: ${s}">${esc(stanjeInfo(s).kratko)}${meracStanja(s)}</span>`;
 const skalaStanja = (s) => `<span class="skala-stanja st-${stanjeInfo(s).k}" role="img" aria-label="Stanje ${stanjeInfo(s).n} od 4">${[1, 2, 3, 4].map((i) => `<i${i <= stanjeInfo(s).n ? ' class="puno"' : ""}></i>`).join("")}</span>`;
 // Izbor stanja u formi: četiri dugmeta sa kratkim opisom (radio, ime polja „stanje“)
-const izborStanja = (izabrano) => `<div class="field"><span id="stanjeLbl">Stanje</span>
-  <div class="izbor-stanja" role="radiogroup" aria-labelledby="stanjeLbl">${STANJA.map((s) => `<label class="st-${stanjeInfo(s).k}"><input type="radio" name="stanje" value="${s}" ${(izabrano || "Korišćeno") === s ? "checked" : ""} required>
+const izborStanja = (izabrano, bezPodrazumevanog = false) => `<div class="field"><span id="stanjeLbl">Stanje</span>
+  <div class="izbor-stanja" role="radiogroup" aria-labelledby="stanjeLbl">${STANJA.map((s) => `<label class="st-${stanjeInfo(s).k}"><input type="radio" name="stanje" value="${s}" ${(izabrano || (bezPodrazumevanog ? "" : "Korišćeno")) === s ? "checked" : ""} required>
     <b><i class="tacka"></i>${s}</b><small>${stanjeInfo(s).opis}</small></label>`).join("")}</div></div>`;
 
 // Gradovi i opštinska središta u Srbiji (bez Kosova i Metohije), abecedno

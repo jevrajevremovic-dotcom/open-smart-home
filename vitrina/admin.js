@@ -392,7 +392,7 @@ async function mojiOglasiHtml() {
   };
   const od = PRODAVCI[ja()]?.odmor;
   return `${od ? `<p class="rez-panel">${ikona("clock", "sm")}<span>Na odmoru si do <b>${esc(kadDan(od.do))}</b>: ${broj("paused")} ${broj("paused") === 1 ? "oglas je pauziran" : "oglasa je pauzirano"}.</span><button type="button" class="btn btn-sm-o" data-odmor-kraj>Vrati se sada</button></p>` : ""}
-    <div class="mo-zbir"><span><b>${broj("active")}</b> aktivnih</span><span><b>${broj("sold")}</b> prodatih</span>${broj("expired") ? `<span><b>${broj("expired")}</b> isteklih</span>` : ""}<span><b>${broj("removed")}</b> uklonjenih</span>
+    <div class="mo-zbir"><span><b>${broj("active")}</b> ${broj("active") % 10 === 1 && broj("active") % 100 !== 11 ? "aktivan" : "aktivnih"}</span><span><b>${broj("sold")}</b> ${broj("sold") % 10 === 1 && broj("sold") % 100 !== 11 ? "prodat" : "prodatih"}</span>${broj("expired") ? `<span><b>${broj("expired")}</b> isteklih</span>` : ""}<span><b>${broj("removed")}</b> uklonjenih</span>
       <a class="btn btn-primary btn-sm" href="/dodaj">${ikona("plus", "sm")}Novi oglas</a></div>
     ${broj("active") > 1 ? `<div class="mo-masovno"><label class="check-inline small"><input type="checkbox" data-mo-svi> Izaberi sve aktivne</label>
       <div class="mo-traka" id="moTraka" hidden><b data-mo-broj>Izabrano: 0</b>

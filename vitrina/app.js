@@ -188,7 +188,7 @@ function početna() {
       </div>
       ${svi.length >= 10 ? `<div class="trust">
         <div><b class="num">${svi.length}</b><span>aktivnih oglasa</span></div>
-        <div><b class="num">${licitacije.length}</b><span>licitacija u toku</span></div>
+        ${licitacije.length ? `<div><b class="num">${licitacije.length}</b><span>${licitacije.length === 1 ? "licitacija u toku" : "licitacija u toku"}</span></div>` : ""}
         <div><b class="num">${new Set(svi.map(grad)).size}</b><span>gradova</span></div>
       </div>` : `<p class="launch-note">${ikona("flag", "sm")}<span><b>Sajt je tek pokrenut.</b> Objavi prve oglase i budi među prvim prodavcima: oglasi su besplatni, a prvi oglasi u kategoriji se najviše vide.</span></p>`}
     </div>
@@ -319,7 +319,7 @@ function oglasi(params) {
 
   return `<div class="list-layout">
     <form class="filters ${FILTERI_OTVORENI ? "open" : ""}" id="filters" aria-label="Filteri">
-      <div class="f-glava"><b>Filteri</b><a class="f-reset-mali" href="/oglasi">Poništi</a><button type="button" class="f-zatvori" data-zatvori-filtere aria-label="Zatvori filtere">${ikona("close")}</button></div>
+      <div class="fs-glava"><b>Filteri</b><a class="f-reset-mali" href="/oglasi">Poništi</a><button type="button" class="f-zatvori" data-zatvori-filtere aria-label="Zatvori filtere">${ikona("close")}</button></div>
       <input type="hidden" name="q" value="${esc(f.q)}">
       <label class="f-row"><span class="lg">Kategorija</span>
         <select name="kat"><option value="">Sve kategorije</option>${KATEGORIJE.map((k) => `<option value="${k.id}" ${f.kat === k.id ? "selected" : ""}>${k.naziv}</option>`).join("")}</select></label>
@@ -392,6 +392,13 @@ document.addEventListener("input", (e) => {
   f.do.value = +b.value < KORAK_KLIZACA ? cenaIzKlizaca(+b.value, max) : "";
 });
 
+// Ko prodaje, odmah ispod cene: slika, ime, ocena, provera i grad (pun okvir prodavca ostaje niže)
+function prodavacRed(o) {
+  const p = prodavac(o);
+  return `<a class="prodavac-red" href="/prodavac/${encodeURIComponent(p.ime)}">${avatarHtml(p.ime)}
+    <span class="pr-tekst"><b>@${esc(p.ime)}</b><span class="small muted">${p.ocena ? `${ikona("star", "sm")} ${(+p.ocena).toFixed(1)}` : "bez ocena"} · ${p.prodato || 0} prodatih${grad(o) ? ` · ${esc(grad(o))}` : ""}</span></span>
+    ${p.proveren ? `<span class="pr-proveren">${ikona("verified", "sm")}Proveren</span>` : ""}${ikona("arrow", "sm")}</a>`;
+}
 // Telefon: traka na dnu ekrana sa cenom i glavnom radnjom (ostaje dok se skroluje); ponuda i razmena pod „⋯“
 function trakaOglasa(o) {
   if (o.prodavac === ja() || (o.status && o.status !== "active")) return "";
@@ -462,6 +469,7 @@ function oglas(id) {
         <span class="muted small">Objavljeno ${pre(o.dana ?? 0)}${o.izmenjeno ? ` · <span class="izmenjeno" title="${esc(new Date(o.izmenjeno).toLocaleString("sr-Latn-RS"))}">${ikona("clock", "sm")}izmenjeno ${esc(kadIzmenjeno(o.izmenjeno))}</span>` : ""}${nPrati ? ` · ${ikona("heart", "sm")} ${pratiTekst(nPrati)}` : ""}${o.pregledi ? ` · ${pregledaTekst(o.pregledi)}` : ""}</span></div>
       ${on && !o.licitacija ? `<p class="small muted" style="margin:-6px 0 12px">${ikona("bell", "sm")} Pratiš oglas: javićemo ti ako pojeftini.</p>` : ""}
       ${cenaBlok}
+      ${o.prodavac !== ja() ? prodavacRed(o) : ""}
       ${nosimPanel(o) || (o.prodavac !== ja() ? dolazakProdavcaHtml(o.prodavac, true) : "")}
       ${paketPanel(o)}
       ${stavkePaketaHtml(o)}
@@ -541,7 +549,7 @@ function dodaj(params = new URLSearchParams()) {
           <div class="nf-dodaj-predmet"><input id="noviPredmet" maxlength="80" placeholder="Naziv predmeta, npr. Zagor LMS br. 57" aria-label="Naziv predmeta koji dodaješ"><button type="button" class="btn" data-stavka-dodaj>${ikona("plus", "sm")}Dodaj</button></div>
           <p class="nf-upozorenje" id="stavkeMalo">Dodaj bar 2 predmeta da napraviš paket.</p>
           <label class="nf-prekidac"><input type="checkbox" name="poDelovima" checked><span><b>Prodajem i pojedinačno</b><small>Upiši cenu predmeta i kupci mogu da traže samo njega (dugme „Hoću ovo“ na oglasu)</small></span></label></div>
-        <div data-nf-tekst-stanje>${izborStanja(v.stanje)}</div>
+        <div data-nf-tekst-stanje>${izborStanja(v.stanje, true)}</div>
         <p class="help" data-nf-samo="paket" style="margin-top:-6px">Za paket izaberi stanje većine predmeta. Stanje svakog predmeta upiši gore.</p>
         <div data-nf-samo="pojedinacni">${poljeOceneStanja(kat0)}</div>
         <label class="field"><span>Opis <span class="muted small">(nije obavezno)</span></span><textarea name="opis" rows="4" maxlength="1000" placeholder="Šta je uključeno, oštećenja, izdanje, jezik…"></textarea></label></section>
@@ -958,6 +966,7 @@ document.addEventListener("submit", (e) => {
     if (trebaPrijava()) return;
     const d = Object.fromEntries(new FormData(f));
     if (!d.kat) { toast("Izaberi kategoriju, da bi kupci našli oglas", "tag"); f.kat.focus(); return; }
+    if (!d.stanje) { toast("Izaberi stanje predmeta", "check"); f.querySelector("[name=stanje]")?.closest(".field")?.scrollIntoView({ block: "center" }); return; }
     const pravGrad = GRADOVI.find((g) => g.toLowerCase() === (d.grad || "").trim().toLowerCase());
     if (!pravGrad) { toast("Izaberi grad sa spiska (kucaj prva slova)", "pin"); f.grad.focus(); return; }
     d.grad = pravGrad; f.grad.value = pravGrad;

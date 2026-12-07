@@ -123,7 +123,7 @@ function nalogStrana(k, t) {
   const glava = `<section class="nl-glava" aria-label="Tvoj nalog">
       ${k.avatar ? `<span class="nl-avatar ima-sliku" aria-hidden="true"><img src="${esc(k.avatar)}" alt=""></span>` : `<span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>`}
       <div class="nl-ime"><span class="eyebrow">${ikona("user", "sm")} Moj nalog</span><h1>@${esc(k.ime)}</h1>
-        <div class="nl-znacke">${k.proveren || p.proveren ? `<span class="nl-znacka ok">${ikona("verified", "sm")}Proveren prodavac</span>` : ""}${k.grad ? `<span class="nl-znacka">${ikona("pin", "sm")}${esc(k.grad)}</span>` : ""}${p.clan ? `<span class="nl-znacka">Član od ${new Date(p.clan).toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" })}</span>` : ""}</div></div>
+        <div class="nl-znacke">${k.proveren || p.proveren ? `<span class="nl-znacka ok">${ikona("verified", "sm")}Proveren prodavac</span>` : ""}${k.grad ? `<span class="nl-znacka">${ikona("pin", "sm")}${esc(k.grad)}</span>` : ""}${p.clan ? `<span class="nl-znacka">Član od ${mesec(new Date(p.clan).toISOString().slice(0, 7))}</span>` : ""}</div></div>
       <div class="nl-brojke"><div><b class="num">${moji.length}</b><span>aktivnih</span></div><div><b class="num">${p.prodato || 0}</b><span>prodato</span></div><div><b class="num">${p.ocena ? p.ocena.toFixed(1) : "–"}</b><span>ocena</span></div></div>
       <div class="nl-akcije"><a class="btn btn-primary" href="/dodaj">${ikona("plus")}Novi oglas</a><a class="btn" href="/prodavac/${encodeURIComponent(k.ime)}">Javni profil</a></div></section>`;
   const odeljci = { pregled: nalogPregled, oglasi: () => `<header><h2>Moji oglasi</h2></header><div id="mojiOglasi">${skeletKartice(4)}</div>`,

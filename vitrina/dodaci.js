@@ -217,7 +217,7 @@ function nfOsvezi(f) {
   if (sz) {
     const k = KATEGORIJE.find((x) => x.id === f.kat.value), grad = GRADOVI.find((g) => g.toLowerCase() === f.grad.value.trim().toLowerCase());
     const dost = [...f.querySelectorAll("[name=dostava]:checked")].map((c) => (c.value === "posta" ? "pošta" : "lično"));
-    const fali = [!f.naslov.value.trim() && "naslov", !k && "kategorija", !grad && "grad", !(+f.cena.value) && "cena"].filter(Boolean);
+    const fali = [!f.naslov.value.trim() && "naslov", !k && "kategorija", !grad && "grad", !(+f.cena.value) && "cena", !f.stanje?.value && "stanje"].filter(Boolean);
     sz.innerHTML = `<b>Pre objave:</b> ${esc(f.naslov.value.trim() || "bez naslova")} · ${k ? esc(k.naziv) : "kategorija?"} · ${grad ? esc(grad) : "grad?"} · ${+f.cena.value ? rsd(+f.cena.value) : "cena?"}${lic ? " (početna)" : ""} · ${dost.join(" i ") || "bez preuzimanja"} · ${SLIKE_FORMA.length} ${SLIKE_FORMA.length === 1 ? "fotografija" : "fotografija"}`
       + (fali.length ? `<span class="nf-fali">Još fali: ${fali.join(", ")}</span>` : "");
   }

@@ -63,7 +63,7 @@ const oglasaTekst = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "o
 function art(o) {
   const k = kat(o.kat);
   if (o.slike?.length) return `<div class="art has-photo"><img src="${o.mala || o.slike[0]}" alt="${esc(o.naslov)}" loading="lazy" decoding="async"></div>`;
-  return `<div class="art art-${k.id}" style="background-color:${k.boja}" role="img" aria-label="${esc(k.naziv)}"><span class="art-deco" aria-hidden="true">${ikona(k.ikona)}</span><span class="art-deco d2" aria-hidden="true">${ikona(k.ikona)}</span>${ikona(k.ikona)}</div>`;
+  return `<div class="art art-zamena art-${k.id}" style="--kb:${k.boja}" role="img" aria-label="${esc(k.naziv)}"><span class="art-deco" aria-hidden="true">${ikona(k.ikona)}</span><span class="art-deco d2" aria-hidden="true">${ikona(k.ikona)}</span>${ikona(k.ikona)}</div>`;
 }
 
 function bedževi(o) {
@@ -318,6 +318,7 @@ function oglasi(params) {
   if (f.proveren) aktivni.push(["Provereni", bez("proveren")]);
 
   return `<div class="list-layout">
+    <div class="f-zastor" data-zatvori-filtere aria-hidden="true"></div>
     <form class="filters ${FILTERI_OTVORENI ? "open" : ""}" id="filters" aria-label="Filteri">
       <div class="fs-glava"><b>Filteri</b><a class="f-reset-mali" href="/oglasi">Poništi</a><button type="button" class="f-zatvori" data-zatvori-filtere aria-label="Zatvori filtere">${ikona("close")}</button></div>
       <input type="hidden" name="q" value="${esc(f.q)}">
@@ -452,7 +453,7 @@ function oglas(id) {
         ${o.razmena ? `<button class="btn" data-trade>${ikona("swap")}Ponudi razmenu</button>` : ""}`}
       </div>`}
       ${o.prodavac !== ja() ? napomenaCene(o) + SAVETI_KRATKO : ""}
-      <div class="perks"><span>${ikona("truck", "sm")}Slanje Post Expressom</span><span>${ikona("shield", "sm")}Dogovor direktno sa prodavcem</span></div>
+      <div class="perks">${(o.dostava || []).map((d) => d === "posta" ? `<span>${ikona("truck", "sm")}Slanje poštom</span>` : `<span>${ikona("pin", "sm")}Lično preuzimanje${grad(o) ? ` · ${esc(grad(o))}` : ""}</span>`).join("")}<span>${ikona("shield", "sm")}Dogovor direktno sa prodavcem</span></div>
     </div>`;
   }
 
@@ -547,6 +548,10 @@ function dodaj(params = new URLSearchParams()) {
         <div class="field" data-nf-samo="paket" id="stavkeField"><span>Predmeti u paketu</span>
           <ol class="nf-predmeti" id="stavkeLista"></ol>
           <div class="nf-dodaj-predmet"><input id="noviPredmet" maxlength="80" placeholder="Naziv predmeta, npr. Zagor LMS br. 57" aria-label="Naziv predmeta koji dodaješ"><button type="button" class="btn" data-stavka-dodaj>${ikona("plus", "sm")}Dodaj</button></div>
+          <details class="nf-spisak"><summary class="btn btn-sm-o">${ikona("package", "sm")}Nalepi spisak</summary>
+            <label class="field"><textarea id="spisakPredmeta" rows="5" aria-label="Spisak predmeta, jedan po redu" placeholder="Jedan predmet po redu, npr.&#10;Zagor LMS 57&#10;Alan Ford 1–12"></textarea>
+            <span class="help">Svaki red postaje jedan predmet. Raspon kao „Alan Ford 1–12“ postaje Alan Ford 1, Alan Ford 2… do 12. Najviše 30 predmeta.</span></label>
+            <button type="button" class="btn btn-primary" data-spisak-dodaj>${ikona("plus", "sm")}Dodaj sa spiska</button></details>
           <p class="nf-upozorenje" id="stavkeMalo">Dodaj bar 2 predmeta da napraviš paket.</p>
           <label class="nf-prekidac"><input type="checkbox" name="poDelovima" checked><span><b>Prodajem i pojedinačno</b><small>Upiši cenu predmeta i kupci mogu da traže samo njega (dugme „Hoću ovo“ na oglasu)</small></span></label></div>
         <div data-nf-tekst-stanje>${izborStanja(v.stanje, true)}</div>
@@ -1041,7 +1046,7 @@ function zatvoriModal() {
   poslednjiFokus?.focus();
 }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") zatvoriModal();
+  if (e.key === "Escape") { zatvoriModal(); if (FILTERI_OTVORENI) { FILTERI_OTVORENI = false; $("#filters")?.classList.remove("open"); document.body.classList.remove("filteri-otvoreni"); $("#filterToggle")?.setAttribute("aria-expanded", "false"); } }
   // Zadrži fokus unutar otvorenog modala
   if (e.key === "Tab" && !$("#modal").hidden) {
     const el = [...$("#modal").querySelectorAll("a[href], input, select, textarea, button")].filter((x) => !x.disabled && x.offsetParent !== null);

@@ -1568,3 +1568,55 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
   .tk-meta .num { white-space: nowrap; }
   .tk-radnja { margin-top: 2px; }
 }
+
+/* ---------- zamenska slika bez fotografije: tamna osnova, ton kategorije, raster tačke ---------- */
+.art.art-zamena { background-color: #141414;
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--kb) 55%, transparent) 1.2px, transparent 1.6px),
+    radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--kb) 42%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--kb) 16%, #141414), #141414 70%);
+  background-size: 9px 9px, 100% 100%, 100% 100%; color: var(--kb); }
+.art.art-zamena::before { background: color-mix(in srgb, var(--kb) 14%, transparent); }
+.art.art-zamena > .ico { width: 26%; height: 26%; max-width: 84px; max-height: 84px; color: color-mix(in srgb, var(--kb) 70%, #fff); filter: none; }
+.art.art-zamena .art-deco { color: var(--kb); opacity: .1; }
+.art.art-zamena .art-deco.d2 { opacity: .14; }
+[data-theme="light"] .art.art-zamena { background-color: #1C1C1C; }
+
+/* ---------- narandžasta samo za identitet: aktivni filteri, fokus, cena u poruci, napomene ---------- */
+.active-filters a { background: var(--dugme-meko); color: var(--dugme-tekst); border: 1.5px solid var(--dugme-okvir); min-height: 40px; }
+.active-filters a:hover { background: var(--dugme); color: #fff; }
+input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--dugme); border-color: var(--dugme); }
+.th-cena { color: var(--ink); font-variant-numeric: tabular-nums; }
+.nf-upozorenje { color: var(--muted); font-weight: 500; }
+.ev-date { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line); }
+.ev-date span { color: var(--dugme-tekst); }
+.avatar { color: var(--on-primary); }
+.card h3 { text-wrap: balance; }
+.info p, .opis p, .sc-info p { text-wrap: pretty; }
+.pwa-ponuda > div { line-height: 1.3; }
+
+/* ---------- sitne greške (pregled 3): 44px mete, iPhone zum, kvačić, pozadina filtera ---------- */
+@media (max-width: 760px) {
+  .inbox.has-thread .thread-head .back-btn, .th-vise > summary { width: 44px; min-width: 44px; min-height: 44px; }
+  .inbox.has-thread .nit-plus, .inbox.has-thread .reply > button[type="submit"] { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .inbox.has-thread #odgovorTekst { height: 44px; min-height: 44px; border-radius: 22px; font-size: 16px; padding: 10px 14px; }
+  .inbox.has-thread .nit-dodaci.otvoren { bottom: 68px; }
+}
+.mo-izbor { top: 10px; right: 10px; left: auto; bottom: auto; width: 44px; height: 44px; }
+.mo-izbor input { width: 22px; height: 22px; accent-color: var(--dugme); }
+@media (max-width: 900px) {
+  body.filteri-otvoreni .f-zastor { display: block; position: fixed; inset: 0; z-index: 69; background: rgba(0, 0, 0, .6); cursor: pointer; }
+  .filters.open { box-shadow: none; }
+}
+
+.f-zastor { display: none; }
+
+/* „Nalepi spisak“ u paketu */
+.nf-spisak { margin-top: 8px; }
+.nf-spisak > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.nf-spisak > summary::-webkit-details-marker { display: none; }
+.nf-spisak[open] > summary { border-color: var(--dugme); color: var(--dugme-tekst); }
+.nf-spisak[open] { display: flex; flex-direction: column; gap: 8px; }
+.nf-spisak .field { margin: 0; }
+.nf-spisak textarea { font-size: 16px; }
+.nf-spisak > .btn { align-self: flex-start; }

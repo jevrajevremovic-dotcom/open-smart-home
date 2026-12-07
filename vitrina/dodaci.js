@@ -138,6 +138,50 @@ function dodajStavku() {
   redStavke(v); inp.value = ""; inp.focus();
   nfOsvezi(inp.form);
 }
+// „Nalepi spisak“: svaki red je predmet, „Naziv 1–12“ se razvija u 12 predmeta (najviše 30 u paketu)
+function rasporediSpisak(tekst) {
+  const out = [];
+  for (const red of tekst.split(/\r?\n/)) {
+    const t = red.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, "").trim();
+    if (!t) continue;
+    const m = t.match(/^(.*\D)(\d+)\s*[-–—]\s*(\d+)\s*$/);
+    if (m && m[1].trim() && +m[3] > +m[2] && +m[3] - +m[2] < 200) {
+      for (let i = +m[2]; i <= +m[3]; i++) out.push(`${m[1]}${i}`.slice(0, 80));
+    } else out.push(t.slice(0, 80));
+  }
+  return out;
+}
+function dodajSpisak(tekst, f) {
+  const nazivi = rasporediSpisak(tekst);
+  if (!nazivi.length) return 0;
+  const lista = document.getElementById("stavkeLista");
+  // prazni redovi na kraju liste se popunjavaju prvi
+  const prazni = [...lista.querySelectorAll("[name=stavka_naziv]")].filter((i) => !i.value.trim());
+  let dodato = 0;
+  for (const n of nazivi) {
+    if (prazni.length) { prazni.shift().value = n; dodato++; continue; }
+    if (lista.children.length >= 30) break;
+    redStavke(n); dodato++;
+  }
+  nfOsvezi(f);
+  if (dodato < nazivi.length) toast(`Dodato ${dodato} od ${nazivi.length}: paket ima najviše 30 predmeta`, "package");
+  else toast(`Dodato predmeta: ${dodato}`, "package");
+  return dodato;
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-spisak-dodaj]")) return;
+  const ta = document.getElementById("spisakPredmeta");
+  if (!ta?.value.trim()) return ta?.focus();
+  if (dodajSpisak(ta.value, ta.form)) { ta.value = ""; ta.closest("details")?.removeAttribute("open"); }
+});
+// Nalepljen spisak u polje za jedan predmet ide kroz isti put
+document.addEventListener("paste", (e) => {
+  if (e.target.id !== "noviPredmet") return;
+  const t = e.clipboardData?.getData("text") || "";
+  if (!/\n/.test(t.trim()) && !/\d\s*[-–—]\s*\d+\s*$/.test(t.trim())) return;
+  e.preventDefault();
+  dodajSpisak(t, e.target.form);
+});
 // Nacrt oglasa: čuva se dok se kuca (bez fotografija), nudi se pri sledećem otvaranju forme
 const NACRT_KLJUC = "vitrina.nacrtOglasa";
 function procitajNacrt() { try { const n = JSON.parse(localStorage.getItem(NACRT_KLJUC)); return n && Date.now() - n.kada < 30 * 864e5 ? n : null; } catch { return null; } }

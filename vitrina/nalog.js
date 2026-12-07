@@ -512,7 +512,8 @@ async function ucitajOceneSagovornika(c) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-nit-plus]");
   const d = document.getElementById("nitDodaci");
-  if (b && d) { const o = d.classList.toggle("otvoren"); b.setAttribute("aria-expanded", o); return; }
+  if (b && d) { const o = d.classList.toggle("otvoren"); b.setAttribute("aria-expanded", o); document.querySelectorAll(".th-vise[open]").forEach((x) => x.removeAttribute("open")); return; }
+  if (e.target.closest(".th-vise > summary") && d?.classList.contains("otvoren")) { d.classList.remove("otvoren"); document.querySelector("[data-nit-plus]")?.setAttribute("aria-expanded", "false"); }
   if (d?.classList.contains("otvoren") && (e.target.closest("[data-brzi], .nit-dodaci .btn") || !e.target.closest(".nit-dodaci"))) {
     d.classList.remove("otvoren"); document.querySelector("[data-nit-plus]")?.setAttribute("aria-expanded", "false");
   }
@@ -527,6 +528,11 @@ async function otvoriRazgovor(convId) {
   crtajPoruke(convId);
 }
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const d = document.getElementById("nitDodaci");
+    if (d?.classList.contains("otvoren")) { d.classList.remove("otvoren"); const p = document.querySelector("[data-nit-plus]"); p?.setAttribute("aria-expanded", "false"); p?.focus(); }
+    document.querySelectorAll(".th-vise[open]").forEach((x) => { x.removeAttribute("open"); x.querySelector("summary")?.focus(); });
+  }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "odgovorTekst") { e.preventDefault(); e.target.form.requestSubmit(); }
 });
 

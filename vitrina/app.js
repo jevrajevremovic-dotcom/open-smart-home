@@ -31,6 +31,8 @@ const slugOglasa = (naslov) => { const s = String(naslov || "").toLowerCase().re
 const urlOglasa = (o) => { const s = slugOglasa(o?.naslov ?? o?.title); return `/oglas/${o?.id}${s ? "-" + s : ""}`; };
 const nadjiOglas = (id) => { id = idOglasa(id); return sviOglasi().find((o) => String(o.id) === id) || (typeof ZAVRSENI !== "undefined" && ZAVRSENI[id]) || undefined; };
 const zelje = () => store.get("zelje", []);
+// Profilna slika korisnika ili prvo slovo imena
+const avatarHtml = (ime, klasa = "avatar") => { const a = PRODAVCI[ime]?.avatar; return `<span class="${klasa}${a ? " ima-sliku" : ""}" aria-hidden="true">${a ? `<img src="${esc(a)}" alt="" loading="lazy" decoding="async">` : esc(String(ime || "?")[0].toUpperCase())}</span>`; };
 
 /* ---------- pomoćne ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -483,7 +485,7 @@ function oglas(id) {
         ${o.opis ? `<p style="margin-top:14px">${esc(o.opis)}</p>` : ""}
       </div>
       <div class="panel seller">
-        <span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
+        ${avatarHtml(p.ime)}
         <div style="flex:1;min-width:0"><a class="link" href="/prodavac/${encodeURIComponent(p.ime)}">@${esc(p.ime)}</a> ${proverenBedz(p)} ${bedzeviMali(p.ime)}
           <div class="small muted">${esc(p.grad || grad(o))}${p.ocena ? ` · <span class="rating">${ikona("star")}${(+p.ocena).toFixed(1)}</span>` : ""} · ${p.prodato || 0} prodatih${p.paketPopust ? ` · ${p.paketPopust.od}+ stvari −${p.paketPopust.pct}%` : ""}</div>
           ${o.prodavac !== ja() ? kontaktHtml(p.ime, true) + odgovaraHtml(p.ime) : ""}</div>
@@ -853,7 +855,7 @@ function osveziZaglavlje(aktivna) {
   osveziBrojPoruka();
   osveziDonjiMeni();
   const nl = $("#nalogLink");
-  if (SERVER?.korisnik) { nl.href = "/nalog"; nl.setAttribute("aria-label", `Moj nalog (@${SERVER.ime})`); nl.innerHTML = `<span class="mini-avatar">${esc((SERVER.ime || "?")[0].toUpperCase())}</span>`; }
+  if (SERVER?.korisnik) { nl.href = "/nalog"; nl.setAttribute("aria-label", `Moj nalog (@${SERVER.ime})`); nl.innerHTML = `${SERVER.korisnik.avatar ? `<span class="mini-avatar ima-sliku"><img src="${esc(SERVER.korisnik.avatar)}" alt=""></span>` : `<span class="mini-avatar">${esc((SERVER.ime || "?")[0].toUpperCase())}</span>`}<span class="nav-natpis">Nalog</span>`; }
   else if (SERVER) { nl.href = "/prijava?posle=" + encodeURIComponent(trenutna()); nl.setAttribute("aria-label", "Prijava"); nl.innerHTML = `<span class="nav-txt">Prijava</span>`; }
   else { nl.href = "/kolekcija"; nl.setAttribute("aria-label", "Moja kolekcija"); nl.innerHTML = ikona("user"); }
   document.body.classList.toggle("mod-on", !!SERVER?.moderator);

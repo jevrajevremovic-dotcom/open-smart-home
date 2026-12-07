@@ -121,7 +121,7 @@ function nalogStrana(k, t) {
   const meni = NALOG_ODELJCI.map(([naslov, l]) => `<p class="nl-grupa">${naslov}</p>${l.map(([id, ik, tekst]) => `<a href="/nalog?t=${id}" ${id === t ? 'aria-current="page"' : ""}>${ikona(ik)}${tekst}${id === "pregled" && cekaBroj ? `<span class="nl-broj">${cekaBroj}</span>` : ""}</a>`).join("")}`).join("")
     + `<button type="button" class="nl-odjava" data-odjava>${ikona("arrow")}Odjavi se</button>`;
   const glava = `<section class="nl-glava" aria-label="Tvoj nalog">
-      <span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>
+      ${k.avatar ? `<span class="nl-avatar ima-sliku" aria-hidden="true"><img src="${esc(k.avatar)}" alt=""></span>` : `<span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>`}
       <div class="nl-ime"><span class="eyebrow">${ikona("user", "sm")} Moj nalog</span><h1>@${esc(k.ime)}</h1>
         <div class="nl-znacke">${k.proveren || p.proveren ? `<span class="nl-znacka ok">${ikona("verified", "sm")}Proveren prodavac</span>` : ""}${k.grad ? `<span class="nl-znacka">${ikona("pin", "sm")}${esc(k.grad)}</span>` : ""}${p.clan ? `<span class="nl-znacka">Član od ${new Date(p.clan).toLocaleDateString("sr-Latn-RS", { month: "long", year: "numeric" })}</span>` : ""}</div></div>
       <div class="nl-brojke"><div><b class="num">${moji.length}</b><span>aktivnih</span></div><div><b class="num">${p.prodato || 0}</b><span>prodato</span></div><div><b class="num">${p.ocena ? p.ocena.toFixed(1) : "–"}</b><span>ocena</span></div></div>
@@ -171,6 +171,11 @@ function nalogPolica() {
 const nalogDugmeSacuvaj = () => `<p class="form-msg" id="profilMsg" role="alert"></p><div class="row" style="margin-top:4px"><button class="btn btn-primary" type="submit">${ikona("check")}Sačuvaj</button></div>`;
 function nalogProfil(k) {
   return `<header><h2>Profil</h2><p class="muted">Ovo vide svi na tvom profilu i oglasima.</p></header>
+    <div class="nl-kartica nl-slika">
+      ${k.avatar ? `<span class="nl-avatar ima-sliku" aria-hidden="true"><img src="${esc(k.avatar)}" alt=""></span>` : `<span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>`}
+      <div><b>Profilna slika</b><p class="small muted">Vidi se na profilu, u porukama i uz tvoje oglase. Kvadratna, najbolje lice ili tvoja kolekcija.</p>
+        <div class="row" style="margin-top:8px;gap:8px"><label class="btn btn-sm">${ikona("camera", "sm")}${k.avatar ? "Promeni sliku" : "Dodaj sliku"}<input type="file" accept="image/*" class="sr" data-avatar-fajl></label>
+          ${k.avatar ? `<button type="button" class="btn btn-sm btn-ghost" data-avatar-ukloni>Ukloni</button>` : ""}</div></div></div>
     <form class="nl-kartica" id="profilForm">
       <div class="two au-dva"><label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" value="${esc(k.ime)}" autocomplete="username"><span class="help">Mala slova, brojevi i donja crta.</span></label>
         <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option ${k.grad === g ? "selected" : ""}>${g}</option>`).join("")}</select></label></div>
@@ -212,12 +217,38 @@ function nalogBezbednost(k) {
       Predloženi događaji ostaju na sajtu, bez tvog imena.</p>
       <button class="btn btn-danger" type="button" data-obrisi-nalog style="margin-top:12px">${ikona("trash")}Obriši nalog zauvek</button></details>`;
 }
+// Profilna slika: isečak na kvadrat (sredina), 400 px, pa na server
+async function kvadratSlika(fajl, n = 400) {
+  const url = URL.createObjectURL(fajl);
+  try {
+    const img = await new Promise((ok, ne) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ne; i.src = url; });
+    const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = n;
+    c.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, n, n);
+    return c.toDataURL("image/jpeg", 0.86);
+  } finally { URL.revokeObjectURL(url); }
+}
+document.addEventListener("change", async (e) => {
+  const inp = e.target.closest?.("[data-avatar-fajl]");
+  if (!inp || !inp.files?.[0] || !SERVER?.korisnik) return;
+  const f = inp.files[0]; inp.value = "";
+  if (!f.type.startsWith("image/")) return toast("Izaberi sliku (JPG, PNG…)", "camera");
+  toast("Otpremam sliku…", "camera");
+  try { await SERVER.postaviAvatar(await kvadratSlika(f)); toast("Profilna slika je postavljena", "check"); ruta(); }
+  catch (err) { toast("Slika nije sačuvana: " + porukaGreske(err), "close"); }
+});
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("[data-avatar-ukloni]") || !SERVER?.korisnik) return;
+  try { await SERVER.ukloniAvatar(); toast("Profilna slika je uklonjena", "check"); ruta(); }
+  catch (err) { toast(porukaGreske(err), "close"); }
+});
+
 // „Ovako te vide drugi“ dok se menjaju prekidači
 function crtajKakoTeVide() {
   const f = document.getElementById("profilForm"), el = document.getElementById("nlVide");
   if (!f || !el || !f.full_name) return;
   const ime = SERVER?.korisnik?.ime || "";
-  el.innerHTML = `<span class="nl-avatar malo" aria-hidden="true">${esc(ime[0]?.toUpperCase() || "?")}</span><span><small>Ovako te vide drugi</small><b>@${esc(ime)}${f.show_name.checked && f.full_name.value.trim() ? ` · ${esc(f.full_name.value.trim())}` : ""}</b>
+  const av = SERVER?.korisnik?.avatar;
+  el.innerHTML = `<span class="nl-avatar malo${av ? " ima-sliku" : ""}" aria-hidden="true">${av ? `<img src="${esc(av)}" alt="">` : esc(ime[0]?.toUpperCase() || "?")}</span><span><small>Ovako te vide drugi</small><b>@${esc(ime)}${f.show_name.checked && f.full_name.value.trim() ? ` · ${esc(f.full_name.value.trim())}` : ""}</b>
     <small>${f.show_phone.checked && f.phone.value.trim() ? `Telefon: ${esc(f.phone.value.trim())} (samo prijavljenima)` : "Telefon je skriven"}</small></span>`;
 }
 document.addEventListener("input", (e) => { if (e.target.closest?.("#profilForm")) crtajKakoTeVide(); });
@@ -357,7 +388,7 @@ async function pitajKomeProdato(id) {
     <p class="muted small">Kad izabereš kupca, oboje dobijate poziv da ocenite jedno drugo, a kupovina mu se računa za bedževe.</p>
     <div class="kome-lista" role="radiogroup" aria-label="Kupac">
       ${kupci.map((c, i) => `<label class="kome-izbor"><input type="radio" name="kupac" value="${c.buyer_id}" ${i === 0 ? "checked" : ""}>
-        <span class="avatar" aria-hidden="true">${esc(c.buyer.username[0].toUpperCase())}</span><span><b>@${esc(c.buyer.username)}</b><span class="small muted" style="display:block">pisao ${new Date(c.created_at).toLocaleDateString("sr-Latn-RS")}</span></span></label>`).join("")}
+        ${avatarHtml(c.buyer.username)}<span><b>@${esc(c.buyer.username)}</b><span class="small muted" style="display:block">pisao ${new Date(c.created_at).toLocaleDateString("sr-Latn-RS")}</span></span></label>`).join("")}
       <label class="kome-izbor"><input type="radio" name="kupac" value="" ${kupci.length ? "" : "checked"}><span class="avatar" aria-hidden="true">?</span><span><b>Nekom van sajta</b><span class="small muted" style="display:block">bez ocena i obaveštenja</span></span></label>
     </div>
     <p class="form-msg" id="prodatoMsg" role="alert"></p>
@@ -401,7 +432,7 @@ function crtajPoruke(convId) {
   const nacrt = document.getElementById("odgovorTekst"), imaoFokus = document.activeElement === nacrt, tekst = nacrt?.value || "";
   box.classList.toggle("has-thread", !!izabran);
   box.innerHTML = `<ul class="conv-list" aria-label="Razgovori">${razgovoriKes.map((c) => `<li><a class="conv ${izabran?.id === c.id ? "on" : ""}" href="/poruke/${c.id}">
-      <span class="avatar" aria-hidden="true">${esc((c.sagovornik || "?")[0].toUpperCase())}</span>
+      ${avatarHtml((c.sagovornik || "?"))}
       <span class="conv-main"><b>@${esc(c.sagovornik)}</b><span class="small muted">${esc(c.listing?.title || "Direktna poruka")}</span>
       <span class="small conv-last">${c.poslednja ? esc((c.poslednja.sender_id === SERVER.korisnik.id ? "Ti: " : "") + c.poslednja.body) : ""}</span></span>
       ${c.poslednja ? `<time class="conv-vreme small muted" datetime="${esc(c.poslednja.created_at)}">${esc(kratkoVreme(c.poslednja.created_at))}</time>` : ""}

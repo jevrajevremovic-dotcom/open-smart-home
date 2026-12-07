@@ -103,7 +103,7 @@ async function crtajRazmenu(s) {
   if (!document.getElementById("razmenaLista")) return;
   const kratko = (niz) => niz.slice(0, 12).map(esc).join(", ") + (niz.length > 12 ? ` i još ${niz.length - 12}` : "");
   el.innerHTML = drugi.length ? `<ul class="razmena-lista">${drugi.map((k) => `<li class="panel">
-      <a class="seller-card" href="/prodavac/${encodeURIComponent(k.username)}"><span class="avatar" aria-hidden="true">${esc(k.username[0].toUpperCase())}</span>
+      <a class="seller-card" href="/prodavac/${encodeURIComponent(k.username)}">${avatarHtml(k.username)}
         <div><b>@${esc(k.username)}</b><div class="small muted">ima ${k.ukupno} od ${sve.length}${(k.duplikati || []).length ? ` · ${(k.duplikati || []).length} duplikata` : ""}</div></div></a>
       ${k.zaMene.length ? `<p class="small"><b class="ok-t">Ima višak koji tebi fali:</b> ${kratko(k.zaMene)}</p>` : ""}
       ${k.zaNjega.length ? `<p class="small"><b>Tvoj višak koji njemu fali:</b> ${kratko(k.zaNjega)}</p>` : ""}

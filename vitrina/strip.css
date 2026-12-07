@@ -1413,3 +1413,18 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
 .section-head a { color: var(--dugme-tekst); }
 .gs-nar .section-head a { color: #0F0F0F; }
 @media (max-width: 760px) { .eyebrow { font-size: 11.5px; } }
+
+/* Profilna slika: ista kutija kao slovo, slika popuni ceo kvadrat */
+.ima-sliku { padding: 0 !important; overflow: hidden; }
+.ima-sliku > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mini-avatar.ima-sliku { border: 2px solid var(--ink); }
+.kp-slovo.ima-sliku { background: #0F0F0F; }
+.nl-slika { flex-direction: row; align-items: center; gap: 16px; flex-wrap: wrap; }
+.nl-slika > div { flex: 1 1 220px; }
+.nl-slika label.btn { cursor: pointer; }
+/* Javni profil: svaka brojka je kartica sa brojem gore i opisom ispod (i ocene) */
+.profile-stats > * { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.profile-stats b, .profile-stats .stat-ocena b { display: flex; align-items: center; gap: 6px; font: 900 28px/1 var(--font-d); }
+.profile-stats span { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.nl-slika .row > * { flex: none; }
+@media (max-width: 760px) { .profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .profile-stats > * { align-items: center; text-align: center; } }

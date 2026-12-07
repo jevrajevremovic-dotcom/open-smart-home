@@ -157,12 +157,12 @@ class Server {
     const u = data.session?.user;
     if (!u) { this.korisnik = null; return; }
     const [{ data: p }, { data: st }, { data: nedeljni }, { data: priv }] = await Promise.all([
-      this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct").eq("id", u.id).single(),
+      this.sb.from("profiles").select("username, city, bio, verified, bundle_min, bundle_pct, avatar").eq("id", u.id).single(),
       this.sb.rpc("moj_status"),
       this.sb.rpc("moj_nedeljni_pregled").then((r) => r, () => ({ data: false })),
       this.sb.from("profile_private").select("full_name,phone,show_name,show_phone").eq("id", u.id).maybeSingle().then((r) => r, () => ({ data: null })),
     ]);
-    this.korisnik = { id: u.id, email: u.email, ime: p?.username, googleIme: u.user_metadata?.full_name || u.user_metadata?.name || "", grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
+    this.korisnik = { id: u.id, email: u.email, ime: p?.username, avatarPut: p?.avatar || null, avatar: p?.avatar ? this.url(p.avatar) : null, googleIme: u.user_metadata?.full_name || u.user_metadata?.name || "", grad: p?.city, bio: p?.bio, proveren: p?.verified, paketMin: p?.bundle_min, paketPct: p?.bundle_pct,
       emailObavestenja: st?.[0]?.email_notifications !== false, nedeljniPregled: nedeljni === true,
       imePrezime: priv?.full_name || "", telefon: priv?.phone || "", prikaziIme: !!priv?.show_name, prikaziTelefon: !!priv?.show_phone,
       uloga: st?.[0]?.role || "user", blokiranDo: st?.[0]?.banned_until ? Date.parse(st[0].banned_until) : null, razlogBlokade: st?.[0]?.ban_reason };
@@ -227,13 +227,13 @@ class Server {
 
   async ucitajProdavce() {
     const [{ data: profili }, { data: stat }] = await Promise.all([
-      this.sb.from("profiles").select("id,username,city,verified,bio,created_at,bundle_min,bundle_pct,role,away_until,away_note"),
+      this.sb.from("profiles").select("id,username,city,verified,bio,created_at,bundle_min,bundle_pct,role,away_until,away_note,avatar"),
       this.sb.from("seller_stats").select("id,rating,review_count,sold_count,bought_count,buyer_rating,buyer_review_count"),
     ]);
     const s = Object.fromEntries((stat || []).map((x) => [x.id, x]));
     isprazni(PRODAVCI);
     for (const p of profili || []) {
-      const pr = { id: p.id, ime: p.username, grad: p.city, od: p.role && p.role !== "user" ? 0 : Date.parse(p.created_at), ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
+      const pr = { id: p.id, ime: p.username, grad: p.city, avatar: p.avatar ? this.url(p.avatar) : null, od: p.role && p.role !== "user" ? 0 : Date.parse(p.created_at), ocena: s[p.id]?.rating ? +s[p.id].rating : null, prodato: s[p.id]?.sold_count || 0, kupljeno: s[p.id]?.bought_count || 0,
         recenzija: s[p.id]?.review_count || 0, clan: Date.parse(p.created_at),
         kupacOcena: s[p.id]?.buyer_rating ? +s[p.id].buyer_rating : null, kupacRecenzija: s[p.id]?.buyer_review_count || 0, uloga: p.role || "user",
         paketPopust: p.bundle_min && p.bundle_pct ? { od: p.bundle_min, pct: p.bundle_pct } : null,
@@ -492,6 +492,23 @@ class Server {
     return conv;
   }
   // Slika predmeta u katalogu: smanjena u pregledaču, u fasciklu korisnika
+  // Profilna slika: kvadrat do 400 px, u korisnikovoj fascikli; stara se briše
+  async postaviAvatar(dataUrl) {
+    const put = `${this.korisnik.id}/avatar/${Date.now()}.jpg`, stara = this.korisnik.avatarPut;
+    const up = await this.sb.storage.from("oglasi").upload(put, uBlob(dataUrl), { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    const { error } = await this.sb.from("profiles").update({ avatar: put }).eq("id", this.korisnik.id);
+    if (error) { await this.sb.storage.from("oglasi").remove([put]); throw error; }
+    if (stara) this.sb.storage.from("oglasi").remove([stara]).then(() => {}, () => {});
+    await this.prijavaIzSesije(); await this.ucitajProdavce();
+  }
+  async ukloniAvatar() {
+    const stara = this.korisnik.avatarPut;
+    const { error } = await this.sb.from("profiles").update({ avatar: null }).eq("id", this.korisnik.id);
+    if (error) throw error;
+    if (stara) this.sb.storage.from("oglasi").remove([stara]).then(() => {}, () => {});
+    await this.prijavaIzSesije(); await this.ucitajProdavce();
+  }
   async otpremiSlikuKataloga(dataUrl) {
     const blob = uBlob(dataUrl);
     const put = `${this.korisnik.id}/katalog/${Date.now()}.jpg`;

@@ -564,7 +564,7 @@ RUTE.grad = ([s]) => {
     ${dog.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Uživo</span><h2>Događaji</h2></div><a href="/dogadjaji">Svi događaji ${ikona("arrow", "sm")}</a></div>
       <ul class="sales-list panel">${dog.map((d) => `<li><span><b>${esc(d.naziv)}</b> <span class="muted small">· ${esc(d.mesto || "")}</span></span><span class="small">${new Date(d.pocetak).toLocaleDateString("sr-Latn-RS", { day: "numeric", month: "long" })}</span></li>`).join("")}</ul></section>` : ""}
     ${prod.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Iz grada</span><h2>Prodavci</h2></div></div>
-      <div class="sellers">${prod.map((p) => `<a class="seller-card" href="/prodavac/${encodeURIComponent(p.ime)}"><span class="avatar" aria-hidden="true">${esc(p.ime[0].toUpperCase())}</span>
+      <div class="sellers">${prod.map((p) => `<a class="seller-card" href="/prodavac/${encodeURIComponent(p.ime)}">${avatarHtml(p.ime)}
         <div><b>@${esc(p.ime)}</b><div class="small muted">${p.ocena ? `<span class="rating">${ikona("star")}${(+p.ocena).toFixed(1)}</span> · ` : ""}${p.prodato || 0} prodatih${p.proveren ? " · proveren" : ""}</div></div></a>`).join("")}</div></section>` : ""}
     ${traze.length ? `<section class="section"><div class="section-head"><div><span class="eyebrow">Neko traži</span><h2>Tražim u gradu ${esc(g)}</h2></div><a href="/trazim">Sve potrage ${ikona("arrow", "sm")}</a></div>
       <ul class="sales-list panel">${traze.map((t) => `<li><span><b>${esc(t.pojam)}</b> <span class="muted small">· @${esc(t.ko)}</span></span>${t.maxCena ? `<span class="small">do ${rsd(t.maxCena)}</span>` : ""}</li>`).join("")}</ul></section>` : ""}

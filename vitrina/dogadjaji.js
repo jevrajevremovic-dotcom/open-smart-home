@@ -189,7 +189,7 @@ RUTE.dogadjaj = ([kljuc]) => {
           <a class="link small" href="${mapa}" target="_blank" rel="noopener">${ikona("pin", "sm")}Otvori u Google mapama</a></div>
     <section class="section"><div class="section-head"><div><span class="eyebrow">${ikona("tag", "sm")} Prodavci</span><h2>Ko dolazi da prodaje</h2></div></div>
       ${pr.length ? `<ul class="seller-list">${pr.map((x) => { const pp = PRODAVCI[x.ime] || { ime: x.ime }; const n = sviOglasi().filter((o) => o.prodavac === x.ime).length;
-        return `<li><a class="seller-card" href="/prodavac/${encodeURIComponent(x.ime)}"><span class="avatar" aria-hidden="true">${esc(x.ime[0].toUpperCase())}</span>
+        return `<li><a class="seller-card" href="/prodavac/${encodeURIComponent(x.ime)}">${avatarHtml(x.ime)}
           <div><b>@${esc(x.ime)}</b> ${pp.proveren ? `<span class="verified small">${ikona("verified", "sm")}</span>` : ""}
           <div class="small muted">${x.napomena ? esc(x.napomena) + " · " : ""}${oglasaTekst(n)}</div></div></a></li>`; }).join("")}</ul>`
         : `<p class="muted">Još se niko nije prijavio. Prodaješ? Javi da dolaziš: tvoji pratioci dobijaju obaveštenje, a kupci mogu da ti pišu da im nešto doneseš.</p>`}

@@ -449,11 +449,14 @@ function nitHtml(c) {
   const ime = c.sagovornik || "", profil = `/prodavac/${encodeURIComponent(ime)}`, l = c.listing;
   const slika = l && (l.thumb || l.photos?.[0]) ? SERVER.url(l.thumb || l.photos[0]) : "";
   setTimeout(() => ucitajOceneSagovornika(c), 0);
-  return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
-      <div class="th-ko"><a href="${profil}"><b>@${esc(ime)}</b></a> ${novBedz(PRODAVCI[ime])}<span class="th-ocene" id="thOcene">${oceneSagovornikaHtml(c)}</span></div>
-      <div class="th-akcije"><a class="btn btn-ghost btn-sm" href="${profil}">${ikona("tag", "sm")}Svi oglasi</a>
+  const radnje = `<a class="btn btn-ghost btn-sm" href="${profil}">${ikona("tag", "sm")}Svi oglasi</a>
         ${PRODAVCI[ime] ? `<button type="button" class="btn btn-primary btn-sm" data-oceni-korisnika="${esc(ime)}" data-oglas="${c.listing_id || ""}">${ikona("star", "sm")}Oceni</button>` : ""}
-        ${dugmeBlokiraj(ime, "btn-sm-o")}</div></header>
+        ${dugmeBlokiraj(ime, "btn-sm-o")}`;
+  return `<header class="thread-head"><a class="btn btn-ghost back-btn" href="/poruke" aria-label="Nazad na razgovore">${ikona("left")}</a>
+      <a class="th-av" href="${profil}" tabindex="-1">${avatarHtml(ime)}</a>
+      <div class="th-ko"><a href="${profil}"><b>@${esc(ime)}</b></a> ${novBedz(PRODAVCI[ime])}<span class="th-ocene" id="thOcene">${oceneSagovornikaHtml(c)}</span></div>
+      <div class="th-akcije">${radnje}</div>
+      <details class="th-vise"><summary class="btn btn-ghost" aria-label="Još radnji">⋯</summary><div class="th-vise-meni">${radnje}</div></details></header>
     ${c.listing_id ? `<a class="th-oglas" href="${urlOglasa({ id: c.listing_id, naslov: l?.title })}">
       <span class="th-slika">${slika ? `<img src="${esc(slika)}" alt="" loading="lazy" decoding="async">` : ikona(kat(novaKategorija(l?.category || ""))?.ikona || "package")}</span>
       <span class="th-oglas-tekst"><b>${STATUS_OGLASA_PORUKE[l?.status] ? `<em class="th-status">${STATUS_OGLASA_PORUKE[l.status]}</em> · ` : ""}${esc(l?.title || "Oglas")}</b>
@@ -463,8 +466,10 @@ function nitHtml(c) {
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
       ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "dogovor" ? dogovorUPoruci(m, c) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
       ${m.sender_id && m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
-    ${akcijeRazgovora(c)}${brziOdgovoriHtml(c)}
+    <div class="nit-dodaci" id="nitDodaci">${akcijeRazgovora(c)}${brziOdgovoriHtml(c)}
+      <label class="btn btn-sm nit-foto">${ikona("camera", "sm")}Pošalji fotografiju<input type="file" accept="image/*" class="sr" data-poruka-foto="${c.id}"></label></div>
     <form class="reply" id="odgovorForm" data-conv="${c.id}"><label class="sr" for="odgovorTekst">Odgovor</label>
+      <button type="button" class="nit-plus" data-nit-plus aria-expanded="false" aria-controls="nitDodaci" aria-label="Dogovor, fotografija i brzi odgovori">${ikona("plus")}</button>
       <label class="btn btn-ghost poruka-foto" title="Pošalji fotografiju" aria-label="Pošalji fotografiju">${ikona("camera")}<input type="file" accept="image/*" class="sr" data-poruka-foto="${c.id}"></label>
       <textarea id="odgovorTekst" name="tekst" rows="2" maxlength="2000" placeholder="Napiši poruku…" required></textarea>
       <button class="btn btn-primary" type="submit" aria-label="Pošalji">${ikona("arrow")}</button></form>`;
@@ -503,6 +508,20 @@ async function ucitajOceneSagovornika(c) {
   if (t) t.innerHTML = oceneSagovornikaHtml(c);
   if (p) p.innerHTML = pozivNaOcenuHtml(c);
 }
+// Telefon: „+“ pored polja otvara dogovor, fotografiju i brze odgovore; polje raste dok se kuca
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nit-plus]");
+  const d = document.getElementById("nitDodaci");
+  if (b && d) { const o = d.classList.toggle("otvoren"); b.setAttribute("aria-expanded", o); return; }
+  if (d?.classList.contains("otvoren") && (e.target.closest("[data-brzi], .nit-dodaci .btn") || !e.target.closest(".nit-dodaci"))) {
+    d.classList.remove("otvoren"); document.querySelector("[data-nit-plus]")?.setAttribute("aria-expanded", "false");
+  }
+  if (!e.target.closest(".th-vise")) document.querySelectorAll(".th-vise[open]").forEach((x) => x.removeAttribute("open"));
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "odgovorTekst" || !matchMedia("(max-width: 760px)").matches) return;
+  e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+});
 async function otvoriRazgovor(convId) {
   razgovoriKes = await SERVER.razgovori();
   crtajPoruke(convId);

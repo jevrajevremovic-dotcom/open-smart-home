@@ -2,7 +2,7 @@
 // VERZIJA menja scripts/objavi.sh pri svakoj objavi, pa se stari keš briše.
 const VERZIJA = "razvoj";
 const KES = `geeksrbija-${VERZIJA}`;
-const OSNOVA = ["/", "/manifest.webmanifest", "/logo.svg", "/icon-192.png", "/badge-96.png"];
+const OSNOVA = ["/", "/manifest.webmanifest", "/logo-tamna.png", "/logo-svetla.png", "/icon-192.png", "/badge-96.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(KES).then((k) => k.addAll(OSNOVA)).then(() => self.skipWaiting()));

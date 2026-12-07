@@ -18,7 +18,7 @@ if ($o['is_auction'] && !$o['final_price']) {
   if (!empty($b[0]['amount'])) $cena = $b[0]['amount'];
 }
 $foto = $o['photos'][0] ?? null;
-$kljuc = md5(json_encode([$o['title'], $cena, $o['old_price'], $foto, $o['status'], $o['city'], $o['condition'], $o['trade'], 4]));
+$kljuc = md5(json_encode([$o['title'], $cena, $o['old_price'], $foto, $o['status'], $o['city'], $o['condition'], $o['trade'], 5]));
 $kes = sys_get_temp_dir() . '/gs-og-' . $id . '-' . $kljuc . '.jpg';
 header('Content-Type: image/jpeg');
 header('Cache-Control: public, max-age=86400, s-maxage=86400');
@@ -93,9 +93,9 @@ mnogougao($im, rotiraj([$sredinaKarte - 60, $sy + 4, $sredinaKarte + 60, $sy + 4
 
 // logo gore desno
 $lx = 950; $ly = 44;
-mnogougao($im, rotiraj([$lx - 4, $ly - 4, $lx + 50, $ly - 4, $lx + 50, $ly + 50, $lx - 4, $ly + 50], $lx + 23, $ly + 23, 6), $BELA);
-mnogougao($im, rotiraj([$lx + 2, $ly + 2, $lx + 44, $ly + 2, $lx + 44, $ly + 44, $lx + 2, $ly + 44], $lx + 23, $ly + 23, 6), $NAR);
-imagettftext($im, 20, 6, $lx + 8, $ly + 36, $CRNA, $NASLOV, 'GS');
+// znak sajta (zmaj u slovu G), bela verzija za tamnu pozadinu
+$znak = @imagecreatefrompng(__DIR__ . '/logo-tamna.png');
+if ($znak) { $zv = 62; $zs = (int)round(imagesx($znak) * $zv / imagesy($znak)); imagealphablending($im, true); imagecopyresampled($im, $znak, $lx + 46 - $zs, $ly - 12, 0, 0, $zs, $zv, imagesx($znak), imagesy($znak)); imagedestroy($znak); }
 imagettftext($im, 24, 0, $lx + 60, $ly + 36, $BELA, $NASLOV, 'GEEK SRBIJA');
 
 // naslov: do tri reda, font se smanjuje dok ne stane

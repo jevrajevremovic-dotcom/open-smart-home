@@ -1296,3 +1296,13 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   font: 600 13px var(--font-b); text-transform: none; letter-spacing: 0; color: var(--dugme-tekst);
   text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color .12s; }
 .au-zaboravio:hover, .au-zaboravio:focus-visible { text-decoration-color: currentColor; transform: none; }
+/* Logo (zmaj u slovu G): bela verzija na tamnoj temi, crna na svetloj; uspravan znak, pa širina sledi visinu */
+.logo-img { width: auto !important; height: 42px; }
+.top .logo-img { height: 42px; }
+.logo.small .logo-img { height: 32px; }
+.logo-img.svetla { display: none; }
+:root[data-theme="light"] .logo-img.tamna { display: none; }
+:root[data-theme="light"] .logo-img.svetla { display: block; }
+@media (max-width: 760px) { .top .logo-img { height: 36px; } }
+@media (max-width: 360px) { .top .logo-img { height: 30px; } }
+.foot .logo-img { display: none !important; }

@@ -1628,3 +1628,19 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--dugme); 
   .card .badges .badge { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .badges .merac { display: none; }
 }
+
+/* Poruke: kvačice (jedna = poslato, dve = pročitano) i „kuca…“ */
+.msg time { display: flex; align-items: center; gap: 4px; }
+.msg.mine time { justify-content: flex-end; }
+.kvacice { display: inline-flex; line-height: 0; opacity: .6; }
+.kvacice.procitano { opacity: 1; color: var(--on-primary); }
+.kvacice.procitano svg path { stroke-width: 2.2; }
+.kvacice.sveze svg { animation: kvacica-pop .35s var(--ease); }
+@keyframes kvacica-pop { 0% { transform: scale(.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.msg.kuca { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 14px 14px 14px 4px; color: var(--muted); font-size: 14px; }
+.kuca-tacke { display: inline-flex; gap: 3px; }
+.kuca-tacke i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: kuca-tacka 1.1s infinite ease-in-out; }
+.kuca-tacke i:nth-child(2) { animation-delay: .15s; }
+.kuca-tacke i:nth-child(3) { animation-delay: .3s; }
+@keyframes kuca-tacka { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .kuca-tacke i, .kvacice.sveze svg { animation: none; } }

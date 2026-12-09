@@ -756,7 +756,11 @@ class Server {
         await this.brojNeprocitanih();
         if (trenutna().startsWith("/obavestenja")) prerender();
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async () => {
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (p) => {
+        if (p.new?.read_at && p.new.sender_id === this.korisnik?.id) procitanoUzivo(p.new);
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (p) => {
+        if (p.new?.sender_id !== this.korisnik?.id) sakrijKuca(p.new?.conversation_id);
         await this.brojNeprocitanih();
         if (trenutna().startsWith("/poruke")) otvoriRazgovor(trenutna().split("/")[2]);
       })

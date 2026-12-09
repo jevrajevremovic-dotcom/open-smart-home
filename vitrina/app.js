@@ -828,6 +828,7 @@ function ruta() {
   // Skriveno poređenje cena: stari linkovi vode na početnu
   if (!CENE_UKLJUCENE && ["cene", "cena", "za-prodavnice"].includes(delovi[0])) return idiNa("/", { zameni: true });
   if (!KATALOG_UKLJUCEN && delovi[0] === "katalog") return idiNa("/", { zameni: true });
+  if (delovi[0] !== "poruke" && typeof prestaniPracenjeKucanja === "function") prestaniPracenjeKucanja();
   if (delovi[0] !== "oglasi" && FILTERI_OTVORENI) { FILTERI_OTVORENI = false; document.body.classList.remove("filteri-otvoreni"); }
   switch (delovi[0]) {
     case "oglasi": html = oglasi(params); naslov = "Oglasi – Geek Srbija"; break;

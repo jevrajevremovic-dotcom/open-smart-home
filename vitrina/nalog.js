@@ -438,11 +438,20 @@ function crtajPoruke(convId) {
       ${c.poslednja ? `<time class="conv-vreme small muted" datetime="${esc(c.poslednja.created_at)}">${esc(kratkoVreme(c.poslednja.created_at))}</time>` : ""}
       ${c.neprocitano ? `<span class="count" data-n="${c.neprocitano}">${c.neprocitano}</span>` : ""}</a></li>`).join("")}</ul>
     <div class="thread" id="thread">${izabran ? nitHtml(izabran) : `<p class="muted thread-empty">Izaberi razgovor.</p>`}</div>`;
+  if (izabran) pratiKucanje(izabran.id); else prestaniPracenjeKucanja();
   if (izabran) {
     const t = document.getElementById("poruke-lista"); if (t) t.scrollTop = t.scrollHeight;
     const ta = document.getElementById("odgovorTekst"); ta.value = tekst; if (imaoFokus) ta.focus();
     if (izabran.neprocitano) SERVER.oznaciProcitano(izabran.id).then(() => { izabran.neprocitano = 0; });
   }
+}
+// Kvačice na mojim porukama: jedna = poslato, dve petrolej = pročitano
+const KVACICA_1 = `<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M1.5 6.5l3.5 3.5 8-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const KVACICA_2 = `<svg viewBox="0 0 20 12" width="20" height="12" aria-hidden="true"><path d="M1.5 6.5l3.5 3.5 8-8M8.5 9.5l1 .5 8-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function kvacice(procitano) {
+  return procitano
+    ? `<span class="kvacice procitano" role="img" aria-label="Pročitano" title="Pročitano ${esc(new Date(procitano).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}">${KVACICA_2}</span>`
+    : `<span class="kvacice" role="img" aria-label="Poslato" title="Poslato">${KVACICA_1}</span>`;
 }
 function nitHtml(c) {
   const vreme = (iso) => new Date(iso).toLocaleString("sr-Latn-RS", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -462,9 +471,9 @@ function nitHtml(c) {
       <span class="th-oglas-tekst"><b>${STATUS_OGLASA_PORUKE[l?.status] ? `<em class="th-status">${STATUS_OGLASA_PORUKE[l.status]}</em> · ` : ""}${esc(l?.title || "Oglas")}</b>
         ${l?.price ? `<span class="th-cena">${rsd(l.final_price || l.price)}</span>` : ""}</span></a>` : ""}
     <div id="ocenaPoziv">${pozivNaOcenuHtml(c)}</div>
-    <ol class="msgs" id="poruke-lista"><li class="msg system chat-tip">${SAVETI_KRATKO}</li>${c.poruke.map((m) => `<li class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""} ${m.kind === "dogovor" ? "offer-msg dogovor-msg" : ""}">
+    <ol class="msgs" id="poruke-lista"><li class="msg system chat-tip">${SAVETI_KRATKO}</li>${c.poruke.map((m) => `<li data-msg-id="${m.id}" class="msg ${m.sender_id === SERVER.korisnik.id ? "mine" : ""} ${m.kind === "trade" ? "trade-msg" : ""} ${m.kind === "system" ? "system" : ""} ${m.kind === "offer" ? "offer-msg" : ""} ${m.kind === "dogovor" ? "offer-msg dogovor-msg" : ""}">
       ${m.kind === "trade" ? `<span class="badge b-trade">${ikona("swap")}Ponuda za razmenu</span>` : ""}
-      ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "dogovor" ? dogovorUPoruci(m, c) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.read_at ? " · pročitano" : ""}</time>
+      ${m.kind === "offer" ? ponudaUPoruci(m) : m.kind === "dogovor" ? dogovorUPoruci(m, c) : m.kind === "slika" && m.payload?.put ? `<button type="button" class="poruka-slika" data-poruka-slika="${esc(m.payload.put)}" aria-label="Uvećaj fotografiju"><img alt="Fotografija iz poruke"></button>` : `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}${m.sender_id && m.sender_id !== SERVER.korisnik.id && m.kind !== "system" ? upozorenjePrevare(m.body) : ""}<time class="small muted">${vreme(m.created_at)}${m.sender_id === SERVER.korisnik.id && m.kind !== "system" ? kvacice(m.read_at) : ""}</time>
       ${m.sender_id && m.sender_id !== SERVER.korisnik.id ? dugmePrijavi({ message_id: m.id, reported_user_id: m.sender_id }, "Prijavi") : ""}</li>`).join("")}</ol>
     <div class="nit-dodaci" id="nitDodaci">${akcijeRazgovora(c)}${brziOdgovoriHtml(c)}
       <label class="btn btn-sm nit-foto">${ikona("camera", "sm")}Pošalji fotografiju<input type="file" accept="image/*" class="sr" data-poruka-foto="${c.id}"></label></div>
@@ -522,6 +531,54 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   if (e.target.id !== "odgovorTekst" || !matchMedia("(max-width: 760px)").matches) return;
   e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+});
+// Pročitano uživo: kad sagovornik otvori razgovor, moje kvačice postaju dve bez ponovnog učitavanja
+function procitanoUzivo(m) {
+  const c = razgovoriKes?.find((x) => String(x.id) === String(m.conversation_id));
+  const pm = c?.poruke.find((x) => x.id === m.id);
+  if (pm) pm.read_at = m.read_at;
+  const k = document.querySelector(`[data-msg-id="${m.id}"] .kvacice:not(.procitano)`);
+  if (k) { k.outerHTML = kvacice(m.read_at); document.querySelector(`[data-msg-id="${m.id}"] .kvacice`)?.classList.add("sveze"); }
+}
+
+// „Kuca…“: kratki signal preko realtime kanala razgovora (ništa se ne čuva u bazi)
+let kucaKanal = null, kucaConv = null, kucaPoslato = 0, kucaTajmer = null;
+function pratiKucanje(convId) {
+  if (!SERVER?.sb || String(convId) === String(kucaConv)) return;
+  if (kucaKanal) SERVER.sb.removeChannel(kucaKanal);
+  kucaConv = String(convId); kucaPoslato = 0;
+  kucaKanal = SERVER.sb.channel(`kuca-${convId}`, { config: { broadcast: { self: false } } })
+    .on("broadcast", { event: "kuca" }, () => prikaziKuca(convId))
+    .subscribe();
+}
+function prestaniPracenjeKucanja() {
+  if (kucaKanal && SERVER?.sb) SERVER.sb.removeChannel(kucaKanal);
+  kucaKanal = null; kucaConv = null;
+}
+function prikaziKuca(convId) {
+  if (String(convId) !== kucaConv) return;
+  const lista = document.getElementById("poruke-lista");
+  if (!lista) return;
+  let el = document.getElementById("kucaIndikator");
+  if (!el) {
+    const c = razgovoriKes?.find((x) => String(x.id) === kucaConv);
+    lista.insertAdjacentHTML("beforeend", `<li class="msg kuca" id="kucaIndikator" aria-live="polite"><span class="kuca-tacke" aria-hidden="true"><i></i><i></i><i></i></span>@${esc(c?.sagovornik || "sagovornik")} kuca…</li>`);
+    el = document.getElementById("kucaIndikator");
+    if (lista.scrollHeight - lista.scrollTop - lista.clientHeight < 160) lista.scrollTop = lista.scrollHeight;
+  }
+  clearTimeout(kucaTajmer);
+  kucaTajmer = setTimeout(() => document.getElementById("kucaIndikator")?.remove(), 4000);
+}
+function sakrijKuca(convId) {
+  if (convId != null && String(convId) !== kucaConv) return;
+  clearTimeout(kucaTajmer); document.getElementById("kucaIndikator")?.remove();
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "odgovorTekst" || !kucaKanal || !e.target.value.trim()) return;
+  const sad = Date.now();
+  if (sad - kucaPoslato < 2500) return;
+  kucaPoslato = sad;
+  kucaKanal.send({ type: "broadcast", event: "kuca", payload: {} });
 });
 async function otvoriRazgovor(convId) {
   razgovoriKes = await SERVER.razgovori();

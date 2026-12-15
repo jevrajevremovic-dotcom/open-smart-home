@@ -178,6 +178,7 @@ function početna() {
     <span class="m">${ponudaTekst(o.licitacija.ponude.length)} · ističe za <span data-end="${o.licitacija.kraj}"><span>${preostalo(o.licitacija.kraj)}</span></span></span></span></a>`).join("");
 
   return `<div class="gs-pocetna">
+  ${pomocTraka()}
   <section class="gs-hero puna"><div class="wrap gs-hero-in">
     <div>
       <h1><span>Pijaca za</span><span class="nar">kolekcionare</span></h1>
@@ -811,6 +812,21 @@ function osveziMetaOznake(delovi, params) {
   const o = delovi[0] === "oglas" && nadjiOglas(delovi[1]);
   if (o) postaviMeta('meta[name="description"]', "content", `${o.naslov}, ${o.stanje.toLowerCase()}, ${rsd(o.cena)}, ${grad(o)}. ${o.opis || ""}`.slice(0, 155));
 }
+// Pomoć za Barič: traka na početnoj i linija iznad zaglavlja na ostalim stranama.
+// Kad više ne bude potrebno, stavi false i sve nestaje. Tekst namerno ne tvrdi šta trenutno treba, jer se stanje menja.
+const POMOC_BARIC = true;
+const POMOC_VEZA = 'href="https://pomoczabaric.com/" target="_blank" rel="noopener"';
+const srceFlaster = () => `<svg class="srce-flaster" viewBox="0 0 100 94" aria-hidden="true"><path d="M50 88C18 64 6 47 6 30 6 16 17 7 29 7c9 0 17 5 21 13C54 12 62 7 71 7c12 0 23 9 23 23 0 17-12 34-44 58z" fill="#C8202F"/><g transform="rotate(-24 50 46)"><rect x="22" y="36" width="56" height="20" rx="10" fill="#F6D9B8"/><rect x="40" y="36" width="20" height="20" fill="#E9C096"/></g></svg>`;
+const pomocTraka = () => (POMOC_BARIC ? `<div class="pomoc-zona puna"><div class="wrap"><a class="pomoc-traka" ${POMOC_VEZA}>${srceFlaster()}
+    <span class="pt-tekst"><b>Pomoć za Barič</b><span>Proveri šta je danas potrebno i kako da pomogneš.</span></span>
+    <span class="pt-veza"><span>pomoczabaric.com </span>↗</span></a></div></div>` : "");
+function osveziLinijuPomoci(strana) {
+  const l = document.getElementById("linijaPomoc");
+  if (!l) return;
+  // na početnoj već stoji traka, a u porukama je visina ekrana tačno raspoređena
+  l.hidden = !POMOC_BARIC || !strana || strana === "poruke";
+  if (!l.hidden && !l.firstChild) l.innerHTML = `<a class="pomoc-linija" ${POMOC_VEZA}>${srceFlaster()}<span><b>Pomoć za Barič</b><span class="pl-dugo">: proveri šta je danas potrebno</span> <u>Kako da pomognem ↗</u></span></a>`;
+}
 function ruta() {
   const [path, query = ""] = trenutna().split("?");
   const params = new URLSearchParams(query);
@@ -842,6 +858,7 @@ function ruta() {
       if (RUTE[delovi[0]]) { const r = RUTE[delovi[0]](delovi.slice(1), params); html = r.html; naslov = r.naslov + " – Geek Srbija"; posle = r.posle; }
       else html = početna();
   }
+  osveziLinijuPomoci(delovi[0]);
   $("#app").innerHTML = html;
   // traka sa cenom na oglasu ide van #app (animacija ulaza bi je inače vezala za stranu umesto za ekran)
   document.querySelectorAll("body > .oglas-traka").forEach((x) => x.remove());

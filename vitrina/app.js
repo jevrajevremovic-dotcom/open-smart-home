@@ -812,7 +812,7 @@ function osveziMetaOznake(delovi, params) {
   const o = delovi[0] === "oglas" && nadjiOglas(delovi[1]);
   if (o) postaviMeta('meta[name="description"]', "content", `${o.naslov}, ${o.stanje.toLowerCase()}, ${rsd(o.cena)}, ${grad(o)}. ${o.opis || ""}`.slice(0, 155));
 }
-// Pomoć za Barič: traka na početnoj i linija iznad zaglavlja na ostalim stranama.
+// Pomoć za Barič: linija iznad zaglavlja na svim stranama (osim poruka) i traka na početnoj.
 // Kad više ne bude potrebno, stavi false i sve nestaje. Tekst namerno ne tvrdi šta trenutno treba, jer se stanje menja.
 const POMOC_BARIC = true;
 const POMOC_VEZA = 'href="https://pomoczabaric.com/" target="_blank" rel="noopener"';
@@ -823,8 +823,8 @@ const pomocTraka = () => (POMOC_BARIC ? `<div class="pomoc-zona puna"><div class
 function osveziLinijuPomoci(strana) {
   const l = document.getElementById("linijaPomoc");
   if (!l) return;
-  // na početnoj već stoji traka, a u porukama je visina ekrana tačno raspoređena
-  l.hidden = !POMOC_BARIC || !strana || strana === "poruke";
+  // u porukama je visina ekrana tačno raspoređena, pa tamo linije nema
+  l.hidden = !POMOC_BARIC || strana === "poruke";
   if (!l.hidden && !l.firstChild) l.innerHTML = `<a class="pomoc-linija" ${POMOC_VEZA}>${srceFlaster()}<span><b>Pomoć za Barič</b><span class="pl-dugo">: proveri šta je danas potrebno</span> <u>Kako da pomognem ↗</u></span></a>`;
 }
 function ruta() {

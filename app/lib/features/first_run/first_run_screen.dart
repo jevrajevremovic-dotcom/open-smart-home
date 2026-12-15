@@ -1,3 +1,4 @@
+import '../../core/widgets/responsive.dart';
 import '../../app/theme/app_theme.dart';
 
 import 'package:flutter/material.dart';
@@ -388,6 +389,8 @@ class _LookPage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedButton<ThemeMode>(
+            direction: largeText(context) ? Axis.vertical : Axis.horizontal,
+            style: segmentStyle(context),
             key: const Key('firstRunTheme'),
             showSelectedIcon: false,
             segments: [

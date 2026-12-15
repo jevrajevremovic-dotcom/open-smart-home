@@ -1,3 +1,5 @@
+import '../../../core/widgets/responsive.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -194,7 +196,9 @@ class RoomCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        // The name first: the temperature gives way.
                         Flexible(
+                          flex: summary.temperature != null ? 2 : 1,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -340,7 +344,7 @@ class RoomSliverGrid extends ConsumerWidget {
     return SliverGrid.builder(
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 260,
-        mainAxisExtent: 150 * textScale,
+        mainAxisExtent: (largeText(context) ? 170 : 150) * textScale,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
       ),

@@ -80,7 +80,8 @@ class _BigSlider extends ConsumerStatefulWidget {
 }
 
 class _BigSliderState extends ConsumerState<_BigSlider> {
-  static const _height = 340.0;
+  /// Shorter on a phone on its side, so the power button stays in reach.
+  double _height = 340;
   static const _width = 120.0;
 
   /// While dragging; the device's own value otherwise.
@@ -118,110 +119,119 @@ class _BigSliderState extends ConsumerState<_BigSlider> {
         ? DevicePresentation.swatch(context.deviceAccents, d)
         : context.deviceAccents.of(DevicePresentation.accent(d));
     final value = (_dragging ?? slider.value.toDouble()).clamp(0.0, 100.0);
+    final media = MediaQuery.of(context);
+    // The name (two lines), the value, the button and the gaps.
+    final rest = 112 + media.textScaler.scale(22) * 4;
+    _height = (media.size.height - media.padding.vertical - rest).clamp(
+      120.0,
+      340.0,
+    );
     return SafeArea(
       child: Center(
         child: Material(
           type: MaterialType.transparency,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                d.name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  d.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${slider.label} · ${value.round()} %',
-                key: const Key('bigSliderValue'),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.85),
+                const SizedBox(height: 4),
+                Text(
+                  '${slider.label} · ${value.round()} %',
+                  key: const Key('bigSliderValue'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Semantics(
-                slider: true,
-                label: slider.label,
-                value: '${value.round()} %',
-                increasedValue: '${(value + 10).clamp(0, 100).round()} %',
-                decreasedValue: '${(value - 10).clamp(0, 100).round()} %',
-                onIncrease: () {
-                  setState(() => _dragging = (value + 10).clamp(0, 100));
-                  unawaited(_commit(d));
-                },
-                onDecrease: () {
-                  setState(() => _dragging = (value - 10).clamp(0, 100));
-                  unawaited(_commit(d));
-                },
-                child: GestureDetector(
-                  key: const Key('bigSlider'),
-                  onVerticalDragStart: (e) => _set(e.localPosition.dy),
-                  onVerticalDragUpdate: (e) => _set(e.localPosition.dy),
-                  onVerticalDragEnd: (_) => _commit(d),
-                  onTapUp: (e) {
-                    _set(e.localPosition.dy);
+                const SizedBox(height: 20),
+                Semantics(
+                  slider: true,
+                  label: slider.label,
+                  value: '${value.round()} %',
+                  increasedValue: '${(value + 10).clamp(0, 100).round()} %',
+                  decreasedValue: '${(value - 10).clamp(0, 100).round()} %',
+                  onIncrease: () {
+                    setState(() => _dragging = (value + 10).clamp(0, 100));
                     unawaited(_commit(d));
                   },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(36),
-                    child: Container(
-                      width: _width,
-                      height: _height,
-                      color: Colors.white.withValues(alpha: 0.18),
-                      alignment: Alignment.bottomCenter,
-                      child: AnimatedContainer(
-                        duration: _dragging == null
-                            ? const Duration(milliseconds: 250)
-                            : Duration.zero,
+                  onDecrease: () {
+                    setState(() => _dragging = (value - 10).clamp(0, 100));
+                    unawaited(_commit(d));
+                  },
+                  child: GestureDetector(
+                    key: const Key('bigSlider'),
+                    onVerticalDragStart: (e) => _set(e.localPosition.dy),
+                    onVerticalDragUpdate: (e) => _set(e.localPosition.dy),
+                    onVerticalDragEnd: (_) => _commit(d),
+                    onTapUp: (e) {
+                      _set(e.localPosition.dy);
+                      unawaited(_commit(d));
+                    },
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(36),
+                      child: Container(
                         width: _width,
-                        height: _height * value / 100,
-                        color: swatch.container,
+                        height: _height,
+                        color: Colors.white.withValues(alpha: 0.18),
                         alignment: Alignment.bottomCenter,
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: value > 12
-                            ? Icon(
-                                DevicePresentation.icon(d),
-                                color: swatch.onContainer,
-                                size: 32,
-                              )
-                            : null,
+                        child: AnimatedContainer(
+                          duration: _dragging == null
+                              ? const Duration(milliseconds: 250)
+                              : Duration.zero,
+                          width: _width,
+                          height: _height * value / 100,
+                          color: swatch.container,
+                          alignment: Alignment.bottomCenter,
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: value > 12
+                              ? Icon(
+                                  DevicePresentation.icon(d),
+                                  color: swatch.onContainer,
+                                  size: 32,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              if (d.kind.isLight ||
-                  d.kind == DeviceKind.mediaPlayer ||
-                  d.kind == DeviceKind.speaker ||
-                  d.kind == DeviceKind.television)
-                IconButton.filled(
-                  key: const Key('bigSliderPower'),
-                  iconSize: 28,
-                  tooltip: d.state.isOn == true
-                      ? l10n.timerTurnOff
-                      : l10n.timerTurnOn,
-                  style: IconButton.styleFrom(
-                    backgroundColor: d.state.isOn == true
-                        ? swatch.container
-                        : Colors.white.withValues(alpha: 0.2),
-                    foregroundColor: d.state.isOn == true
-                        ? swatch.onContainer
-                        : Colors.white,
+                const SizedBox(height: 20),
+                if (d.kind.isLight ||
+                    d.kind == DeviceKind.mediaPlayer ||
+                    d.kind == DeviceKind.speaker ||
+                    d.kind == DeviceKind.television)
+                  IconButton.filled(
+                    key: const Key('bigSliderPower'),
+                    iconSize: 28,
+                    tooltip: d.state.isOn == true
+                        ? l10n.timerTurnOff
+                        : l10n.timerTurnOn,
+                    style: IconButton.styleFrom(
+                      backgroundColor: d.state.isOn == true
+                          ? swatch.container
+                          : Colors.white.withValues(alpha: 0.2),
+                      foregroundColor: d.state.isOn == true
+                          ? swatch.onContainer
+                          : Colors.white,
+                    ),
+                    onPressed: () => runDeviceCommand(
+                      context,
+                      ref,
+                      d,
+                      d.state.isOn == true ? const TurnOff() : const TurnOn(),
+                    ),
+                    icon: const Icon(Icons.power_settings_new),
                   ),
-                  onPressed: () => runDeviceCommand(
-                    context,
-                    ref,
-                    d,
-                    d.state.isOn == true ? const TurnOff() : const TurnOn(),
-                  ),
-                  icon: const Icon(Icons.power_settings_new),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

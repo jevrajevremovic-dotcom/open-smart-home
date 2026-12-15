@@ -323,76 +323,90 @@ class _MediaPlayerViewState extends ConsumerState<MediaPlayerView> {
           ),
         ],
         const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            if (d.supports(Capability.shuffle))
-              round(
-                'mediaShuffle',
-                Icons.shuffle_rounded,
-                l10n.mediaShuffle,
-                on ? () => _run(SetShuffle(!(s.shuffle ?? false))) : null,
-                size: 24,
-                selected: s.shuffle == true,
+        // Spread out when there is room, a little smaller when there is not.
+        LayoutBuilder(
+          builder: (context, c) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: c.maxWidth),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  if (d.supports(Capability.shuffle))
+                    round(
+                      'mediaShuffle',
+                      Icons.shuffle_rounded,
+                      l10n.mediaShuffle,
+                      on ? () => _run(SetShuffle(!(s.shuffle ?? false))) : null,
+                      size: 24,
+                      selected: s.shuffle == true,
+                    ),
+                  if (d.supports(Capability.mediaPrevious))
+                    round(
+                      'mediaPrevious',
+                      Icons.skip_previous_rounded,
+                      l10n.mediaPrevious,
+                      on ? () => _run(const MediaPrevious()) : null,
+                      size: 40,
+                    ),
+                  if (d.supports(Capability.mediaPause) ||
+                      d.supports(Capability.mediaPlay))
+                    SizedBox.square(
+                      dimension: 76,
+                      child: IconButton.filled(
+                        key: const Key('mediaPlayPause'),
+                        tooltip: l10n.mediaPlayPause,
+                        style: IconButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: onAccent,
+                        ),
+                        iconSize: 44,
+                        onPressed: on
+                            ? () => _run(const MediaPlayPause())
+                            : null,
+                        icon: Icon(
+                          playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                      ),
+                    ),
+                  if (d.supports(Capability.mediaNext))
+                    round(
+                      'mediaNext',
+                      Icons.skip_next_rounded,
+                      l10n.mediaNext,
+                      on ? () => _run(const MediaNext()) : null,
+                      size: 40,
+                    ),
+                  if (d.supports(Capability.repeat))
+                    round(
+                      'mediaRepeat',
+                      repeat == 'one'
+                          ? Icons.repeat_one_rounded
+                          : Icons.repeat_rounded,
+                      switch (repeat) {
+                        'all' => l10n.mediaRepeatAll,
+                        'one' => l10n.mediaRepeatOne,
+                        _ => l10n.mediaRepeatOff,
+                      },
+                      on
+                          ? () => _run(
+                              SetRepeat(switch (repeat) {
+                                'off' => 'all',
+                                'all' => 'one',
+                                _ => 'off',
+                              }),
+                            )
+                          : null,
+                      size: 24,
+                      selected: repeat != 'off',
+                    ),
+                ],
               ),
-            if (d.supports(Capability.mediaPrevious))
-              round(
-                'mediaPrevious',
-                Icons.skip_previous_rounded,
-                l10n.mediaPrevious,
-                on ? () => _run(const MediaPrevious()) : null,
-                size: 40,
-              ),
-            if (d.supports(Capability.mediaPause) ||
-                d.supports(Capability.mediaPlay))
-              SizedBox.square(
-                dimension: 76,
-                child: IconButton.filled(
-                  key: const Key('mediaPlayPause'),
-                  tooltip: l10n.mediaPlayPause,
-                  style: IconButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: onAccent,
-                  ),
-                  iconSize: 44,
-                  onPressed: on ? () => _run(const MediaPlayPause()) : null,
-                  icon: Icon(
-                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  ),
-                ),
-              ),
-            if (d.supports(Capability.mediaNext))
-              round(
-                'mediaNext',
-                Icons.skip_next_rounded,
-                l10n.mediaNext,
-                on ? () => _run(const MediaNext()) : null,
-                size: 40,
-              ),
-            if (d.supports(Capability.repeat))
-              round(
-                'mediaRepeat',
-                repeat == 'one'
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_rounded,
-                switch (repeat) {
-                  'all' => l10n.mediaRepeatAll,
-                  'one' => l10n.mediaRepeatOne,
-                  _ => l10n.mediaRepeatOff,
-                },
-                on
-                    ? () => _run(
-                        SetRepeat(switch (repeat) {
-                          'off' => 'all',
-                          'all' => 'one',
-                          _ => 'off',
-                        }),
-                      )
-                    : null,
-                size: 24,
-                selected: repeat != 'off',
-              ),
-          ],
+            ),
+          ),
         ),
         if (d.supports(Capability.volume) ||
             d.supports(Capability.volumeStep) ||

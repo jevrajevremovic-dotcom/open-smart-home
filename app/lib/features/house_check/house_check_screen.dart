@@ -59,6 +59,10 @@ class _HouseCheckScreenState extends ConsumerState<HouseCheckScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SegmentedButton<HouseCheckMode>(
+                    direction: largeText(context)
+                        ? Axis.vertical
+                        : Axis.horizontal,
+                    style: segmentStyle(context),
                     key: const Key('houseCheckMode'),
                     segments: [
                       ButtonSegment(

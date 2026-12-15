@@ -1,3 +1,4 @@
+import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/weekday_picker.dart';
 
 import 'package:flutter/material.dart';
@@ -683,6 +684,10 @@ class _TriggerDialogState extends ConsumerState<_TriggerDialog> {
                   ),
                   const SizedBox(height: 12),
                   SegmentedButton<bool>(
+                    direction: largeText(context)
+                        ? Axis.vertical
+                        : Axis.horizontal,
+                    style: segmentStyle(context),
                     segments: [
                       ButtonSegment(
                         value: true,
@@ -715,6 +720,10 @@ class _TriggerDialogState extends ConsumerState<_TriggerDialog> {
                 ],
                 _TriggerKind.sun => [
                   SegmentedButton<bool>(
+                    direction: largeText(context)
+                        ? Axis.vertical
+                        : Axis.horizontal,
+                    style: segmentStyle(context),
                     segments: [
                       ButtonSegment(
                         value: false,

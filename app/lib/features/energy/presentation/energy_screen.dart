@@ -56,6 +56,10 @@ class EnergyScreen extends ConsumerWidget {
                     const _CurrentPower(),
                     const SizedBox(height: 8),
                     SegmentedButton<EnergyRange>(
+                      direction: largeText(context)
+                          ? Axis.vertical
+                          : Axis.horizontal,
+                      style: segmentStyle(context),
                       segments: [
                         ButtonSegment(
                           value: EnergyRange.today,

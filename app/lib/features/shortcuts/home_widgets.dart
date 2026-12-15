@@ -161,9 +161,9 @@ Map<String, Map<String, Object?>?> homeWidgetPayloads(
             : l10n.widgetOpen(summary.openingIds.length),
         if (unlocked > 0) l10n.widgetUnlocked(unlocked) else l10n.widgetLocked,
         if (alarm != null)
-          '🛡 ${DevicePresentation.status(l10n, alarm)}'
+          '${l10n.kioskToolAlarm}: ${DevicePresentation.status(l10n, alarm)}'
         else if (summary.averageTemperature != null)
-          '🌡 ${deg(summary.averageTemperature!)}',
+          '${l10n.summaryTemperature}: ${deg(summary.averageTemperature!)}',
       ],
       'updated': updated,
     },

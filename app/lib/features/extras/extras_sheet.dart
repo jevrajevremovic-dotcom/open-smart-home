@@ -1,3 +1,5 @@
+import '../../core/widgets/responsive.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -172,7 +174,9 @@ class _ExtrasSheet extends ConsumerWidget {
               child: SingleChildScrollView(
                 child: LayoutBuilder(
                   builder: (context, c) {
-                    final perRow = c.maxWidth >= 560 ? 4 : 3;
+                    final perRow =
+                        (c.maxWidth >= 560 ? 4 : 3) -
+                        (largeText(context) ? 1 : 0);
                     final width = (c.maxWidth - 12 * (perRow - 1)) / perRow;
                     return Wrap(
                       spacing: 12,
@@ -234,7 +238,7 @@ class _ExtraTile extends StatelessWidget {
               Text(
                 extra.label,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

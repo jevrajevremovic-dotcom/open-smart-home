@@ -281,7 +281,7 @@ class _MomentCard extends ConsumerWidget {
           children: [
             if (item.picture case final p?)
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
                   child: _Picture(id: p.id, fit: BoxFit.contain),

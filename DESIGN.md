@@ -232,7 +232,7 @@ Flat by default. Depth is tonal: white cards on a linen page (light), warm dark 
 
 Soft rounded rectangles in a few deliberate sizes: cards 24px, device tiles 18px (a little squarer than cards, so controls and places read differently), fields, list items and snack bars 16px, dialogs 28px. Buttons, chips, segmented controls and navigation indicators are full pills. Icon badges on tiles are circles.
 
-Known drift: several wall-panel widgets use one-off radii (22, 20, 14). New work uses the scale above; align those when touched.
+With text at 150 % or more (`largeText`) side-by-side choices and tiles stack, so words wrap between and never inside; stacked segments take a 16px box instead of the pill (`segmentStyle`).
 
 ## Components
 

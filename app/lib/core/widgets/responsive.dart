@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 /// Width classes, aligned with Material 3 window size classes.
 enum WindowSize {
@@ -34,6 +34,21 @@ enum WindowSize {
 
   bool get usesNavigationRail => this != compact;
 }
+
+/// Text set to about 1.5× or more: side-by-side layouts stack, so words
+/// wrap between, not inside.
+bool largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) >= 15;
+
+/// With [largeText] the segments stand under each other: a rounded box
+/// instead of a pill, whose curve would cut the first and last, and each
+/// tall enough for a finger.
+ButtonStyle? segmentStyle(BuildContext context) => largeText(context)
+    ? SegmentedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        minimumSize: const Size(48, 52),
+      )
+    : null;
 
 /// The only place breakpoint values are defined.
 abstract final class Breakpoints {
@@ -86,7 +101,7 @@ class TileWrap extends StatelessWidget {
             children: children,
           );
         }
-        final half = (width - spacing) / 2;
+        final half = largeText(context) ? width : (width - spacing) / 2;
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,

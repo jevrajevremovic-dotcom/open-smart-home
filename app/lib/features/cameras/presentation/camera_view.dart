@@ -1,3 +1,5 @@
+import '../../../core/widgets/responsive.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -168,6 +170,8 @@ class _CameraDetailState extends ConsumerState<CameraDetail> {
       children: [
         if (canStream) ...[
           SegmentedButton<bool>(
+            direction: largeText(context) ? Axis.vertical : Axis.horizontal,
+            style: segmentStyle(context),
             key: const Key('cameraMode'),
             segments: [
               ButtonSegment(
@@ -187,7 +191,7 @@ class _CameraDetailState extends ConsumerState<CameraDetail> {
           const SizedBox(height: 12),
         ],
         ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           child: AspectRatio(
             aspectRatio: 16 / 9,
             child: _live

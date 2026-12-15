@@ -36,8 +36,10 @@ class AppShell extends StatelessWidget {
             body: child,
             // Labels grow with the font size only so far that they still
             // fit; the icons and tooltips carry the rest.
+            // Five labels in one row: on a narrow phone any larger and
+            // "Podešavanja" breaks in two (the long press shows it big).
             bottomNavigationBar: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.15,
+              maxScaleFactor: constraints.maxWidth < 400 ? 1 : 1.15,
               child: NavigationBar(
                 selectedIndex: index,
                 onDestinationSelected: onSelect,

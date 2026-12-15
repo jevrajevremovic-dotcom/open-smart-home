@@ -48,6 +48,8 @@ class _KioskAlarmDialog extends ConsumerWidget {
       ),
       child: AlertDialog(
         key: const Key('kioskAlarmDialog'),
+        // A phone on its side is lower than the controls.
+        scrollable: true,
         title: Text(alarm?.name ?? l10n.alarmArmTitle),
         content: SizedBox(
           width: 520,

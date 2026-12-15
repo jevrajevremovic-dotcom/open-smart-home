@@ -192,7 +192,7 @@ class _KioskWakeWordListenerState extends ConsumerState<KioskWakeWordListener> {
     return _speakText(
       speech,
       shown: speech.isEmpty
-          ? (a.reply.isError ? l10n.assistNotUnderstood : '✓')
+          ? (a.reply.isError ? l10n.assistNotUnderstood : l10n.done)
           : speech,
     );
   }

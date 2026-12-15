@@ -1,3 +1,4 @@
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/card_chips.dart';
 
 import 'package:flutter/material.dart';
@@ -251,6 +252,8 @@ class _TimerSheetState extends State<_TimerSheet> {
             Text(l10n.timerSet, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             SegmentedButton<bool>(
+              direction: largeText(context) ? Axis.vertical : Axis.horizontal,
+              style: segmentStyle(context),
               segments: [
                 ButtonSegment(
                   value: false,

@@ -1,3 +1,5 @@
+import '../../../core/widgets/responsive.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +18,8 @@ class LanguageSelector extends ConsumerWidget {
     final l10n = context.l10n;
     final current = ref.watch(localeProvider);
     return SegmentedButton<String>(
+      direction: largeText(context) ? Axis.vertical : Axis.horizontal,
+      style: segmentStyle(context),
       segments: [
         ButtonSegment(value: _system, label: Text(l10n.languageSystem)),
         ButtonSegment(
@@ -45,6 +49,8 @@ class ThemeModeSelector extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return SegmentedButton<ThemeMode>(
+      direction: largeText(context) ? Axis.vertical : Axis.horizontal,
+      style: segmentStyle(context),
       segments: [
         ButtonSegment(
           value: ThemeMode.system,

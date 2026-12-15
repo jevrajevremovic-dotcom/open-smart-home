@@ -133,7 +133,7 @@ class _QuickControl extends ConsumerWidget {
       key: ValueKey('kioskQuick-${bundle.key}'),
       color: on ? accent.container : scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: on ? Colors.transparent : scheme.outlineVariant,
         ),

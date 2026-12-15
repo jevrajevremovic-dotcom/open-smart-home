@@ -206,7 +206,7 @@ class _AssistSheetState extends ConsumerState<AssistSheet> {
       _messages.add(
         _Message(
           reply.speech.isEmpty
-              ? (reply.isError ? l10n.assistNotUnderstood : '✓')
+              ? (reply.isError ? l10n.assistNotUnderstood : l10n.done)
               : reply.speech,
           fromUser: false,
           error: reply.isError,

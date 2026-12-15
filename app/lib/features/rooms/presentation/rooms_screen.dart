@@ -1,3 +1,5 @@
+import '../../../core/widgets/responsive.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -74,11 +76,19 @@ class RoomsScreen extends ConsumerWidget {
               onPressed: () => context.push(AppRoutes.addDevice),
               icon: const Icon(Icons.add),
             ),
-          TextButton.icon(
-            onPressed: () => context.push(AppRoutes.allDevices),
-            icon: const Icon(Icons.list),
-            label: Text(l10n.allDevices),
-          ),
+          // With large text the words would push the title out.
+          if (largeText(context))
+            IconButton(
+              tooltip: l10n.allDevices,
+              onPressed: () => context.push(AppRoutes.allDevices),
+              icon: const Icon(Icons.list),
+            )
+          else
+            TextButton.icon(
+              onPressed: () => context.push(AppRoutes.allDevices),
+              icon: const Icon(Icons.list),
+              label: Text(l10n.allDevices),
+            ),
         ],
       ),
       body: MockModeBanner(

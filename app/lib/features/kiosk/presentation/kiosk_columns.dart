@@ -1,3 +1,4 @@
+import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/card_chips.dart';
 import '../../extras/week_wrapped.dart';
 
@@ -633,7 +634,11 @@ class _Sidebar extends ConsumerWidget {
         LayoutBuilder(
           builder: (context, c) {
             const gap = 8.0;
-            final perRow = c.maxWidth >= 240 ? 3 : 2;
+            final perRow = largeText(context)
+                ? 2
+                : c.maxWidth >= 240
+                ? 3
+                : 2;
             final width = (c.maxWidth - gap * (perRow - 1)) / perRow;
             return Wrap(
               spacing: gap,
@@ -659,10 +664,10 @@ class _Sidebar extends ConsumerWidget {
         // Search = ask Assist (by text or by voice).
         Material(
           color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           child: InkWell(
             key: const Key('kioskAssist'),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             onTap: () => showAssist(context),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
@@ -694,7 +699,8 @@ class _Sidebar extends ConsumerWidget {
         if (scenes.isNotEmpty) ...[
           label(l10n.scenesTitle),
           SizedBox(
-            height: 104,
+            // The circle and two lines of its name, as large as set.
+            height: 68 + MediaQuery.textScalerOf(context).scale(18) * 2,
             // A faded edge says there are more to the side.
             child: EdgeFade(
               child: ListView(
@@ -812,10 +818,10 @@ class _PersonButton extends ConsumerWidget {
       label: name == null ? null : context.l10n.kioskPersonButton(name),
       child: InkWell(
         key: ValueKey('kioskPerson-$personId'),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => ref.read(kioskUserProvider.notifier).toggle(personId),
         child: SizedBox(
-          width: 64,
+          width: largeText(context) ? 112 : 64,
           child: Column(
             children: [
               AnimatedContainer(
@@ -926,7 +932,8 @@ class _SceneCircle extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return SizedBox(
-      width: 80,
+      // Room for the word too, not only the circle.
+      width: largeText(context) ? 128 : 80,
       child: Column(
         children: [
           Material(
@@ -1254,9 +1261,9 @@ class _HomeRow extends ConsumerWidget {
       child: Material(
         key: const Key('kioskColumnsHome'),
         color: selected ? scheme.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: () {
             ref.read(kioskColumnsRoomProvider.notifier).select(null);
             ref.read(kioskColumnsDeviceProvider.notifier).select(null);
@@ -1308,9 +1315,9 @@ class _RoomRow extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: selected ? scheme.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: () {
             ref.read(kioskColumnsRoomProvider.notifier).select(roomId);
             ref.read(kioskColumnsDeviceProvider.notifier).select(null);
@@ -1631,11 +1638,14 @@ class _AccessoryCardState extends ConsumerState<_AccessoryCard> {
         ref.read(kioskColumnsDeviceProvider.notifier).select(group.key);
     return Material(
       key: ValueKey('kioskColumnsDevice-${group.key}'),
-      color: scheme.surface,
+      // White on the linen page, as every card.
+      color: scheme.brightness == Brightness.light
+          ? scheme.surfaceContainerLow
+          : scheme.surface,
       elevation: selected ? 3 : 0,
       shadowColor: scheme.shadow.withValues(alpha: 0.2),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppTheme.tileRadius),
         side: BorderSide(
           color: selected ? scheme.primary : scheme.outlineVariant,
           width: selected ? 2 : 1,
@@ -1791,7 +1801,7 @@ class _CameraCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: Stack(
@@ -1998,7 +2008,7 @@ class _WeekEnergyCard extends ConsumerWidget {
       margin: EdgeInsets.zero,
       color: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         side: BorderSide(color: scheme.outlineVariant),
       ),
       child: Padding(

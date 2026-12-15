@@ -14,13 +14,14 @@ class PersonAvatar extends ConsumerWidget {
   final String personId;
   final double size;
 
+  /// White initials keep 4.5:1 on each of these.
   static const _palette = [
-    Color(0xFF3D7BFF),
-    Color(0xFFB065E8),
-    Color(0xFF2DBE6C),
-    Color(0xFFFF7A45),
-    Color(0xFF1FB5C9),
-    Color(0xFFE5487D),
+    Color(0xFF2C5FD0),
+    Color(0xFF8A43C0),
+    Color(0xFF177A3C),
+    Color(0xFFB8430F),
+    Color(0xFF0D7280),
+    Color(0xFFBE2A5E),
   ];
 
   @override
@@ -43,6 +44,10 @@ class PersonAvatar extends ConsumerWidget {
     final color = _palette[person.id.hashCode.abs() % _palette.length];
     final status = DevicePresentation.status(l10n, person);
     final badge = size * 0.38;
+    final scheme = Theme.of(context).colorScheme;
+    // Away: a pale fill with dark initials, rather than everything faded
+    // until the letters cannot be read.
+    final faded = !home && bytes == null;
 
     return Tooltip(
       message: '${person.name}: $status',
@@ -55,16 +60,29 @@ class PersonAvatar extends ConsumerWidget {
             children: [
               Positioned.fill(
                 child: Opacity(
-                  opacity: home ? 1 : 0.55,
+                  opacity: home || bytes == null ? 1 : 0.55,
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: color,
+                      color: faded
+                          ? Color.alphaBlend(
+                              color.withValues(alpha: 0.18),
+                              scheme.surfaceContainerHigh,
+                            )
+                          : color,
                       border: Border.all(color: Colors.white, width: 2),
                       image: bytes == null
                           ? null
                           : DecorationImage(
-                              image: MemoryImage(bytes),
+                              image: ResizeImage(
+                                MemoryImage(bytes),
+                                width:
+                                    (size *
+                                            MediaQuery.devicePixelRatioOf(
+                                              context,
+                                            ))
+                                        .round(),
+                              ),
                               fit: BoxFit.cover,
                             ),
                     ),
@@ -74,7 +92,7 @@ class PersonAvatar extends ConsumerWidget {
                         : Text(
                             initials,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: faded ? scheme.onSurface : Colors.white,
                               fontWeight: FontWeight.w600,
                               fontSize: size * 0.36,
                             ),

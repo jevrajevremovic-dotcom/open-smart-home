@@ -22,6 +22,7 @@
 - Recepti i scene: razmak između kartica. Predlozi iz navika: dva najbolja, ostalo na „Prikaži još”; jedan predlog po radnji i samo ako se zaista dešava bar u polovini slučajeva.
 - Zigbee mapa na telefonu: nazivi uređaja su čitljivi. Ekran senzora više ne ponavlja istu vrednost dva puta, a „Zašto ne radi?” se ne prikazuje za osobe, scene i automatizacije.
 - Slike sa kamera i omoti albuma se dekoduju u veličini u kojoj se prikazuju (kadar 4K kamere zauzimao je 33 MB na svake dve sekunde); ceo ekran i dalje ima punu rezoluciju.
+- Krupan tekst (do 200 %): reči se više ne lome usred (meni „Još”, Energija, donja traka, zidni panel), izbori se slažu jedan ispod drugog, a nazivi soba staju cele. Telefon u položenom položaju: veliki klizač i prozor alarma staju na ekran, pa je dugme za paljenje uvek dostupno. Početna slova ukućana se čitaju i kad nisu kod kuće. Isti uglovi kartica na zidnom panelu kao u ostatku aplikacije; vidžet piše „Alarm” i „Unutra” umesto emodžija.
 - Ikonice umesto emodžija u „Ova nedelja” i „Priča za laku noć”; dupli razmak pre jedinica; pogrešan putokaz ka podešavanju spoljne adrese.
 
 ## [1.1.0] – 2026-11-09

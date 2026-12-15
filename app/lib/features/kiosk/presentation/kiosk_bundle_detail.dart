@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -61,10 +63,9 @@ class KioskBundleDetail extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            title.toUpperCase(),
+            title,
             style: theme.textTheme.labelLarge?.copyWith(
               color: scheme.onSurfaceVariant,
-              letterSpacing: 0.6,
             ),
           ),
           const SizedBox(height: 8),
@@ -134,7 +135,7 @@ class KioskBundleDetail extends ConsumerWidget {
                 child: KioskThermostatPanel(deviceId: main.id),
               )
             else
-              ...deviceControlsFor(main),
+              for (final w in deviceControlsFor(main)) CardChips(child: w),
           ]),
         if (actions.isNotEmpty)
           section(l10n.kioskBundleActions, [

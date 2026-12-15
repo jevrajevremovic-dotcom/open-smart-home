@@ -91,11 +91,14 @@ class PersonAvatar extends ConsumerWidget {
                         ? null
                         : Text(
                             initials,
-                            style: TextStyle(
-                              color: faded ? scheme.onSurface : Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: size * 0.36,
-                            ),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: faded
+                                      ? scheme.onSurface
+                                      : Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: size * 0.36,
+                                ),
                           ),
                   ),
                 ),

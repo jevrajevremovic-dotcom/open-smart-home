@@ -285,14 +285,31 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                            child: IconButton.filledTonal(
-                              key: const Key('kioskColumnsMenu'),
-                              tooltip: context.l10n.navRooms,
-                              icon: const Icon(Icons.menu),
-                              onPressed: () =>
-                                  _scaffold.currentState?.openDrawer(),
+                          // The row belongs to the page under it.
+                          ColoredBox(
+                            color: scheme.brightness == Brightness.light
+                                ? scheme.surface
+                                : scheme.surfaceContainerLowest,
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    8,
+                                    12,
+                                    0,
+                                  ),
+                                  child: IconButton.filledTonal(
+                                    key: const Key('kioskColumnsMenu'),
+                                    tooltip: context.l10n.navRooms,
+                                    icon: const Icon(Icons.menu),
+                                    onPressed: () =>
+                                        _scaffold.currentState?.openDrawer(),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                           Expanded(child: middle),
@@ -1044,7 +1061,9 @@ class _OverviewCalendar extends ConsumerWidget {
       final theme = Theme.of(context);
       final l10n = context.l10n;
       final size = MediaQuery.sizeOf(context);
-      final wide = size.width >= 760;
+      // Two halves need their full size: on an upright tablet the grid
+      // would shrink below a finger.
+      final wide = size.width >= 900;
       final header = Row(
         children: [
           Expanded(
@@ -1498,7 +1517,11 @@ class _RoomColumn extends ConsumerWidget {
                 for (final (i, g) in accessories.indexed)
                   SizedBox(
                     width: width,
-                    height: 148,
+                    // Taller with larger text: a two-line name is never cut.
+                    height: math.max(
+                      148,
+                      64 + MediaQuery.textScalerOf(context).scale(70),
+                    ),
                     // The room's cards arrive as a wave.
                     child: StaggeredEntrance(
                       index: i,
@@ -1638,10 +1661,8 @@ class _AccessoryCardState extends ConsumerState<_AccessoryCard> {
         ref.read(kioskColumnsDeviceProvider.notifier).select(group.key);
     return Material(
       key: ValueKey('kioskColumnsDevice-${group.key}'),
-      // White on the linen page, as every card.
-      color: scheme.brightness == Brightness.light
-          ? scheme.surfaceContainerLow
-          : scheme.surface,
+      // As every card on the panel: white on linen, or the night card.
+      color: scheme.surfaceContainerLow,
       elevation: selected ? 3 : 0,
       shadowColor: scheme.shadow.withValues(alpha: 0.2),
       shape: RoundedRectangleBorder(
@@ -1966,7 +1987,7 @@ class _DetailColumn extends ConsumerWidget {
           if (climate)
             SizedBox(height: 440, child: KioskThermostatPanel(deviceId: d.id))
           else
-            ...deviceControlsFor(d),
+            for (final w in deviceControlsFor(d)) CardChips(child: w),
           // A sensor's last day (or week) as a chart.
           if (d.kind.isSensor || d.state.numericValue != null) ...[
             const SizedBox(height: 16),

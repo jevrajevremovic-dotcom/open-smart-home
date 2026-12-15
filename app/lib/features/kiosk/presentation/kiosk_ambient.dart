@@ -257,7 +257,10 @@ class _NightClock extends ConsumerWidget {
 }
 
 class _Clock extends ConsumerWidget {
-  const _Clock({this.size = 132});
+  const _Clock({this.size = 132, this.start = false});
+
+  /// The date under the clock's left edge, not its middle.
+  final bool start;
 
   final double size;
 
@@ -267,6 +270,9 @@ class _Clock extends ConsumerWidget {
     final locale = context.l10n.localeName;
     final theme = Theme.of(context);
     return Column(
+      crossAxisAlignment: start
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         Text(
           DateFormat.Hm(locale).format(now),
@@ -375,7 +381,10 @@ class _QuietHour extends ConsumerWidget {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(48, 32, 48, 32),
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.sizeOf(context).width < 600 ? 24 : 48,
+              vertical: 32,
+            ),
             child: Transform.translate(
               offset: shift,
               child: Column(
@@ -387,8 +396,14 @@ class _QuietHour extends ConsumerWidget {
                           padding: const EdgeInsets.only(right: 8),
                           child: PersonAvatar(personId: id, size: 36),
                         ),
-                      const Spacer(),
-                      const _Weather(),
+                      const SizedBox(width: 16),
+                      const Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: _Weather(),
+                        ),
+                      ),
                     ],
                   ),
                   Expanded(
@@ -742,18 +757,19 @@ class _Morning extends ConsumerWidget {
                   .isAfter(today))
             i.summary,
     ];
-    final heading = theme.textTheme.titleMedium?.copyWith(
-      color: _faint,
-      letterSpacing: 1.2,
-    );
+    final heading = theme.textTheme.titleMedium?.copyWith(color: _faint);
     final line = theme.textTheme.headlineSmall?.copyWith(
       color: _bright,
       fontWeight: FontWeight.w300,
     );
+    final size = MediaQuery.sizeOf(context);
+    final upright = size.height > size.width;
     // No width limit: the FittedBox around scales the whole day down.
     return KeyedSubtree(
       key: const Key('aodMorning'),
-      child: Row(
+      child: Flex(
+        // Upright: the day under the clock, or both would shrink to fit.
+        direction: upright ? Axis.vertical : Axis.horizontal,
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -769,12 +785,12 @@ class _Morning extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const _Clock(),
+              const _Clock(start: true),
               const SizedBox(height: 20),
               const _Weather(withRange: true),
             ],
           ),
-          const SizedBox(width: 72),
+          const SizedBox.square(dimension: 72),
           SizedBox(
             width: 420,
             child: Column(
@@ -784,7 +800,7 @@ class _Morning extends ConsumerWidget {
                 if (events.isEmpty && reminders.isEmpty)
                   Text(l10n.morningNothing, style: line),
                 if (events.isNotEmpty) ...[
-                  Text(l10n.morningToday.toUpperCase(), style: heading),
+                  Text(l10n.morningToday, style: heading),
                   const SizedBox(height: 8),
                   for (final e in events.take(5))
                     Padding(
@@ -802,7 +818,7 @@ class _Morning extends ConsumerWidget {
                   const SizedBox(height: 16),
                 ],
                 if (reminders.isNotEmpty) ...[
-                  Text(l10n.morningReminders.toUpperCase(), style: heading),
+                  Text(l10n.morningReminders, style: heading),
                   const SizedBox(height: 8),
                   for (final r in reminders.take(5))
                     Padding(

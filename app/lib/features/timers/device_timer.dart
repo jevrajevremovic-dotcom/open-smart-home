@@ -1,3 +1,5 @@
+import '../../core/widgets/card_chips.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -265,23 +267,25 @@ class _TimerSheetState extends State<_TimerSheet> {
               onSelectionChanged: (s) => setState(() => _turnOn = s.first),
             ),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in _options)
-                  ActionChip(
-                    key: ValueKey('timer-$m'),
-                    label: Text(
-                      m < 60
-                          ? l10n.durationMinutes(m)
-                          : l10n.timerHours(m ~/ 60),
+            CardChips(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in _options)
+                    ActionChip(
+                      key: ValueKey('timer-$m'),
+                      label: Text(
+                        m < 60
+                            ? l10n.durationMinutes(m)
+                            : l10n.timerHours(m ~/ 60),
+                      ),
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .pop((Duration(minutes: m), _turnOn)),
                     ),
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .pop((Duration(minutes: m), _turnOn)),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             Text(l10n.timerHint, style: Theme.of(context).textTheme.bodySmall),

@@ -207,7 +207,7 @@ Future<void> showWeekWrapped(BuildContext context) => showDialog<void>(
 );
 
 /// One card of the story.
-typedef _Story = ({String emoji, String title, num? value, String? caption});
+typedef _Story = ({IconData icon, String title, num? value, String? caption});
 
 class _WrappedScreen extends ConsumerStatefulWidget {
   const _WrappedScreen();
@@ -235,21 +235,21 @@ class _WrappedScreenState extends ConsumerState<_WrappedScreen> {
         : s.arrivals.entries.reduce((a, b) => b.value > a.value ? b : a);
     return [
       (
-        emoji: '🏡',
+        icon: Icons.home_outlined,
         title: l10n.wrappedIntro,
         value: null,
         caption: l10n.wrappedIntroCaption,
       ),
       if (s.doorOpenings > 0)
         (
-          emoji: '🚪',
+          icon: Icons.sensor_door_outlined,
           title: l10n.wrappedDoors,
           value: s.doorOpenings,
           caption: s.topDoor == null ? null : l10n.wrappedTopDoor(s.topDoor!),
         ),
       if (s.lightsOn > 0)
         (
-          emoji: '💡',
+          icon: Icons.lightbulb_outline,
           title: l10n.wrappedLights,
           value: s.lightsOn,
           caption: s.topLight == null
@@ -258,42 +258,42 @@ class _WrappedScreenState extends ConsumerState<_WrappedScreen> {
         ),
       if (topArrival != null)
         (
-          emoji: '👋',
+          icon: Icons.waving_hand_outlined,
           title: l10n.wrappedArrivals,
           value: s.arrivals.values.fold<int>(0, (a, b) => a + b),
           caption: l10n.wrappedTopArrival(topArrival.key, topArrival.value),
         ),
       if (s.unlocks > 0)
         (
-          emoji: '🔑',
+          icon: Icons.key_outlined,
           title: l10n.wrappedUnlocks,
           value: s.unlocks,
           caption: null,
         ),
       if (s.doorbell > 0)
         (
-          emoji: '🔔',
+          icon: Icons.notifications_none,
           title: l10n.wrappedDoorbell,
           value: s.doorbell,
           caption: null,
         ),
       if (s.longestOpen case (final name, final open, final light))
         (
-          emoji: light ? '🕯️' : '🪟',
+          icon: light ? Icons.light_mode_outlined : Icons.window_outlined,
           title: light ? l10n.wrappedLongestOn : l10n.wrappedLongestOpen,
           value: null,
           caption: '$name · ${wrappedDuration(l10n, open)}',
         ),
       if (s.busiestDay != null)
         (
-          emoji: '📅',
+          icon: Icons.calendar_month_outlined,
           title: l10n.wrappedBusiestDay,
           value: null,
           caption: _weekdayName(l10n.localeName, s.busiestDay!),
         ),
       if (s.thisWeekKwh != null)
         (
-          emoji: '⚡',
+          icon: Icons.bolt,
           title: l10n.wrappedEnergy,
           value: double.parse(s.thisWeekKwh!.toStringAsFixed(1)),
           caption: s.lastWeekKwh == null
@@ -301,7 +301,7 @@ class _WrappedScreenState extends ConsumerState<_WrappedScreen> {
               : l10n.wrappedEnergyLastWeek(s.lastWeekKwh!.toStringAsFixed(1)),
         ),
       (
-        emoji: '✨',
+        icon: Icons.auto_awesome_outlined,
         title: l10n.wrappedOutro,
         value: null,
         caption: l10n.wrappedOutroCaption,
@@ -386,28 +386,36 @@ class _WrappedScreenState extends ConsumerState<_WrappedScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onTap: () => _pages.previousPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
+                        child: Semantics(
+                          button: true,
+                          label: l10n.wrappedPrevious,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTap: () => _pages.previousPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
-                        child: GestureDetector(
-                          key: const Key('wrappedNext'),
-                          behavior: HitTestBehavior.translucent,
-                          onTap: () {
-                            if (_page == stories.length - 1) {
-                              Navigator.of(context).pop();
-                            } else {
-                              _pages.nextPage(
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeOut,
-                              );
-                            }
-                          },
+                        child: Semantics(
+                          button: true,
+                          label: l10n.wrappedNext,
+                          child: GestureDetector(
+                            key: const Key('wrappedNext'),
+                            behavior: HitTestBehavior.translucent,
+                            onTap: () {
+                              if (_page == stories.length - 1) {
+                                Navigator.of(context).pop();
+                              } else {
+                                _pages.nextPage(
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOut,
+                                );
+                              }
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -461,7 +469,7 @@ class _StoryCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(story.emoji, style: const TextStyle(fontSize: 72)),
+                Icon(story.icon, size: 80, color: Colors.white),
                 const SizedBox(height: 24),
                 Text(
                   story.title,

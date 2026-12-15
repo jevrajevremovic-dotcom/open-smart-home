@@ -63,18 +63,29 @@ final openHabitsProvider = Provider.autoDispose<List<HabitSuggestion>>((ref) {
 });
 
 /// "From your habits": above the automations, only when there are any.
-class HabitSuggestionsSection extends ConsumerWidget {
+class HabitSuggestionsSection extends ConsumerStatefulWidget {
   const HabitSuggestionsSection({super.key});
 
+  /// The rest waits behind "Show more": the automations come first.
+  static const shownAtFirst = 2;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HabitSuggestionsSection> createState() =>
+      _HabitSuggestionsSectionState();
+}
+
+class _HabitSuggestionsSectionState
+    extends ConsumerState<HabitSuggestionsSection> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final habits = ref.watch(openHabitsProvider);
     if (habits.isEmpty) return const SizedBox.shrink();
     return Card(
       key: const Key('habitSuggestions'),
-      color: theme.colorScheme.secondaryContainer,
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -86,7 +97,23 @@ class HabitSuggestionsSection extends ConsumerWidget {
               title: Text(l10n.habitsTitle, style: theme.textTheme.titleMedium),
               subtitle: Text(l10n.habitsHint),
             ),
-            for (final h in habits) _HabitTile(habit: h),
+            for (final h
+                in _all
+                    ? habits
+                    : habits.take(HabitSuggestionsSection.shownAtFirst))
+              _HabitTile(habit: h),
+            if (!_all && habits.length > HabitSuggestionsSection.shownAtFirst)
+              Align(
+                child: TextButton(
+                  key: const Key('habitsMore'),
+                  onPressed: () => setState(() => _all = true),
+                  child: Text(
+                    l10n.habitsMore(
+                      habits.length - HabitSuggestionsSection.shownAtFirst,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

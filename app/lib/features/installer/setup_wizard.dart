@@ -1,3 +1,5 @@
+import '../../app/theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +99,7 @@ class _InstallerSetupScreenState extends ConsumerState<InstallerSetupScreen> {
       children: [
         Icon(
           ok ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: ok ? Colors.green.shade600 : scheme.onSurfaceVariant,
+          color: ok ? context.statusColors.ok : scheme.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
         Expanded(child: Text(text)),

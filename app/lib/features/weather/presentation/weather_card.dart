@@ -260,7 +260,7 @@ class WeatherCard extends StatelessWidget {
         '${l10n.summaryHumidity} ${formatNumber(locale, now.humidity!, unit: '%')}',
       if (now.windSpeed != null)
         '${l10n.weatherWind} ${formatNumber(locale, now.windSpeed!, unit: now.windSpeedUnit)}',
-    ].join(' · ');
+    ];
 
     return Card.outlined(
       key: ValueKey('weather-${report.source.name}'),
@@ -310,7 +310,14 @@ class WeatherCard extends StatelessWidget {
                               style: theme.textTheme.titleMedium,
                             ),
                             if (details.isNotEmpty)
-                              Text(details, style: theme.textTheme.bodySmall),
+                              // Each value on its own, so a unit (km/h) never breaks.
+                              Wrap(
+                                spacing: 10,
+                                children: [
+                                  for (final x in details)
+                                    Text(x, style: theme.textTheme.bodySmall),
+                                ],
+                              ),
                           ],
                         ),
                       ),

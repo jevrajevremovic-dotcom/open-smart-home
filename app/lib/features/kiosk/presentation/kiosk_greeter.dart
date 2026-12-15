@@ -249,6 +249,7 @@ class _Welcome extends ConsumerWidget {
                   ),
                   IconButton(
                     key: const Key('kioskWelcomeClose'),
+                    tooltip: context.l10n.close,
                     onPressed: onClose,
                     icon: const Icon(Icons.close),
                   ),

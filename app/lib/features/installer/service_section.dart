@@ -276,6 +276,7 @@ class ServiceSection extends ConsumerWidget {
             label: Text(l10n.serviceSend),
           ),
         ),
+        const SizedBox(height: 8),
         Text(
           l10n.serviceCopyHint,
           style: theme.textTheme.bodySmall?.copyWith(

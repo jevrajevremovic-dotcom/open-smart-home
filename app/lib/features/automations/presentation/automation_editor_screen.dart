@@ -1,6 +1,7 @@
+import '../../../core/widgets/weekday_picker.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../core/widgets/status_widgets.dart';
@@ -270,7 +271,6 @@ class _AutomationEditorScreenState
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final locale = l10n.localeName;
 
     Widget header(String text, [String? hint]) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 8),
@@ -341,22 +341,11 @@ class _AutomationEditorScreenState
             label: Text(l10n.autoAddTrigger),
           ),
           header(l10n.autoOnlyIf, l10n.autoOnlyIfHint),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var d = 1; d <= 7; d++)
-                FilterChip(
-                  key: ValueKey('autoDay-$d'),
-                  label: Text(
-                    DateFormat.E(locale).format(DateTime(2024, 1, d)),
-                  ),
-                  selected: _weekdays.contains(d),
-                  onSelected: (v) => setState(
-                    () => v ? _weekdays.add(d) : _weekdays.remove(d),
-                  ),
-                ),
-            ],
+          WeekdayPicker(
+            keyPrefix: 'autoDay',
+            selected: _weekdays,
+            onChanged: (d, on) =>
+                setState(() => on ? _weekdays.add(d) : _weekdays.remove(d)),
           ),
           if (_weekdays.isEmpty)
             Padding(
@@ -451,7 +440,7 @@ String triggerLabel(BuildContext context, WidgetRef ref, AutomationTrigger t) {
   return switch (t) {
     TimeTrigger(:final hour, :final minute) => _clock(context, hour, minute),
     DeviceTrigger(:final entityId, :final toState) =>
-      '${_deviceName(ref, entityId)} → '
+      '${_deviceName(ref, entityId)}: '
           '${historyStateLabel(l10n, toState, _kind(ref, entityId))}',
     NumericTrigger(:final entityId, :final above, :final threshold) =>
       '${_deviceName(ref, entityId)} ${above ? '>' : '<'} ${_num(threshold)}'

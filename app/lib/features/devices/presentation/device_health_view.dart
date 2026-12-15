@@ -55,6 +55,15 @@ String healthIssueLabel(
   HealthIssue.lowBattery => l10n.healthLowBattery,
 };
 
+/// Whether [d] is a thing that can lose its connection: not a person, a
+/// scene, an automation or a helper that lives in Home Assistant itself.
+bool canBreakDown(SmartHomeDevice d) =>
+    !d.kind.isRoutine &&
+    d.kind != DeviceKind.person &&
+    d.kind != DeviceKind.todoList &&
+    d.kind != DeviceKind.weather &&
+    d.protocol != DeviceProtocol.virtual;
+
 /// "Why doesn't it work?" on the device screen: the problems found, each
 /// with what to do; or one quiet line when all is well.
 class DeviceHealthSection extends ConsumerWidget {

@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -107,18 +109,20 @@ class _CheapRunSectionState extends ConsumerState<CheapRunSection> {
                 ),
               ),
             ] else ...[
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final h in const [1, 2, 3, 4, 6])
-                    ChoiceChip(
-                      key: ValueKey('cheapRunHours-$h'),
-                      label: Text(l10n.priceHours(h)),
-                      selected: _hours == h,
-                      onSelected: (_) => setState(() => _hours = h),
-                    ),
-                ],
+              CardChips(
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final h in const [1, 2, 3, 4, 6])
+                      ChoiceChip(
+                        key: ValueKey('cheapRunHours-$h'),
+                        label: Text(l10n.priceHours(h)),
+                        selected: _hours == h,
+                        onSelected: (_) => setState(() => _hours = h),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
               Text(

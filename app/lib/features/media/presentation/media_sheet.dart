@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -68,32 +70,36 @@ class _MediaSheetState extends ConsumerState<MediaSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final id in ids)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: Consumer(
-                                builder: (context, ref, _) {
-                                  final p = ref.watch(deviceProvider(id));
-                                  if (p == null) return const SizedBox.shrink();
-                                  return ChoiceChip(
-                                    key: ValueKey('mediaPlayer-$id'),
-                                    avatar: Icon(
-                                      DevicePresentation.icon(p),
-                                      size: 18,
-                                    ),
-                                    label: Text(p.name),
-                                    selected: id == selected,
-                                    onSelected: (_) =>
-                                        setState(() => _selected = id),
-                                  );
-                                },
+                    child: CardChips(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final id in ids)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Consumer(
+                                  builder: (context, ref, _) {
+                                    final p = ref.watch(deviceProvider(id));
+                                    if (p == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return ChoiceChip(
+                                      key: ValueKey('mediaPlayer-$id'),
+                                      avatar: Icon(
+                                        DevicePresentation.icon(p),
+                                        size: 18,
+                                      ),
+                                      label: Text(p.name),
+                                      selected: id == selected,
+                                      onSelected: (_) =>
+                                          setState(() => _selected = id),
+                                    );
+                                  },
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

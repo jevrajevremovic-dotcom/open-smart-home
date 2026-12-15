@@ -1,3 +1,5 @@
+import '../../core/widgets/responsive.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -240,15 +242,17 @@ class _PaletteState extends ConsumerState<_Palette> {
                       ],
                     ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-              child: Text(
-                l10n.paletteKeys,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            // Keys mean something only where there is a keyboard.
+            if (WindowSize.of(context) != WindowSize.compact)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                child: Text(
+                  l10n.paletteKeys,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

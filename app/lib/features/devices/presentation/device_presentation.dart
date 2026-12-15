@@ -391,6 +391,7 @@ abstract final class DevicePresentation {
         'away' => l10n.presetAway,
         'sleep' => l10n.presetSleep,
         'eco' => l10n.presetEco,
+        'normal' => l10n.presetNormal,
         'comfort' => l10n.presetComfort,
         'boost' => l10n.presetBoost,
         'activity' => l10n.presetActivity,
@@ -465,7 +466,8 @@ String formatNumber(String locale, double value, {String? unit}) {
   final number = format.format(value);
   if (unit == null || unit.isEmpty) return number;
   // Degree-like units attach directly ("22,4 °C" keeps a space, "23°" not).
-  return unit == '°' ? '$number°' : '$number $unit';
+  final u = unit.trim(); // some callers and integrations pass ' %'
+  return u == '°' ? '$number°' : '$number $u';
 }
 
 String formatDateTime(String locale, DateTime time) {

@@ -5823,7 +5823,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkRemote => 'Remote address (away from home)';
 
   @override
-  String get checkRemoteNone => 'Not set up (Settings → Connection).';
+  String get checkRemoteNone =>
+      'Not set up (Settings → Server → Remote address).';
 
   @override
   String get checkRemoteFix =>
@@ -6136,5 +6137,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String serviceSendSubject(String brand) {
     return 'Diagnostics – $brand';
+  }
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get timerLess => 'One minute less';
+
+  @override
+  String get timerMore => 'One minute more';
+
+  @override
+  String get wrappedPrevious => 'Previous card';
+
+  @override
+  String get wrappedNext => 'Next card';
+
+  @override
+  String birthdayOn(String date) {
+    return 'Birthday $date';
+  }
+
+  @override
+  String weatherHighLow(String high, String low) {
+    return 'High $high, low $low';
+  }
+
+  @override
+  String get presetNormal => 'Normal';
+
+  @override
+  String habitsMore(int count) {
+    return 'Show $count more';
   }
 }

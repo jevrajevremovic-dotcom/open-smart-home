@@ -1,3 +1,5 @@
+import '../../app/theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -337,7 +339,7 @@ class _RestorePageState extends ConsumerState<_RestorePage> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(
                 _restored == b.name ? Icons.check_circle : Icons.devices,
-                color: _restored == b.name ? Colors.green.shade600 : null,
+                color: _restored == b.name ? context.statusColors.ok : null,
               ),
               title: Text(b.name),
               subtitle: Text(

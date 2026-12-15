@@ -132,7 +132,7 @@ void main() {
     await tester.tap(weak);
     await settle(tester, 3);
     expect(find.byKey(const Key('zigbeeNode')), findsOneWidget);
-    expect(find.text('↔ Utičnica hodnik: LQI 38'), findsOneWidget);
+    expect(find.text('Utičnica hodnik: LQI 38'), findsOneWidget);
     await tester.ensureVisible(find.text(en.zigbeeOpenDevice));
     await tester.tap(find.text(en.zigbeeOpenDevice));
     await settle(tester, 6);

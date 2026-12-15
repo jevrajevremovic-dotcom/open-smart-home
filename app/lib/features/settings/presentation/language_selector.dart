@@ -119,7 +119,7 @@ class AccentSelector extends ConsumerWidget {
     final current = ref.watch(accentProvider);
     final scheme = Theme.of(context).colorScheme;
     return Wrap(
-      spacing: 12,
+      spacing: 8,
       runSpacing: 12,
       children: [
         for (final a in AppAccent.values)
@@ -135,8 +135,8 @@ class AccentSelector extends ConsumerWidget {
                 onTap: () => ref.read(accentProvider.notifier).set(a),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: accentColor(a) ?? const Color(0xFFB5521B),
                     shape: BoxShape.circle,

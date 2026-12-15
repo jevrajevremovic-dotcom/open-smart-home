@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -208,11 +210,16 @@ class _QuickControl extends ConsumerWidget {
                     icon: const Icon(Icons.play_arrow_rounded),
                   ),
                 if (toggle)
-                  Switch(
-                    key: ValueKey('kioskQuickSwitch-${d.id}'),
-                    value: d.state.isOn == true,
-                    onChanged: (v) =>
-                        run(d, v ? const TurnOn() : const TurnOff()),
+                  MergeSemantics(
+                    child: Semantics(
+                      label: d.name,
+                      child: Switch(
+                        key: ValueKey('kioskQuickSwitch-${d.id}'),
+                        value: d.state.isOn == true,
+                        onChanged: (v) =>
+                            run(d, v ? const TurnOn() : const TurnOff()),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -228,20 +235,22 @@ class _QuickControl extends ConsumerWidget {
               ),
             if (actions.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final a in actions)
-                    ActionChip(
-                      key: ValueKey('kioskQuickAction-${a.id}'),
-                      avatar: Icon(DevicePresentation.icon(a), size: 16),
-                      label: Text(bundle.shortName(a)),
-                      onPressed: a.available
-                          ? () => run(a, const Activate())
-                          : null,
-                    ),
-                ],
+              CardChips(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final a in actions)
+                      ActionChip(
+                        key: ValueKey('kioskQuickAction-${a.id}'),
+                        avatar: Icon(DevicePresentation.icon(a), size: 16),
+                        label: Text(bundle.shortName(a)),
+                        onPressed: a.available
+                            ? () => run(a, const Activate())
+                            : null,
+                      ),
+                  ],
+                ),
               ),
             ],
           ],

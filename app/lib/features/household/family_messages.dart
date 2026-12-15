@@ -1,3 +1,5 @@
+import '../../core/widgets/card_chips.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -236,24 +238,26 @@ class _ComposeDialogState extends ConsumerState<_ComposeDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ChoiceChip(
-                  key: const ValueKey('familyTo-all'),
-                  label: Text(l10n.familyMessageEveryone),
-                  selected: _to == null,
-                  onSelected: (_) => setState(() => _to = null),
-                ),
-                for (final id in people)
+            CardChips(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                   ChoiceChip(
-                    key: ValueKey('familyTo-$id'),
-                    label: Text(ref.watch(deviceProvider(id))?.name ?? id),
-                    selected: _to == id,
-                    onSelected: (_) => setState(() => _to = id),
+                    key: const ValueKey('familyTo-all'),
+                    label: Text(l10n.familyMessageEveryone),
+                    selected: _to == null,
+                    onSelected: (_) => setState(() => _to = null),
                   ),
-              ],
+                  for (final id in people)
+                    ChoiceChip(
+                      key: ValueKey('familyTo-$id'),
+                      label: Text(ref.watch(deviceProvider(id))?.name ?? id),
+                      selected: _to == id,
+                      onSelected: (_) => setState(() => _to = id),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             TextField(

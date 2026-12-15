@@ -1,3 +1,5 @@
+import '../../app/theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -173,7 +175,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ListTile(
                 key: ValueKey('recipeSaved-$id'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.check_circle, color: Colors.green),
+                leading: Icon(
+                  Icons.check_circle,
+                  color: context.statusColors.ok,
+                ),
                 title: Text(nameOf(id)),
                 onTap: _busy ? null : () => _edit(id),
                 trailing: IconButton(
@@ -189,12 +194,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           const SizedBox(height: 8),
           for (final k in RecipeKind.values)
             Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
                 key: ValueKey('recipe-${k.name}'),
                 leading: Icon(_icon(k), color: theme.colorScheme.primary),
                 title: Text(recipeTitle(l10n, k)),
                 subtitle: Text(recipeHint(l10n, k)),
-                isThreeLine: true,
                 onTap: _busy
                     ? null
                     : () => _open(

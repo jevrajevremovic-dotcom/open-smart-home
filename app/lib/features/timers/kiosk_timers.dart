@@ -1,3 +1,5 @@
+import '../../core/widgets/card_chips.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -306,19 +308,21 @@ class _TimerPickerState extends State<_TimerPicker> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final m in const [1, 3, 5, 10, 15, 30, 60])
-                ActionChip(
-                  key: ValueKey('timerPreset-$m'),
-                  label: Text(timerLabel(Duration(minutes: m))),
-                  onPressed: () =>
-                      Navigator.of(context).pop(Duration(minutes: m)),
-                ),
-            ],
+          CardChips(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final m in const [1, 3, 5, 10, 15, 30, 60])
+                  ActionChip(
+                    key: ValueKey('timerPreset-$m'),
+                    label: Text(timerLabel(Duration(minutes: m))),
+                    onPressed: () =>
+                        Navigator.of(context).pop(Duration(minutes: m)),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           Row(
@@ -326,6 +330,7 @@ class _TimerPickerState extends State<_TimerPicker> {
             children: [
               IconButton.filledTonal(
                 key: const Key('timerLess'),
+                tooltip: context.l10n.timerLess,
                 onPressed: _minutes > 1
                     ? () => setState(() => _minutes--)
                     : null,
@@ -342,6 +347,7 @@ class _TimerPickerState extends State<_TimerPicker> {
               ),
               IconButton.filledTonal(
                 key: const Key('timerMore'),
+                tooltip: context.l10n.timerMore,
                 onPressed: _minutes < 600
                     ? () => setState(() => _minutes++)
                     : null,

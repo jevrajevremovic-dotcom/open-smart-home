@@ -5856,7 +5856,8 @@ class AppLocalizationsSr extends AppLocalizations {
   String get checkRemote => 'Spoljna adresa (van kuće)';
 
   @override
-  String get checkRemoteNone => 'Nije podešena (Podešavanja → Veza).';
+  String get checkRemoteNone =>
+      'Nije podešena (Podešavanja → Server → Adresa van kuće).';
 
   @override
   String get checkRemoteFix =>
@@ -6174,6 +6175,42 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String serviceSendSubject(String brand) {
     return 'Dijagnostika – $brand';
+  }
+
+  @override
+  String get showPassword => 'Prikaži šifru';
+
+  @override
+  String get hidePassword => 'Sakrij šifru';
+
+  @override
+  String get timerLess => 'Minut manje';
+
+  @override
+  String get timerMore => 'Minut više';
+
+  @override
+  String get wrappedPrevious => 'Prethodna kartica';
+
+  @override
+  String get wrappedNext => 'Sledeća kartica';
+
+  @override
+  String birthdayOn(String date) {
+    return 'Rođendan $date';
+  }
+
+  @override
+  String weatherHighLow(String high, String low) {
+    return 'Najviše $high, najniže $low';
+  }
+
+  @override
+  String get presetNormal => 'Normalno';
+
+  @override
+  String habitsMore(int count) {
+    return 'Prikaži još $count';
   }
 }
 

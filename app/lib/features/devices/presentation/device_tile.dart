@@ -131,12 +131,17 @@ class _DeviceCardState extends ConsumerState<_DeviceCard> {
     final Widget? action = !device.available
         ? null
         : DevicePresentation.hasQuickToggle(device)
-        ? Switch(
-            value: device.state.isOn ?? false,
-            activeTrackColor: swatch?.icon,
-            onChanged: _busy || !live
-                ? null
-                : (on) => _run(on ? const TurnOn() : const TurnOff()),
+        ? MergeSemantics(
+            child: Semantics(
+              label: device.name,
+              child: Switch(
+                value: device.state.isOn ?? false,
+                activeTrackColor: swatch?.icon,
+                onChanged: _busy || !live
+                    ? null
+                    : (on) => _run(on ? const TurnOn() : const TurnOff()),
+              ),
+            ),
           )
         : DevicePresentation.hasQuickActivate(device)
         ? IconButton.filledTonal(

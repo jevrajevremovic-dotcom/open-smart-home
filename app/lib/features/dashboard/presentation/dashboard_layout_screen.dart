@@ -78,10 +78,15 @@ class DashboardLayoutScreen extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Switch(
-                        key: ValueKey('dashCard-${card.name}'),
-                        value: shown,
-                        onChanged: (v) => controller.setVisible(card, v),
+                      MergeSemantics(
+                        child: Semantics(
+                          label: dashboardCardLabel(l10n, card),
+                          child: Switch(
+                            key: ValueKey('dashCard-${card.name}'),
+                            value: shown,
+                            onChanged: (v) => controller.setVisible(card, v),
+                          ),
+                        ),
                       ),
                       // Without dragging (and for screen readers).
                       IconButton(

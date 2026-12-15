@@ -97,7 +97,7 @@ class _NowCard extends StatelessWidget {
     final today = report.daily.isEmpty ? null : report.daily.first;
     String t(double? v) => v == null ? '—' : formatNumber(locale, v, unit: '°');
     final details = [
-      if (today != null) '↑ ${t(today.high)}  ↓ ${t(today.low)}',
+      if (today != null) l10n.weatherHighLow(t(today.high), t(today.low)),
       if (now.humidity != null)
         '${l10n.summaryHumidity} ${formatNumber(locale, now.humidity!, unit: '%')}',
       if (now.windSpeed != null)

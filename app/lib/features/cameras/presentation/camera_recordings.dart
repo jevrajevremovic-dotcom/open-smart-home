@@ -210,7 +210,12 @@ class _Thumbnail extends ConsumerWidget {
         width: 72,
         height: 44,
         child: bytes?.value != null
-            ? Image.memory(bytes!.value!, fit: BoxFit.cover)
+            ? Image.memory(
+                bytes!.value!,
+                fit: BoxFit.cover,
+                cacheWidth: (72 * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+              )
             : ColoredBox(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Icon(

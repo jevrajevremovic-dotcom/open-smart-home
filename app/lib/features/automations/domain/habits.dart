@@ -100,7 +100,12 @@ List<HabitSuggestion> findHabits(
     ..._afterHabits(sorted, manual, devices, followWithin),
   ];
   out.sort((a, b) => (b.seen / b.outOf).compareTo(a.seen / a.outOf));
-  return out.take(limit).toList();
+  // One suggestion per thing done: the most regular way to do it.
+  final seen = <(String, String)>{};
+  return [
+    for (final h in out)
+      if (seen.add((h.action.entityId, h.action.service))) h,
+  ].take(limit).toList();
 }
 
 HabitSuggestion? _timeHabit(
@@ -232,7 +237,7 @@ List<HabitSuggestion> _afterHabits(
       // Often enough, and not a trigger that mostly happens without it.
       if (followed.length < 4 ||
           days.length < 3 ||
-          followed.length * 10 < fired.length * 3) {
+          followed.length * 2 < fired.length) {
         continue;
       }
       final d = devices[id];

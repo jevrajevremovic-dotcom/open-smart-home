@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -340,7 +342,7 @@ class _TopConsumers extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => _showDevice(context, d),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -767,24 +769,26 @@ class _TariffDialogState extends State<_TariffDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final (label, from, to) in [
-                    (l10n.energyLowPresetBelgrade, 0, 8),
-                    (l10n.energyLowPresetVojvodina, 23, 7),
-                    (l10n.energyLowPresetCentral, 22, 6),
-                  ])
-                    ActionChip(
-                      key: ValueKey('tariffPreset-$from'),
-                      label: Text(label),
-                      onPressed: () => setState(() {
-                        _lowFrom = from;
-                        _lowTo = to;
-                      }),
-                    ),
-                ],
+              CardChips(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (label, from, to) in [
+                      (l10n.energyLowPresetBelgrade, 0, 8),
+                      (l10n.energyLowPresetVojvodina, 23, 7),
+                      (l10n.energyLowPresetCentral, 22, 6),
+                    ])
+                      ActionChip(
+                        key: ValueKey('tariffPreset-$from'),
+                        label: Text(label),
+                        onPressed: () => setState(() {
+                          _lowFrom = from;
+                          _lowTo = to;
+                        }),
+                      ),
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 12),

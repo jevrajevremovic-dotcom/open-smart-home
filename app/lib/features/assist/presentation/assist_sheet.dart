@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -281,13 +283,18 @@ class _AssistSheetState extends ConsumerState<AssistSheet> {
                   if (_messages.isEmpty) ...[
                     Text(l10n.assistIntro, style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final s in suggestions)
-                          ActionChip(label: Text(s), onPressed: () => _send(s)),
-                      ],
+                    CardChips(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final s in suggestions)
+                            ActionChip(
+                              label: Text(s),
+                              onPressed: () => _send(s),
+                            ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(

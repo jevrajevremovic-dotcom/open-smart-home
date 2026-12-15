@@ -27,8 +27,6 @@ class ZigbeeMapScreen extends ConsumerStatefulWidget {
 class _ZigbeeMapScreenState extends ConsumerState<ZigbeeMapScreen> {
   String? _selected;
 
-  static const _mapSize = Size(720, 720);
-
   String _name(ZigbeeNetwork net, String ieee) => net.node(ieee)?.name ?? ieee;
 
   /// The Home Assistant device's main entity, to open it.
@@ -87,7 +85,6 @@ class _ZigbeeMapScreenState extends ConsumerState<ZigbeeMapScreen> {
           if (net == null || net.nodes.isEmpty) {
             return Center(child: Text(l10n.zigbeeMapNone));
           }
-          final positions = layoutZigbee(net, _mapSize);
           final selected = _selected == null ? null : net.node(_selected!);
           final weak = net.weakLinks;
           return ListView(
@@ -115,42 +112,48 @@ class _ZigbeeMapScreenState extends ConsumerState<ZigbeeMapScreen> {
                       aspectRatio: 1,
                       child: Card.outlined(
                         clipBehavior: Clip.antiAlias,
-                        child: InteractiveViewer(
-                          maxScale: 4,
-                          minScale: 0.5,
-                          boundaryMargin: const EdgeInsets.all(200),
-                          child: FittedBox(
-                            child: GestureDetector(
-                              key: const Key('zigbeeMap'),
-                              onTapUp: (d) {
-                                String? hit;
-                                var best = 30.0;
-                                for (final MapEntry(:key, :value)
-                                    in positions.entries) {
-                                  final dist =
-                                      (value - d.localPosition).distance;
-                                  if (dist < best) {
-                                    best = dist;
-                                    hit = key;
+                        // Laid out at the width it has, so names keep their
+                        // reading size on a phone; pinch for a crowded one.
+                        child: LayoutBuilder(
+                          builder: (context, c) {
+                            final mapSize = c.biggest;
+                            final positions = layoutZigbee(net, mapSize);
+                            return InteractiveViewer(
+                              maxScale: 4,
+                              minScale: 0.5,
+                              boundaryMargin: const EdgeInsets.all(200),
+                              child: GestureDetector(
+                                key: const Key('zigbeeMap'),
+                                onTapUp: (d) {
+                                  String? hit;
+                                  var best = 30.0;
+                                  for (final MapEntry(:key, :value)
+                                      in positions.entries) {
+                                    final dist =
+                                        (value - d.localPosition).distance;
+                                    if (dist < best) {
+                                      best = dist;
+                                      hit = key;
+                                    }
                                   }
-                                }
-                                setState(() => _selected = hit);
-                              },
-                              child: Semantics(
-                                label: l10n.zigbeeMapTitle,
-                                child: CustomPaint(
-                                  size: _mapSize,
-                                  painter: _MapPainter(
-                                    net: net,
-                                    positions: positions,
-                                    selected: _selected,
-                                    theme: theme,
-                                    status: context.statusColors,
+                                  setState(() => _selected = hit);
+                                },
+                                child: Semantics(
+                                  label: l10n.zigbeeMapTitle,
+                                  child: CustomPaint(
+                                    size: mapSize,
+                                    painter: _MapPainter(
+                                      net: net,
+                                      positions: positions,
+                                      selected: _selected,
+                                      theme: theme,
+                                      status: context.statusColors,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -180,10 +183,10 @@ class _ZigbeeMapScreenState extends ConsumerState<ZigbeeMapScreen> {
                         key: ValueKey('zigbeeWeak-${l.a}-${l.b}'),
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
-                          Icons.signal_cellular_alt_1_bar,
+                          Icons.wifi_tethering_error,
                           color: context.statusColors.critical,
                         ),
-                        title: Text('${_name(net, l.a)} ↔ ${_name(net, l.b)}'),
+                        title: Text('${_name(net, l.a)} – ${_name(net, l.b)}'),
                         trailing: Text('LQI ${l.lqi}'),
                         onTap: () => setState(
                           () => _selected =
@@ -284,7 +287,7 @@ class _NodeCard extends StatelessWidget {
             const SizedBox(height: 8),
             for (final l in links)
               Text(
-                '↔ ${name(l.other(node.ieee))}: LQI ${l.lqi ?? '?'}',
+                '${name(l.other(node.ieee))}: LQI ${l.lqi ?? '?'}',
                 style: theme.textTheme.bodyMedium,
               ),
             if (entityId != null)

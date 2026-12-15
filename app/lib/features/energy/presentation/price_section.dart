@@ -1,3 +1,5 @@
+import '../../../core/widgets/card_chips.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -130,20 +132,23 @@ class _ElectricityPriceSectionState
               const SizedBox(height: 4),
               EnergyAxisLabels(labels: [for (final h in hours) hm.format(h)]),
             ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(l10n.priceCheapestFor),
-                for (final h in const [1, 2, 3, 4])
-                  ChoiceChip(
-                    key: ValueKey('priceHours-$h'),
-                    label: Text(l10n.priceHours(h)),
-                    selected: _hours == h,
-                    onSelected: (_) => setState(() => _hours = h),
-                  ),
-              ],
+            const SizedBox(height: 16),
+            Text(l10n.priceCheapestFor, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            CardChips(
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final h in const [1, 2, 3, 4])
+                    ChoiceChip(
+                      key: ValueKey('priceHours-$h'),
+                      label: Text(l10n.priceHours(h)),
+                      selected: _hours == h,
+                      onSelected: (_) => setState(() => _hours = h),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Text(

@@ -137,6 +137,7 @@ class _RoutineTile extends ConsumerWidget {
     final d = ref.watch(deviceProvider(deviceId));
     if (d == null) return const SizedBox.shrink();
     return Card.outlined(
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: SceneSwatch(
           sceneId: d.id,
@@ -182,6 +183,7 @@ class _AutomationTile extends ConsumerWidget {
     if (d == null) return const SizedBox.shrink();
     final last = d.state.lastTriggered;
     return Card.outlined(
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(DevicePresentation.icon(d)),
         title: Text(d.name),
@@ -191,16 +193,21 @@ class _AutomationTile extends ConsumerWidget {
               : l10n.lastTriggered(formatDateTime(l10n.localeName, last)),
         ),
         onTap: () => context.push(AppRoutes.device(d.id)),
-        trailing: Switch(
-          value: d.state.isOn ?? false,
-          onChanged: d.available
-              ? (v) => runDeviceCommand(
-                  context,
-                  ref,
-                  d,
-                  v ? const TurnOn() : const TurnOff(),
-                )
-              : null,
+        trailing: MergeSemantics(
+          child: Semantics(
+            label: d.name,
+            child: Switch(
+              value: d.state.isOn ?? false,
+              onChanged: d.available
+                  ? (v) => runDeviceCommand(
+                      context,
+                      ref,
+                      d,
+                      v ? const TurnOn() : const TurnOff(),
+                    )
+                  : null,
+            ),
+          ),
         ),
       ),
     );

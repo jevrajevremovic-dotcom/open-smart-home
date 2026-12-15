@@ -259,7 +259,8 @@ class _OnChipState extends State<_OnChip> {
               child: InkWell(
                 onTap: widget.onTap,
                 onLongPress: _busy ? null : _off,
-                child: Padding(
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
                   padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -285,7 +286,7 @@ class _OnChipState extends State<_OnChip> {
               key: widget.offKey,
               tooltip: widget.offTooltip,
               onPressed: _busy ? null : _off,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: const EdgeInsets.only(right: 4),
               iconSize: 20,
               color: swatch.onContainer,

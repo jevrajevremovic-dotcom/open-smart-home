@@ -16,6 +16,14 @@
 - **Uključi kad je struja najjeftinija** (na utičnici ili prekidaču, kad HA ima senzor cene): izaberete 1–6 sati, aplikacija pokaže najjeftiniji termin danas/sutra i na „Zakaži” napravi automatizaciju u HA koja uređaj uključi na početku i isključi na kraju, pa sama sebe isključi — radi i kad je telefon ugašen. Zakazano se vidi i može otkazati na istom mestu.
 - **Predlozi iz navika** (Scene i automatizacije): aplikacija u dnevniku Home Assistanta za poslednje dve nedelje traži ono što ukućani rade ručno skoro svaki dan — u isto vreme (npr. „oko 22:30 isključi Dnevna soba“, po potrebi samo radnim danima ili vikendom) ili odmah posle nečega (vrata se otvore → upali svetlo u hodniku; ako je to uvek uveče, samo kad je mrak). „Napravi automatizaciju“ otvara editor sa popunjenim predlogom, ništa se ne čuva bez pregleda; „Ne treba“ ga trajno sklanja. Promene koje su napravile automatizacije se ne računaju, otključavanje i isključenje alarma se nikad ne predlažu. Računa se na uređaju, ništa ne izlazi iz kuće.
 
+### Popravljeno
+- **Pregled cele aplikacije (pristupačnost, čitljivost, potrošnja memorije)**: prekidači na karticama uređaja, automatizacija i kartica početnog ekrana sada čitaču ekrana kažu kom uređaju pripadaju; sve mete za dodir su bar 48 dp; dugmad bez naziva su ga dobila. Novi test prolazi kroz sve ekrane i panele i to čuva.
+- Zidni panel u svetloj temi: bele kartice se opet odvajaju od pozadine. Izbori (sati, dani, kamere, predlozi za Assist) na belim karticama izgledaju kao dugmad; dani u nedelji staju u jedan red.
+- Recepti i scene: razmak između kartica. Predlozi iz navika: dva najbolja, ostalo na „Prikaži još”; jedan predlog po radnji i samo ako se zaista dešava bar u polovini slučajeva.
+- Zigbee mapa na telefonu: nazivi uređaja su čitljivi. Ekran senzora više ne ponavlja istu vrednost dva puta, a „Zašto ne radi?” se ne prikazuje za osobe, scene i automatizacije.
+- Slike sa kamera i omoti albuma se dekoduju u veličini u kojoj se prikazuju (kadar 4K kamere zauzimao je 33 MB na svake dve sekunde); ceo ekran i dalje ima punu rezoluciju.
+- Ikonice umesto emodžija u „Ova nedelja” i „Priča za laku noć”; dupli razmak pre jedinica; pogrešan putokaz ka podešavanju spoljne adrese.
+
 ## [1.1.0] – 2026-11-09
 
 ### Dodato

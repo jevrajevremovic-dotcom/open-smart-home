@@ -9792,7 +9792,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkRemoteNone.
   ///
   /// In en, this message translates to:
-  /// **'Not set up (Settings → Connection).'**
+  /// **'Not set up (Settings → Server → Remote address).'**
   String get checkRemoteNone;
 
   /// No description provided for @checkRemoteFix.
@@ -10268,6 +10268,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagnostics – {brand}'**
   String serviceSendSubject(String brand);
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @timerLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One minute less'**
+  String get timerLess;
+
+  /// No description provided for @timerMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One minute more'**
+  String get timerMore;
+
+  /// No description provided for @wrappedPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous card'**
+  String get wrappedPrevious;
+
+  /// No description provided for @wrappedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next card'**
+  String get wrappedNext;
+
+  /// No description provided for @birthdayOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday {date}'**
+  String birthdayOn(String date);
+
+  /// No description provided for @weatherHighLow.
+  ///
+  /// In en, this message translates to:
+  /// **'High {high}, low {low}'**
+  String weatherHighLow(String high, String low);
+
+  /// No description provided for @presetNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get presetNormal;
+
+  /// No description provided for @habitsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String habitsMore(int count);
 }
 
 class _AppLocalizationsDelegate

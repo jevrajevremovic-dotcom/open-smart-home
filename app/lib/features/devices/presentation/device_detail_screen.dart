@@ -112,7 +112,11 @@ class DeviceDetailScreen extends ConsumerWidget {
                     opacity: syncStatus == SyncStatus.live ? 1 : 0.5,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: deviceControlsFor(device),
+                      // A sensor's value is already the big line above.
+                      children: [
+                        for (final c in deviceControlsFor(device))
+                          if (c is! SensorReadout) c,
+                      ],
                     ),
                   ),
                 ),
@@ -142,8 +146,10 @@ class DeviceDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 24),
                   DeviceHistorySection(device: device),
                 ],
-                const SizedBox(height: 24),
-                DeviceHealthSection(device: device),
+                if (canBreakDown(device)) ...[
+                  const SizedBox(height: 24),
+                  DeviceHealthSection(device: device),
+                ],
                 const SizedBox(height: 12),
                 _InfoSection(device: device),
               ],

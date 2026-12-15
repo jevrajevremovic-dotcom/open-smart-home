@@ -2229,7 +2229,7 @@
   "checkHome": "Home Assistant at the home address",
   "checkHomeFix": "The server does not answer at the home address. Is it on, and is this phone on the home Wi-Fi? Away from home you need a remote address.",
   "checkRemote": "Remote address (away from home)",
-  "checkRemoteNone": "Not set up (Settings → Connection).",
+  "checkRemoteNone": "Not set up (Settings → Server → Remote address).",
   "checkRemoteFix": "The remote address does not answer. Are Tailscale or Nabu Casa on, on the server and on this phone?",
   "checkNotHa": "Something answers at the address, but it is not Home Assistant. Check the address and port.",
   "checkCertificate": "The server's certificate changed or is not trusted. Sign in again to check it.",
@@ -2328,5 +2328,18 @@
   "homesOpen": "Open",
   "serviceSend": "Send to support",
   "serviceSendSubject": "Diagnostics – {brand}",
-  "@serviceSendSubject": {"placeholders": {"brand": {"type": "String"}}}
+  "@serviceSendSubject": {"placeholders": {"brand": {"type": "String"}}},
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "timerLess": "One minute less",
+  "timerMore": "One minute more",
+  "wrappedPrevious": "Previous card",
+  "wrappedNext": "Next card",
+  "birthdayOn": "Birthday {date}",
+  "@birthdayOn": {"placeholders": {"date": {"type": "String"}}},
+  "weatherHighLow": "High {high}, low {low}",
+  "@weatherHighLow": {"placeholders": {"high": {"type": "String"}, "low": {"type": "String"}}},
+  "presetNormal": "Normal",
+  "habitsMore": "Show {count} more",
+  "@habitsMore": {"placeholders": {"count": {"type": "int"}}}
 }

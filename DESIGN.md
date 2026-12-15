@@ -246,6 +246,8 @@ Soft and certain: pills with a 52px minimum height.
 
 ### Chips
 - **Style:** pill, Card White, no border, 8 × 10px padding, label type.
+- **Inside a card, sheet or dialog:** Oat instead of Card White (`CardChips`), or an unselected chip is only words on white.
+- **Weekdays:** always `WeekdayPicker`, seven equal pills in one row, the chosen ones in Ember Wash with a 2px terracotta outline.
 - **State:** selected chips take Ember Wash. "On now" chips take their device's glow and carry a power button at the end.
 
 ### Cards / Containers

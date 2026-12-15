@@ -77,7 +77,9 @@ class KioskPeopleSettings extends ConsumerWidget {
                 subtitle: Text(
                   [
                     if (birthday case (final m, final d))
-                      '🎂 ${local.formatShortMonthDay(DateTime(2000, m, d))}',
+                      l10n.birthdayOn(
+                        local.formatShortMonthDay(DateTime(2000, m, d)),
+                      ),
                     if (hasPin)
                       l10n.kioskPersonPinSet
                     else if (pinRequired)

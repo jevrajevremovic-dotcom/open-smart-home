@@ -1616,7 +1616,7 @@
   "checkHome": "Home Assistant na kućnoj adresi",
   "checkHomeFix": "Server se ne javlja na kućnoj adresi. Da li je uključen i da li je telefon na kućnoj Wi-Fi mreži? Ako ste van kuće, potrebna je spoljna adresa.",
   "checkRemote": "Spoljna adresa (van kuće)",
-  "checkRemoteNone": "Nije podešena (Podešavanja → Veza).",
+  "checkRemoteNone": "Nije podešena (Podešavanja → Server → Adresa van kuće).",
   "checkRemoteFix": "Spoljna adresa se ne javlja. Da li su Tailscale ili Nabu Casa uključeni, na serveru i na telefonu?",
   "checkNotHa": "Na adresi se javlja nešto, ali to nije Home Assistant. Proverite adresu i port.",
   "checkCertificate": "Sertifikat servera se promenio ili mu se ne veruje. Prijavite se ponovo da biste ga proverili.",
@@ -1695,5 +1695,15 @@
   "homesActive": "Otvorena sada",
   "homesOpen": "Otvori",
   "serviceSend": "Pošalji servisu",
-  "serviceSendSubject": "Dijagnostika – {brand}"
+  "serviceSendSubject": "Dijagnostika – {brand}",
+  "showPassword": "Prikaži šifru",
+  "hidePassword": "Sakrij šifru",
+  "timerLess": "Minut manje",
+  "timerMore": "Minut više",
+  "wrappedPrevious": "Prethodna kartica",
+  "wrappedNext": "Sledeća kartica",
+  "birthdayOn": "Rođendan {date}",
+  "weatherHighLow": "Najviše {high}, najniže {low}",
+  "presetNormal": "Normalno",
+  "habitsMore": "Prikaži još {count}"
 }

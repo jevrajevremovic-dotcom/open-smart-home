@@ -1,3 +1,4 @@
+import '../../../core/widgets/card_chips.dart';
 import '../../extras/week_wrapped.dart';
 
 import 'dart:async';
@@ -198,7 +199,11 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
           _wide = c.maxWidth >= 1100 && c.maxWidth > c.maxHeight;
           final compact = c.maxWidth < 720;
           final middle = Material(
-            color: scheme.surfaceContainerLowest,
+            // White cards need the linen page behind them (light); in the
+            // dark the deepest tone sets the cards off.
+            color: scheme.brightness == Brightness.light
+                ? scheme.surface
+                : scheme.surfaceContainerLowest,
             // Swipe left/right: next/previous room (Home first).
             child: GestureDetector(
               key: const Key('kioskColumnsSwipe'),
@@ -678,7 +683,6 @@ class _Sidebar extends ConsumerWidget {
                   IconButton(
                     key: const Key('kioskAssistMic'),
                     tooltip: l10n.assistMic,
-                    visualDensity: VisualDensity.compact,
                     onPressed: () => showAssist(context, listen: true),
                     icon: Icon(Icons.mic_none, color: scheme.onSurfaceVariant),
                   ),
@@ -1199,18 +1203,20 @@ class _OverviewCamerasState extends ConsumerState<_OverviewCameras> {
             Text(l10n.camerasTitle, style: theme.textTheme.titleMedium),
             if (ids.length > 1) ...[
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final c in ids)
-                    ChoiceChip(
-                      key: ValueKey('kioskColumnsCamera-$c'),
-                      label: Text(ref.watch(deviceProvider(c))?.name ?? c),
-                      selected: c == id,
-                      onSelected: (_) => setState(() => _chosen = c),
-                    ),
-                ],
+              CardChips(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final c in ids)
+                      ChoiceChip(
+                        key: ValueKey('kioskColumnsCamera-$c'),
+                        label: Text(ref.watch(deviceProvider(c))?.name ?? c),
+                        selected: c == id,
+                        onSelected: (_) => setState(() => _chosen = c),
+                      ),
+                  ],
+                ),
               ),
             ],
             const SizedBox(height: 12),

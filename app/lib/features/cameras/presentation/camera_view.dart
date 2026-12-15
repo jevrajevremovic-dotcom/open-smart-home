@@ -20,11 +20,16 @@ class CameraPicture extends ConsumerWidget {
     required this.cameraId,
     this.fit = BoxFit.cover,
     this.showTime = true,
+    this.fullResolution = false,
   });
 
   final String cameraId;
   final BoxFit fit;
   final bool showTime;
+
+  /// Decode every pixel (for zooming in); otherwise only what is shown: a
+  /// 4K camera refreshed every two seconds is 33 MB a frame.
+  final bool fullResolution;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,12 +46,18 @@ class CameraPicture extends ConsumerWidget {
           fit: StackFit.expand,
           children: [
             if (bytes != null)
-              Image.memory(
-                bytes,
-                key: const Key('cameraImage'),
-                fit: fit,
-                gaplessPlayback: true, // no flicker between snapshots
-                excludeFromSemantics: true,
+              LayoutBuilder(
+                builder: (context, c) => Image.memory(
+                  bytes,
+                  cacheWidth: fullResolution || !c.hasBoundedWidth
+                      ? null
+                      : (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                            .ceil(),
+                  key: const Key('cameraImage'),
+                  fit: fit,
+                  gaplessPlayback: true, // no flicker between snapshots
+                  excludeFromSemantics: true,
+                ),
               )
             else if (!frame.failing)
               Center(
@@ -254,7 +265,11 @@ Future<void> openCameraFullscreen(BuildContext context, String cameraId) =>
             child: Center(
               child: AspectRatio(
                 aspectRatio: 16 / 9,
-                child: CameraPicture(cameraId: cameraId, fit: BoxFit.contain),
+                child: CameraPicture(
+                  cameraId: cameraId,
+                  fit: BoxFit.contain,
+                  fullResolution: true,
+                ),
               ),
             ),
           ),

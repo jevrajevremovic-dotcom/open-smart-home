@@ -100,9 +100,12 @@ class _BedtimeSetupState extends ConsumerState<_BedtimeSetup> {
           const SizedBox(height: 8),
           for (final (i, story) in stories.indexed)
             Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
                 key: ValueKey('bedtimeStory-$i'),
-                leading: const Text('🌙', style: TextStyle(fontSize: 28)),
+                leading: const Icon(Icons.bedtime_outlined, size: 28),
                 title: Text(story.title),
                 subtitle: Text(
                   l10n.bedtimeMinutes(

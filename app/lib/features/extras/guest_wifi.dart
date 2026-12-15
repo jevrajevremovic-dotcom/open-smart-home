@@ -230,6 +230,7 @@ class _GuestWifiEditorState extends State<_GuestWifiEditor> {
                     labelText: l10n.guestWifiPassword,
                     helperText: l10n.guestWifiPasswordHint,
                     suffixIcon: IconButton(
+                      tooltip: _show ? l10n.hidePassword : l10n.showPassword,
                       onPressed: () => setState(() => _show = !_show),
                       icon: Icon(
                         _show ? Icons.visibility_off : Icons.visibility,

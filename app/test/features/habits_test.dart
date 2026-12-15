@@ -108,13 +108,14 @@ void main() {
     final entries = [
       for (final d in days) ...[
         _e(
-          d.add(const Duration(hours: 18, minutes: 3)),
+          d.add(Duration(hours: 18 + d.day % 4, minutes: 3)),
           'binary_sensor.door',
           'on',
           user: false,
         ),
         _e(
-          d.add(Duration(hours: 18, minutes: 4, seconds: d.day)),
+          // No fixed hour, so only the door explains it.
+          d.add(Duration(hours: 18 + d.day % 4, minutes: 4, seconds: d.day)),
           'light.hall',
           'on',
         ),

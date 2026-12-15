@@ -317,7 +317,16 @@ class _Picture extends ConsumerWidget {
       color: Colors.black,
       child: bytes == null
           ? const SizedBox.expand()
-          : Image.memory(bytes, fit: fit, gaplessPlayback: true),
+          : LayoutBuilder(
+              builder: (context, c) => Image.memory(
+                bytes,
+                fit: fit,
+                gaplessPlayback: true,
+                cacheWidth:
+                    (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                        .ceil(),
+              ),
+            ),
     );
   }
 }

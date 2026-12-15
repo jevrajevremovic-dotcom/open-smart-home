@@ -40,6 +40,9 @@ class MediaArtwork extends ConsumerWidget {
                 bytes,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
+                // Covers come up to 3000 px: decode what is shown.
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
                 excludeFromSemantics: true,
               )
             : ColoredBox(

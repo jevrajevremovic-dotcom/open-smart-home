@@ -1,3 +1,5 @@
+import '../../core/widgets/weekday_picker.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -264,11 +266,6 @@ class _SunriseSheetState extends ConsumerState<_SunriseSheet> {
         if (d.kind.isLight && !d.isAuxiliary) d,
     ]..sort((a, b) => a.name.compareTo(b.name));
     final local = MaterialLocalizations.of(context);
-    final dayNames = [
-      for (var i = 0; i < 7; i++)
-        // Material's list starts on Sunday; ours on Monday.
-        local.narrowWeekdays[(i + 1) % 7],
-    ];
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
@@ -313,22 +310,19 @@ class _SunriseSheetState extends ConsumerState<_SunriseSheet> {
                 }
               },
             ),
-            Wrap(
-              spacing: 6,
-              children: [
+            WeekdayPicker(
+              keyPrefix: 'sunriseDay',
+              selected: {
                 for (var i = 0; i < 7; i++)
-                  FilterChip(
-                    label: Text(dayNames[i]),
-                    selected: wake.days.contains(_weekdays[i]),
-                    onSelected: (v) => setState(
-                      () => _wake = wake.copyWith(
-                        days: v
-                            ? {...wake.days, _weekdays[i]}
-                            : ({...wake.days}..remove(_weekdays[i])),
-                      ),
-                    ),
-                  ),
-              ],
+                  if (wake.days.contains(_weekdays[i])) i + 1,
+              },
+              onChanged: (d, on) => setState(
+                () => _wake = wake.copyWith(
+                  days: on
+                      ? {...wake.days, _weekdays[d - 1]}
+                      : ({...wake.days}..remove(_weekdays[d - 1])),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             Text(l10n.sunriseMinutes(wake.minutes)),

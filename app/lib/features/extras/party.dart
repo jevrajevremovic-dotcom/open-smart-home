@@ -251,7 +251,17 @@ class _PartyScreenState extends ConsumerState<_PartyScreen>
   void initState() {
     super.initState();
     unawaited(widget.runner.start());
-    _hue.repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      _hue.stop();
+    } else if (!_hue.isAnimating) {
+      _hue.repeat();
+    }
   }
 
   @override

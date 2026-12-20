@@ -1665,3 +1665,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--dugme); 
   .pt-tekst b { font-size: 24px; }
   .pt-veza > span, .pl-dugo { display: none; }
 }
+
+/* Broj na ikonici u zaglavlju: značka u gornjem desnom uglu ikonice, nikad ispod natpisa */
+.top .icon-link .count { position: absolute; top: 2px; right: auto; left: calc(50% + 3px); min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; line-height: 1; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+@media (min-width: 761px) { .top .nav .icon-link:has(.nav-natpis) .count { top: -6px; right: auto; left: calc(50% + 5px); } }

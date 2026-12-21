@@ -2272,7 +2272,7 @@ class AppLocalizationsSr extends AppLocalizations {
       'Tailscale VPN adresa: veza je šifrovana i radi i van kuće.';
 
   @override
-  String get remoteTitle => 'Adresa van kuće';
+  String get remoteTitle => 'Na daljinu';
 
   @override
   String get remoteNotSet => 'Nije podešena: koristi se samo kućna adresa';
@@ -6212,6 +6212,275 @@ class AppLocalizationsSr extends AppLocalizations {
   String habitsMore(int count) {
     return 'Prikaži još $count';
   }
+
+  @override
+  String get homesService => 'Servis';
+
+  @override
+  String homesOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kuća',
+      few: '$count kuće',
+      one: '$count kuća',
+    );
+    return 'Neplaćeno održavanje: $_temp0';
+  }
+
+  @override
+  String get homesSubscriptionOk => 'održavanje plaćeno';
+
+  @override
+  String get homesSubscriptionOverdue => 'održavanje neplaćeno';
+
+  @override
+  String get homesWatchOn => 'Obaveštenja za kuće uključena';
+
+  @override
+  String get homesWatchOff =>
+      'Javi kad kuća prestane da se javlja ili traži pažnju';
+
+  @override
+  String get homesWatchDown => 'Server se ne javlja.';
+
+  @override
+  String get homesWatchAttention =>
+      'Traži pažnju: nedostupni uređaji, prazne baterije ili star backup.';
+
+  @override
+  String get contractTitle => 'Ugovor i održavanje';
+
+  @override
+  String get contractEdit => 'Izmeni';
+
+  @override
+  String get contractNoClient => 'Klijent nije upisan';
+
+  @override
+  String contractSince(String date) {
+    return 'Od $date';
+  }
+
+  @override
+  String contractFee(String fee) {
+    return 'Održavanje: $fee mesečno';
+  }
+
+  @override
+  String get contractNotPaid => 'Još nije upisana nijedna uplata.';
+
+  @override
+  String contractOverdue(String date) {
+    return 'Plaćeno do $date — isteklo';
+  }
+
+  @override
+  String contractPaidUntil(String date) {
+    return 'Plaćeno do $date';
+  }
+
+  @override
+  String contractPaidMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meseci',
+      few: '$count meseca',
+      one: '$count mesec',
+    );
+    return 'Uplaćeno $_temp0';
+  }
+
+  @override
+  String get contractNoSubscription => 'Bez mesečnog održavanja.';
+
+  @override
+  String get contractClient => 'Klijent (ime ili firma)';
+
+  @override
+  String get contractContact => 'Kontakt (telefon ili mejl)';
+
+  @override
+  String get contractFeeLabel => 'Mesečno održavanje';
+
+  @override
+  String get contractCurrency => 'Valuta';
+
+  @override
+  String get contractNotes => 'Napomene';
+
+  @override
+  String get remoteNone =>
+      'Ova kuća ne nudi radnje na daljinu (ili prijava nije administratorska).';
+
+  @override
+  String get remoteBackup => 'Backup sada';
+
+  @override
+  String remoteUpdates(int count) {
+    return 'Instaliraj ažuriranja ($count)';
+  }
+
+  @override
+  String get remoteRestart => 'Restartuj Home Assistant';
+
+  @override
+  String remoteBackupBody(String home) {
+    return 'Home Assistant u kući „$home” pravi backup sada, sa podešavanjima njegovog automatskog backup-a.';
+  }
+
+  @override
+  String remoteUpdatesBody(String home, String names) {
+    return 'U kući „$home” instaliraju se: $names. Napravite backup pre toga; neka ažuriranja restartuju Home Assistant.';
+  }
+
+  @override
+  String remoteRestartBody(String home) {
+    return 'Home Assistant u kući „$home” se restartuje. Minut-dva aplikacije i automatizacije neće raditi.';
+  }
+
+  @override
+  String get remoteDone => 'Poslato. Upisano u dnevnik.';
+
+  @override
+  String get serviceLogTitle => 'Dnevnik servisa';
+
+  @override
+  String get serviceLogAdd => 'Upiši';
+
+  @override
+  String get serviceLogEmpty => 'Još ništa nije upisano.';
+
+  @override
+  String serviceLogMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get serviceLogKind => 'Vrsta';
+
+  @override
+  String get serviceLogText => 'Šta je urađeno';
+
+  @override
+  String get serviceLogMinutesLabel => 'Trajanje (minuti)';
+
+  @override
+  String get serviceLogCharge => 'Naplaćeno posebno (opciono)';
+
+  @override
+  String get serviceKindInstall => 'Ugradnja';
+
+  @override
+  String get serviceKindVisit => 'Izlazak';
+
+  @override
+  String get serviceKindRemote => 'Na daljinu';
+
+  @override
+  String get serviceKindRepair => 'Popravka';
+
+  @override
+  String get serviceKindOther => 'Ostalo';
+
+  @override
+  String get serviceBookPrivacy =>
+      'Ugovor, uplate i dnevnik su samo na ovom telefonu (vaši poslovni podaci); ne idu u kuću klijenta ni na drugi server.';
+
+  @override
+  String get reportSend => 'Mesečni izveštaj za klijenta';
+
+  @override
+  String reportSubject(String home) {
+    return 'Izveštaj o održavanju – $home';
+  }
+
+  @override
+  String reportTitle(String home, String month) {
+    return 'Izveštaj o održavanju: $home, $month';
+  }
+
+  @override
+  String reportFor(String client) {
+    return 'Za: $client';
+  }
+
+  @override
+  String get reportState => 'Stanje kuće:';
+
+  @override
+  String get reportDone => 'Urađeno ovog meseca:';
+
+  @override
+  String get reportNothingDone => 'Nije bilo intervencija.';
+
+  @override
+  String reportCharges(String amount) {
+    return 'Posebno naplaćeno: $amount';
+  }
+
+  @override
+  String reportSubscription(String fee, String date) {
+    return 'Održavanje: $fee mesečno, plaćeno do $date.';
+  }
+
+  @override
+  String get offerTitle => 'Ponuda';
+
+  @override
+  String get offerPrices => 'Moj cenovnik';
+
+  @override
+  String get offerNoPrices =>
+      'Upišite svoj cenovnik (uređaji, server, sat rada, održavanje).';
+
+  @override
+  String get offerWork => 'Rad';
+
+  @override
+  String get offerSend => 'Pošalji ponudu';
+
+  @override
+  String offerHeading(String client) {
+    return 'Ponuda za pametnu kuću – $client';
+  }
+
+  @override
+  String offerTotal(String amount) {
+    return 'Ukupno jednokratno: $amount';
+  }
+
+  @override
+  String offerMonthly(String amount) {
+    return 'Održavanje (backup, ažuriranja, nadzor na daljinu): $amount mesečno';
+  }
+
+  @override
+  String get offerValid => 'Ponuda važi 15 dana.';
+
+  @override
+  String offerLess(String item) {
+    return 'Manje: $item';
+  }
+
+  @override
+  String offerMore(String item) {
+    return 'Više: $item';
+  }
+
+  @override
+  String get offerPriceLines => 'Stavke: „naziv; cena”, jedna po redu';
+
+  @override
+  String get offerPriceLinesHint =>
+      'Npr. „Home Assistant server; 25000” ili „Senzor vrata; 1500”. Cene upisujete vi.';
+
+  @override
+  String get offerHourly => 'Sat rada';
+
+  @override
+  String get offerMonthlyLabel => 'Održavanje mesečno';
 }
 
 /// The translations for Serbian, using the Latin script (`sr_Latn`).

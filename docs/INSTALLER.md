@@ -81,6 +81,17 @@ poslednji automatski backup i ažuriranja — najhitnije prvo. Svaka kuća se č
 svog HA, njenim tokenom; nema vašeg servera u sredini. Za prijavu u tuđu kuću koristite
 **poseban HA nalog za servis** (ne nalog vlasnika), da ga vlasnik može ukinuti.
 
+**Servis i održavanje** (Pregled svih kuća → Servis kod svake kuće):
+
+- **Ugovor:** klijent, kontakt, mesečno održavanje i do kada je plaćeno („Uplaćeno 1/3/12 meseci”). U pregledu se odmah vidi koje kuće nisu platile.
+- **Na daljinu:** backup sada (`backup.create_automatic`), instaliranje ažuriranja koja čekaju (`update.install`) i restart Home Assistanta (`homeassistant.restart`). Sve uz potvrdu, samo ako ta kuća ima tu radnju, i uz administratorsku prijavu u tu kuću. Svaka radnja se upisuje u dnevnik.
+- **Dnevnik:** ugradnja, izlazak, popravka, sa vremenom i posebnom naplatom.
+- **Mesečni izveštaj za klijenta:** stanje kuće, šta je urađeno i održavanje. Šalje se preko menija za deljenje (mejl, Viber…).
+- **Obaveštenja (zvonce u pregledu):** dok aplikacija radi, kuće se proveravaju na 30 minuta, a obaveštenje stiže kad neka prestane da se javlja ili počne da traži pažnju — jednom po promeni.
+- **Ponuda** (ikonica u pregledu): vaš cenovnik (uređaji, sat rada, mesečno održavanje), količine, i gotov tekst ponude za slanje.
+
+Ugovori, uplate, dnevnik i cenovnik su samo na telefonu instalatera; ne idu u kuću klijenta ni na drugi server. Za više telefona u firmi to za sada znači jedan „servisni” telefon.
+
 ## 5a. Nova kuća za sat vremena
 
 1. **Server:** Home Assistant OS (Home Assistant Green, Raspberry Pi 5 ili mini PC), fiksna

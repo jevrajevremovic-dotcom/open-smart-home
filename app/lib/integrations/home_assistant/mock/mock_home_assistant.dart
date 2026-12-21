@@ -649,6 +649,8 @@ class MockHomeAssistantServer {
       if (zhaAvailable) ('zha', ['permit', 'remove']),
       ('mqtt', ['publish']),
       ('ai_task', ['generate_data']),
+      ('backup', ['create_automatic']),
+      ('homeassistant', ['restart']),
     ])
       {
         'domain': domain,
@@ -1439,6 +1441,9 @@ class MockHomeAssistantServer {
   /// Media removed through `media_source/local_source/remove`.
   final List<String> removedMedia = [];
 
+  /// Remote maintenance the installer ran (`backup.create_automatic`…).
+  final List<String> remoteCalls = [];
+
   /// `logbook.log` entries written by the app.
   final List<Map<String, Object?>> logbookMessages = [];
 
@@ -1466,6 +1471,23 @@ class MockHomeAssistantServer {
           );
         }
       }
+      return const [];
+    }
+    // Backup now: the last-backup sensor moves to now (as HA's own does).
+    if (domain == 'backup' && service == 'create_automatic') {
+      remoteCalls.add('backup.create_automatic');
+      _setState(
+        'sensor.backup_last_successful_automatic_backup',
+        _clock().toUtc().toIso8601String(),
+        {
+          'friendly_name': 'Backup – poslednji uspešan automatski backup',
+          'device_class': 'timestamp',
+        },
+      );
+      return const [];
+    }
+    if (domain == 'homeassistant' && service == 'restart') {
+      remoteCalls.add('homeassistant.restart');
       return const [];
     }
     if (domain == 'logbook' && service == 'log') {

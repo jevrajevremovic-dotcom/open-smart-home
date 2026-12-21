@@ -30,6 +30,7 @@ class HomeHealth {
     this.unavailable = const [],
     this.lowBatteries = const [],
     this.updates = const [],
+    this.updateIds = const [],
     this.lastBackup,
     this.backupKnown = false,
   });
@@ -52,6 +53,9 @@ class HomeHealth {
 
   /// Names of pending updates (HA, add-ons, device firmware).
   final List<String> updates;
+
+  /// The `update.*` entities of [updates], to install them remotely.
+  final List<String> updateIds;
 
   /// Last successful automatic backup (HA's backup integration).
   final DateTime? lastBackup;
@@ -103,6 +107,7 @@ HomeHealth summarizeHome(
   final unavailable = <String>[];
   final low = <String>[];
   final updates = <String>[];
+  final updateIds = <String>[];
   DateTime? backup;
   var backupKnown = false;
   for (final s in states) {
@@ -111,7 +116,10 @@ HomeHealth summarizeHome(
       unavailable.add(label(s));
       continue;
     }
-    if (domain == 'update' && s.state == 'on') updates.add(label(s));
+    if (domain == 'update' && s.state == 'on') {
+      updates.add(label(s));
+      updateIds.add(s.entityId);
+    }
     final battery = s.attributes['device_class'] == 'battery';
     if (battery && domain == 'sensor') {
       final v = double.tryParse(s.state);
@@ -134,6 +142,7 @@ HomeHealth summarizeHome(
     unavailable: unavailable..sort(),
     lowBatteries: low..sort(),
     updates: updates..sort(),
+    updateIds: updateIds,
     lastBackup: backup,
     backupKnown: backupKnown,
   );

@@ -2267,7 +2267,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tailscale VPN address: the connection is encrypted and also works away from home.';
 
   @override
-  String get remoteTitle => 'Address away from home';
+  String get remoteTitle => 'From afar';
 
   @override
   String get remoteNotSet => 'Not set: only the home address is used';
@@ -6174,4 +6174,271 @@ class AppLocalizationsEn extends AppLocalizations {
   String habitsMore(int count) {
     return 'Show $count more';
   }
+
+  @override
+  String get homesService => 'Service';
+
+  @override
+  String homesOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count homes',
+      one: '$count home',
+    );
+    return 'Maintenance not paid: $_temp0';
+  }
+
+  @override
+  String get homesSubscriptionOk => 'maintenance paid';
+
+  @override
+  String get homesSubscriptionOverdue => 'maintenance not paid';
+
+  @override
+  String get homesWatchOn => 'Home alerts on';
+
+  @override
+  String get homesWatchOff =>
+      'Tell me when a home stops answering or needs a look';
+
+  @override
+  String get homesWatchDown => 'The server does not answer.';
+
+  @override
+  String get homesWatchAttention =>
+      'Needs a look: unavailable devices, low batteries or an old backup.';
+
+  @override
+  String get contractTitle => 'Agreement and maintenance';
+
+  @override
+  String get contractEdit => 'Edit';
+
+  @override
+  String get contractNoClient => 'No client yet';
+
+  @override
+  String contractSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String contractFee(String fee) {
+    return 'Maintenance: $fee a month';
+  }
+
+  @override
+  String get contractNotPaid => 'No payment recorded yet.';
+
+  @override
+  String contractOverdue(String date) {
+    return 'Paid until $date — overdue';
+  }
+
+  @override
+  String contractPaidUntil(String date) {
+    return 'Paid until $date';
+  }
+
+  @override
+  String contractPaidMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: '$count month',
+    );
+    return 'Paid $_temp0';
+  }
+
+  @override
+  String get contractNoSubscription => 'No monthly maintenance.';
+
+  @override
+  String get contractClient => 'Client (name or company)';
+
+  @override
+  String get contractContact => 'Contact (phone or e-mail)';
+
+  @override
+  String get contractFeeLabel => 'Monthly maintenance';
+
+  @override
+  String get contractCurrency => 'Currency';
+
+  @override
+  String get contractNotes => 'Notes';
+
+  @override
+  String get remoteNone =>
+      'This home offers no remote actions (or the sign-in is not an administrator).';
+
+  @override
+  String get remoteBackup => 'Back up now';
+
+  @override
+  String remoteUpdates(int count) {
+    return 'Install updates ($count)';
+  }
+
+  @override
+  String get remoteRestart => 'Restart Home Assistant';
+
+  @override
+  String remoteBackupBody(String home) {
+    return 'Home Assistant at “$home” makes a backup now, with its automatic backup settings.';
+  }
+
+  @override
+  String remoteUpdatesBody(String home, String names) {
+    return 'At “$home” these are installed: $names. Make a backup first; some updates restart Home Assistant.';
+  }
+
+  @override
+  String remoteRestartBody(String home) {
+    return 'Home Assistant at “$home” restarts. For a minute or two the apps and automations will not work.';
+  }
+
+  @override
+  String get remoteDone => 'Sent. Written into the log.';
+
+  @override
+  String get serviceLogTitle => 'Service log';
+
+  @override
+  String get serviceLogAdd => 'Add';
+
+  @override
+  String get serviceLogEmpty => 'Nothing written yet.';
+
+  @override
+  String serviceLogMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get serviceLogKind => 'Kind';
+
+  @override
+  String get serviceLogText => 'What was done';
+
+  @override
+  String get serviceLogMinutesLabel => 'Time (minutes)';
+
+  @override
+  String get serviceLogCharge => 'Charged extra (optional)';
+
+  @override
+  String get serviceKindInstall => 'Installation';
+
+  @override
+  String get serviceKindVisit => 'Visit';
+
+  @override
+  String get serviceKindRemote => 'Remote';
+
+  @override
+  String get serviceKindRepair => 'Repair';
+
+  @override
+  String get serviceKindOther => 'Other';
+
+  @override
+  String get serviceBookPrivacy =>
+      'The agreement, payments and log are only on this phone (your business data); they go neither to the client\'s home nor to any other server.';
+
+  @override
+  String get reportSend => 'Monthly report for the client';
+
+  @override
+  String reportSubject(String home) {
+    return 'Maintenance report – $home';
+  }
+
+  @override
+  String reportTitle(String home, String month) {
+    return 'Maintenance report: $home, $month';
+  }
+
+  @override
+  String reportFor(String client) {
+    return 'For: $client';
+  }
+
+  @override
+  String get reportState => 'How the home is:';
+
+  @override
+  String get reportDone => 'Done this month:';
+
+  @override
+  String get reportNothingDone => 'No interventions.';
+
+  @override
+  String reportCharges(String amount) {
+    return 'Charged extra: $amount';
+  }
+
+  @override
+  String reportSubscription(String fee, String date) {
+    return 'Maintenance: $fee a month, paid until $date.';
+  }
+
+  @override
+  String get offerTitle => 'Quote';
+
+  @override
+  String get offerPrices => 'My price list';
+
+  @override
+  String get offerNoPrices =>
+      'Enter your price list (devices, server, an hour of work, maintenance).';
+
+  @override
+  String get offerWork => 'Work';
+
+  @override
+  String get offerSend => 'Send the quote';
+
+  @override
+  String offerHeading(String client) {
+    return 'Smart home quote – $client';
+  }
+
+  @override
+  String offerTotal(String amount) {
+    return 'Total, once: $amount';
+  }
+
+  @override
+  String offerMonthly(String amount) {
+    return 'Maintenance (backups, updates, remote monitoring): $amount a month';
+  }
+
+  @override
+  String get offerValid => 'This quote is valid for 15 days.';
+
+  @override
+  String offerLess(String item) {
+    return 'Fewer: $item';
+  }
+
+  @override
+  String offerMore(String item) {
+    return 'More: $item';
+  }
+
+  @override
+  String get offerPriceLines => 'Items: “name; price”, one per line';
+
+  @override
+  String get offerPriceLinesHint =>
+      'E.g. “Home Assistant server; 25000” or “Door sensor; 1500”. The prices are yours.';
+
+  @override
+  String get offerHourly => 'Hour of work';
+
+  @override
+  String get offerMonthlyLabel => 'Maintenance per month';
 }

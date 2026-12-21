@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../features/installer/remote_service.dart';
+
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -107,15 +110,17 @@ class _SmartHomeAppState extends ConsumerState<SmartHomeApp> {
         child: DeviceSensorsHost(
           child: NfcScanHost(
             child: AlertNotificationsHost(
-              child: NowPlayingNotificationHost(
-                child: HomeWidgetsSync(
-                  child: ShortcutsHost(
-                    child: CommandPaletteHost(
-                      child: QuickTilesHost(
-                        child: AssistLaunchHost(
-                          child: AppLockGate(
-                            child: GuestExpiredGate(
-                              child: child ?? const SizedBox(),
+              child: HomesWatchHost(
+                child: NowPlayingNotificationHost(
+                  child: HomeWidgetsSync(
+                    child: ShortcutsHost(
+                      child: CommandPaletteHost(
+                        child: QuickTilesHost(
+                          child: AssistLaunchHost(
+                            child: AppLockGate(
+                              child: GuestExpiredGate(
+                                child: child ?? const SizedBox(),
+                              ),
                             ),
                           ),
                         ),

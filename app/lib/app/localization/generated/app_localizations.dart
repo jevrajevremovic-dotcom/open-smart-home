@@ -4068,7 +4068,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Address away from home'**
+  /// **'From afar'**
   String get remoteTitle;
 
   /// No description provided for @remoteNotSet.
@@ -10328,6 +10328,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show {count} more'**
   String habitsMore(int count);
+
+  /// No description provided for @homesService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get homesService;
+
+  /// No description provided for @homesOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance not paid: {count, plural, one{{count} home} other{{count} homes}}'**
+  String homesOverdue(int count);
+
+  /// No description provided for @homesSubscriptionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'maintenance paid'**
+  String get homesSubscriptionOk;
+
+  /// No description provided for @homesSubscriptionOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'maintenance not paid'**
+  String get homesSubscriptionOverdue;
+
+  /// No description provided for @homesWatchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Home alerts on'**
+  String get homesWatchOn;
+
+  /// No description provided for @homesWatchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when a home stops answering or needs a look'**
+  String get homesWatchOff;
+
+  /// No description provided for @homesWatchDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not answer.'**
+  String get homesWatchDown;
+
+  /// No description provided for @homesWatchAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a look: unavailable devices, low batteries or an old backup.'**
+  String get homesWatchAttention;
+
+  /// No description provided for @contractTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreement and maintenance'**
+  String get contractTitle;
+
+  /// No description provided for @contractEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get contractEdit;
+
+  /// No description provided for @contractNoClient.
+  ///
+  /// In en, this message translates to:
+  /// **'No client yet'**
+  String get contractNoClient;
+
+  /// No description provided for @contractSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String contractSince(String date);
+
+  /// No description provided for @contractFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance: {fee} a month'**
+  String contractFee(String fee);
+
+  /// No description provided for @contractNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment recorded yet.'**
+  String get contractNotPaid;
+
+  /// No description provided for @contractOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid until {date} — overdue'**
+  String contractOverdue(String date);
+
+  /// No description provided for @contractPaidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid until {date}'**
+  String contractPaidUntil(String date);
+
+  /// No description provided for @contractPaidMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {count, plural, one{{count} month} other{{count} months}}'**
+  String contractPaidMonths(int count);
+
+  /// No description provided for @contractNoSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly maintenance.'**
+  String get contractNoSubscription;
+
+  /// No description provided for @contractClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client (name or company)'**
+  String get contractClient;
+
+  /// No description provided for @contractContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact (phone or e-mail)'**
+  String get contractContact;
+
+  /// No description provided for @contractFeeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly maintenance'**
+  String get contractFeeLabel;
+
+  /// No description provided for @contractCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get contractCurrency;
+
+  /// No description provided for @contractNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get contractNotes;
+
+  /// No description provided for @remoteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This home offers no remote actions (or the sign-in is not an administrator).'**
+  String get remoteNone;
+
+  /// No description provided for @remoteBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get remoteBackup;
+
+  /// No description provided for @remoteUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Install updates ({count})'**
+  String remoteUpdates(int count);
+
+  /// No description provided for @remoteRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Home Assistant'**
+  String get remoteRestart;
+
+  /// No description provided for @remoteBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Home Assistant at “{home}” makes a backup now, with its automatic backup settings.'**
+  String remoteBackupBody(String home);
+
+  /// No description provided for @remoteUpdatesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'At “{home}” these are installed: {names}. Make a backup first; some updates restart Home Assistant.'**
+  String remoteUpdatesBody(String home, String names);
+
+  /// No description provided for @remoteRestartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Home Assistant at “{home}” restarts. For a minute or two the apps and automations will not work.'**
+  String remoteRestartBody(String home);
+
+  /// No description provided for @remoteDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Written into the log.'**
+  String get remoteDone;
+
+  /// No description provided for @serviceLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service log'**
+  String get serviceLogTitle;
+
+  /// No description provided for @serviceLogAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get serviceLogAdd;
+
+  /// No description provided for @serviceLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing written yet.'**
+  String get serviceLogEmpty;
+
+  /// No description provided for @serviceLogMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String serviceLogMinutes(int count);
+
+  /// No description provided for @serviceLogKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get serviceLogKind;
+
+  /// No description provided for @serviceLogText.
+  ///
+  /// In en, this message translates to:
+  /// **'What was done'**
+  String get serviceLogText;
+
+  /// No description provided for @serviceLogMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time (minutes)'**
+  String get serviceLogMinutesLabel;
+
+  /// No description provided for @serviceLogCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged extra (optional)'**
+  String get serviceLogCharge;
+
+  /// No description provided for @serviceKindInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation'**
+  String get serviceKindInstall;
+
+  /// No description provided for @serviceKindVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit'**
+  String get serviceKindVisit;
+
+  /// No description provided for @serviceKindRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote'**
+  String get serviceKindRemote;
+
+  /// No description provided for @serviceKindRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair'**
+  String get serviceKindRepair;
+
+  /// No description provided for @serviceKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get serviceKindOther;
+
+  /// No description provided for @serviceBookPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The agreement, payments and log are only on this phone (your business data); they go neither to the client\'s home nor to any other server.'**
+  String get serviceBookPrivacy;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly report for the client'**
+  String get reportSend;
+
+  /// No description provided for @reportSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance report – {home}'**
+  String reportSubject(String home);
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance report: {home}, {month}'**
+  String reportTitle(String home, String month);
+
+  /// No description provided for @reportFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For: {client}'**
+  String reportFor(String client);
+
+  /// No description provided for @reportState.
+  ///
+  /// In en, this message translates to:
+  /// **'How the home is:'**
+  String get reportState;
+
+  /// No description provided for @reportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done this month:'**
+  String get reportDone;
+
+  /// No description provided for @reportNothingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'No interventions.'**
+  String get reportNothingDone;
+
+  /// No description provided for @reportCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged extra: {amount}'**
+  String reportCharges(String amount);
+
+  /// No description provided for @reportSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance: {fee} a month, paid until {date}.'**
+  String reportSubscription(String fee, String date);
+
+  /// No description provided for @offerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get offerTitle;
+
+  /// No description provided for @offerPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'My price list'**
+  String get offerPrices;
+
+  /// No description provided for @offerNoPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your price list (devices, server, an hour of work, maintenance).'**
+  String get offerNoPrices;
+
+  /// No description provided for @offerWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get offerWork;
+
+  /// No description provided for @offerSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the quote'**
+  String get offerSend;
+
+  /// No description provided for @offerHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart home quote – {client}'**
+  String offerHeading(String client);
+
+  /// No description provided for @offerTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total, once: {amount}'**
+  String offerTotal(String amount);
+
+  /// No description provided for @offerMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance (backups, updates, remote monitoring): {amount} a month'**
+  String offerMonthly(String amount);
+
+  /// No description provided for @offerValid.
+  ///
+  /// In en, this message translates to:
+  /// **'This quote is valid for 15 days.'**
+  String get offerValid;
+
+  /// No description provided for @offerLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer: {item}'**
+  String offerLess(String item);
+
+  /// No description provided for @offerMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More: {item}'**
+  String offerMore(String item);
+
+  /// No description provided for @offerPriceLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Items: “name; price”, one per line'**
+  String get offerPriceLines;
+
+  /// No description provided for @offerPriceLinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. “Home Assistant server; 25000” or “Door sensor; 1500”. The prices are yours.'**
+  String get offerPriceLinesHint;
+
+  /// No description provided for @offerHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour of work'**
+  String get offerHourly;
+
+  /// No description provided for @offerMonthlyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance per month'**
+  String get offerMonthlyLabel;
 }
 
 class _AppLocalizationsDelegate

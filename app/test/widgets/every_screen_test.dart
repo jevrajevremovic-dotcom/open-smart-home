@@ -27,7 +27,11 @@ import 'package:open_smart_home/features/extras/sunrise_wake.dart';
 import 'package:open_smart_home/features/extras/vacation.dart';
 import 'package:open_smart_home/features/extras/week_wrapped.dart';
 import 'package:open_smart_home/features/household/family_messages.dart';
+import 'package:open_smart_home/features/authentication/application/session_controller.dart';
+import 'package:open_smart_home/features/installer/home_service_screen.dart';
+import 'package:open_smart_home/features/installer/homes_overview.dart';
 import 'package:open_smart_home/features/installer/homes_overview_screen.dart';
+import 'package:open_smart_home/features/installer/offer_screen.dart';
 import 'package:open_smart_home/features/kiosk/application/kiosk_controller.dart';
 import 'package:open_smart_home/features/kiosk/presentation/kiosk_alarm.dart';
 import 'package:open_smart_home/features/kiosk/presentation/kiosk_leaving.dart';
@@ -138,6 +142,17 @@ void main() {
             'media': showMediaSheet,
             'recordings': openRecordings,
             'connection check': (x) => push(x, const ConnectionCheckScreen()),
+            'quote': (x) => push(x, const OfferScreen()),
+            'home service': (x) => push(
+              x,
+              HomeServiceScreen(
+                health: summarizeHome(
+                  'Demo',
+                  c.read(activeProfileProvider)!,
+                  const [],
+                ),
+              ),
+            ),
             'ai automation': (x) => push(x, const AiAutomationScreen()),
             'automation editor': (x) => push(x, const AutomationEditorScreen()),
             'scene editor': (x) => push(x, const SceneEditorScreen()),

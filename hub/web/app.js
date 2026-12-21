@@ -1,0 +1,606 @@
+// The staff side of the hub: homes, one home's service page, the team and
+// screens, the activity record.
+import { h, clear, icon, api, ApiError } from './dom.js';
+import { t, lang, setLang, locale, fmtDateTime, fmtDate, fmtMoney } from './i18n.js';
+import { levelOf, levelText, statusPill, reasonLines, reportText, entryText } from './homes.js';
+
+const root = document.getElementById('app');
+let me = null;
+let hubName = '';
+let refreshTimer = null;
+
+// ---------------------------------------------------------------- helpers
+
+function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.textContent = ''; }, 5000);
+}
+
+function errorText(e) {
+  if (e instanceof ApiError) {
+    if (e.status === 401 && e.code === 'signed_out') { boot(); }
+    const key = `error_${e.code}`;
+    const s = t(key);
+    return s === key ? t('error_generic') : s;
+  }
+  return t('error_generic');
+}
+
+function field(label, input, hint) {
+  return h('label', { class: 'field' }, label, input, hint ? h('span', { class: 'hint' }, hint) : null);
+}
+
+function input(name, attrs = {}) {
+  return h('input', { name, ...attrs });
+}
+
+function formValues(form) {
+  const out = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    out[el.name] = el.type === 'number'
+      ? (el.value === '' ? null : Number(el.value))
+      : el.value;
+  }
+  return out;
+}
+
+/// A dialog with a form. [onSubmit] returns true to close; errors show in it.
+function formDialog(title, fields, { submit = t('save'), danger = false, onSubmit }) {
+  const error = h('p', { class: 'error', role: 'alert' });
+  const dlg = h('dialog', { 'aria-label': title });
+  const form = h('form', { class: 'stack', method: 'dialog' },
+    h('h2', {}, title),
+    fields,
+    error,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'btn text', onclick: () => dlg.close() }, t('cancel')),
+      h('button', { type: 'submit', class: `btn primary${danger ? ' danger' : ''}` }, submit)));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    error.textContent = '';
+    const button = form.querySelector('[type=submit]');
+    button.disabled = true;
+    try {
+      if (await onSubmit(formValues(form), error) !== false) dlg.close();
+    } catch (e) {
+      error.textContent = errorText(e);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  dlg.append(form);
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+
+function confirmDialog(title, body, { submit, danger = false, onConfirm }) {
+  return formDialog(title, [h('p', {}, body)], { submit, danger, onSubmit: onConfirm });
+}
+
+// ---------------------------------------------------------------- shell
+
+async function boot() {
+  clearInterval(refreshTimer);
+  try {
+    const r = await api('GET', 'me');
+    hubName = r.hub;
+    me = r.user;
+    document.title = hubName;
+    if (r.setupNeeded) return setupView();
+    if (!me) return loginView();
+    route();
+  } catch (e) {
+    clear(root, h('main', { class: 'narrow' }, h('p', { class: 'error' }, errorText(e))));
+  }
+}
+
+function shell(current, ...content) {
+  const links = [
+    ['#/', t('navHomes'), 'homes'],
+    ...(me.role === 'admin' ? [['#/tim', t('navTeam'), 'team'], ['#/zapis', t('navAudit'), 'audit']] : []),
+  ];
+  clear(root,
+    h('header', { class: 'topbar' },
+      h('span', { class: 'brand' }, hubName),
+      h('nav', { class: 'nav', 'aria-label': t('appName') },
+        links.map(([href, label, key]) =>
+          h('a', { href, 'aria-current': key === current ? 'page' : null }, label))),
+      h('span', { class: 'spacer' }),
+      h('details', { class: 'account' },
+        h('summary', { class: 'btn text' }, icon('person'), me.name),
+        h('div', { class: 'menu' },
+          h('p', { class: 'muted small' }, `${me.username} · ${t(`role_${me.role}`)}`),
+          h('button', {
+            class: 'btn text', type: 'button',
+            onclick: () => { setLang(lang === 'sr' ? 'en' : 'sr'); route(); },
+          }, t('language')),
+          h('button', { class: 'btn text', type: 'button', onclick: passwordDialog }, t('changePassword')),
+          h('button', {
+            class: 'btn text', type: 'button',
+            onclick: async () => { await api('POST', 'logout').catch(() => {}); boot(); },
+          }, t('signOut'))))),
+    h('main', {}, content));
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  clearInterval(refreshTimer);
+  const hash = location.hash || '#/';
+  const home = hash.match(/^#\/kuca\/([\w-]+)$/);
+  if (home) return homeView(home[1]);
+  if (hash === '#/tim' && me.role === 'admin') return teamView();
+  if (hash === '#/zapis' && me.role === 'admin') return auditView();
+  return overviewView();
+}
+window.addEventListener('hashchange', () => { if (me) route(); });
+
+// ---------------------------------------------------------------- sign in
+
+function setupView() {
+  const error = h('p', { class: 'error', role: 'alert' });
+  const form = h('form', { class: 'stack card' },
+    h('h1', {}, t('setupTitle')),
+    h('p', { class: 'muted' }, t('setupHint')),
+    field(t('setupCode'), input('code', { required: true, autocomplete: 'off', autocapitalize: 'characters' })),
+    field(t('name'), input('name', { required: true, autocomplete: 'name' })),
+    field(t('username'), input('username', { required: true, autocomplete: 'username' })),
+    field(t('newPassword'), input('password', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
+    error,
+    h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, t('setupCreate'))));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('POST', 'setup', formValues(form));
+      boot();
+    } catch (e) { error.textContent = errorText(e); }
+  });
+  clear(root, h('main', { class: 'narrow' }, form));
+}
+
+function loginView() {
+  const error = h('p', { class: 'error', role: 'alert' });
+  const form = h('form', { class: 'stack card' },
+    h('h1', {}, t('signInTitle')),
+    h('p', { class: 'muted' }, hubName),
+    field(t('username'), input('username', { required: true, autocomplete: 'username', autofocus: true })),
+    field(t('password'), input('password', { type: 'password', required: true, autocomplete: 'current-password' })),
+    error,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'btn text', onclick: () => { setLang(lang === 'sr' ? 'en' : 'sr'); loginView(); } }, t('language')),
+      h('button', { class: 'btn primary', type: 'submit' }, t('signIn'))));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('POST', 'login', formValues(form));
+      boot();
+    } catch (e) { error.textContent = errorText(e); }
+  });
+  clear(root, h('main', { class: 'narrow' }, form));
+}
+
+function passwordDialog() {
+  formDialog(t('changePassword'), [
+    field(t('oldPassword'), input('old', { type: 'password', required: true, autocomplete: 'current-password' })),
+    field(t('newPassword'), input('new', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
+  ], {
+    onSubmit: async (v) => {
+      await api('POST', 'me/password', v);
+      toast(t('passwordChanged'));
+    },
+  });
+}
+
+// ---------------------------------------------------------------- homes
+
+async function overviewView() {
+  shell('homes', h('p', { class: 'muted' }, t('loading')));
+  let data;
+  try {
+    data = await api('GET', 'overview');
+  } catch (e) {
+    return shell('homes', h('p', { class: 'error' }, errorText(e)));
+  }
+  const homes = data.homes;
+  const count = (l) => homes.filter((x) => levelOf(x) === l).length;
+  const overdue = homes.filter((x) => x.overdue).length;
+  const head = h('div', { class: 'page-head' },
+    h('div', {},
+      h('h1', {}, t('navHomes')),
+      h('p', { class: 'muted lead' }, t('summary', {
+        all: homes.length, ok: count('ok'), attention: count('attention'), down: count('down'),
+      }))),
+    h('span', { class: 'spacer' }),
+    overdue ? h('span', { class: 'chip bad' }, icon('money'), t('summaryOverdue', { n: overdue })) : null,
+    me.role === 'admin'
+      ? h('button', { class: 'btn primary', type: 'button', onclick: addHomeDialog }, icon('add'), t('addHome'))
+      : null);
+  const body = homes.length
+    ? h('div', { class: 'grid' }, homes.map((home) =>
+      h('a', { class: 'home-card', href: `#/kuca/${home.id}` },
+        h('div', { class: 'row' },
+          statusPill(home),
+          h('span', { class: 'spacer' }),
+          home.health?.levelSince ? h('span', { class: 'muted small' }, t('since', { time: fmtDateTime(home.health.levelSince) })) : null),
+        h('div', {},
+          h('div', { class: 'name' }, home.name),
+          home.client ? h('div', { class: 'muted small' }, home.client) : null),
+        levelOf(home) === 'ok' && !home.overdue
+          ? h('ul', { class: 'lines' }, h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))))
+          : reasonLines(home, { max: 5 }))))
+    : h('div', { class: 'card empty' },
+      h('h2', {}, t('noHomes')),
+      h('p', { class: 'muted' }, me.role === 'admin' ? t('noHomesAdmin') : t('noHomesTech')));
+  shell('homes', head, body,
+    h('p', { class: 'notice muted small spaced' }, t('privacyNote')));
+  // Keeps itself fresh while open.
+  refreshTimer = setInterval(() => {
+    if (!document.querySelector('dialog[open]')) overviewView();
+  }, 60000);
+}
+
+function homeFields(home) {
+  return [
+    field(t('homeName'), input('name', { required: true, value: home?.name ?? '', maxlength: 80 })),
+    field(t('homeUrl'), input('url', { required: true, type: 'url', value: home?.url ?? '', placeholder: 'http://100.64.0.12:8123' }), t('homeUrlHint')),
+    field(t('homeRemote'), input('remoteUrl', { type: 'url', value: home?.remoteUrl ?? '' })),
+    field(home ? t('homeTokenKeep') : t('homeToken'),
+      h('textarea', { name: 'token', required: !home, autocomplete: 'off', spellcheck: 'false', rows: 3 }),
+      t('homeTokenHint')),
+  ];
+}
+
+function addHomeDialog() {
+  let force = false;
+  formDialog(t('addHome'), homeFields(null), {
+    onSubmit: async (v, error) => {
+      try {
+        const r = await api('POST', 'homes', { ...v, force });
+        location.hash = `#/kuca/${r.id}`;
+      } catch (e) {
+        if (e instanceof ApiError && e.code === 'check_failed') {
+          force = true;
+          error.textContent = t('homeCheckFailed', { why: t(`failure_${e.body.failure}`) });
+          error.closest('form').querySelector('[type=submit]').textContent = t('saveAnyway');
+          return false;
+        }
+        throw e;
+      }
+    },
+  });
+}
+
+async function homeView(id) {
+  shell('homes', h('p', { class: 'muted' }, t('loading')));
+  let home;
+  try {
+    home = await api('GET', `homes/${id}`);
+  } catch (e) {
+    return shell('homes', h('p', { class: 'error' }, errorText(e)));
+  }
+  renderHome(home);
+}
+
+function renderHome(home) {
+  const admin = me.role === 'admin';
+  const x = home.health;
+  const reload = (next) => renderHome(next);
+
+  const head = h('div', { class: 'page-head' },
+    h('div', { class: 'stack' },
+      h('a', { href: '#/', class: 'btn text' }, icon('back'), t('back')),
+      h('h1', {}, home.name),
+      h('div', { class: 'row' },
+        statusPill(home),
+        x ? h('span', { class: 'muted small' }, t('checked', { time: fmtDateTime(x.checkedAt) })) : null,
+        x?.viaRemote ? h('span', { class: 'muted small' }, `· ${t('viaRemote')}`) : null,
+        x?.haVersion ? h('span', { class: 'muted small' }, `· ${t('haVersion', { v: x.haVersion })}`) : null)),
+    h('span', { class: 'spacer' }),
+    h('button', {
+      class: 'btn', type: 'button',
+      onclick: async (ev) => {
+        ev.currentTarget.disabled = true;
+        try { reload(await api('POST', `homes/${home.id}/check`)); } catch (e) { toast(errorText(e)); }
+      },
+    }, icon('restart'), t('checkNow')));
+
+  // State, in full.
+  const stateCard = h('section', { class: 'card' },
+    h('h2', {}, t('stateTitle')),
+    levelOf(home) === 'ok'
+      ? h('ul', { class: 'lines' },
+        h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))),
+        h('li', {}, icon('backup'), h('span', {}, t('backupLast', { time: fmtDateTime(x.lastBackup) }))),
+        x.updates.length ? h('li', {}, icon('update'), h('span', {}, `${t('updatesWaiting', { n: x.updates.length })}: ${x.updates.join(', ')}`)) : null)
+      : reasonLines(home, { money: false }),
+  );
+
+  // Remote actions: offered when this Home Assistant has them.
+  const remoteBody = h('div', { class: 'row' }, h('p', { class: 'muted' }, t('remoteLoading')));
+  const remoteCard = h('section', { class: 'card' }, h('h2', {}, t('remoteTitle')), remoteBody);
+  if (!x || x.failure) {
+    clear(remoteBody, h('p', { class: 'muted' }, x ? t('remoteFailed') : t('levelUnknown')));
+  } else {
+    api('GET', `homes/${home.id}/actions`).then(({ actions }) => {
+      if (!actions.length) return clear(remoteBody, h('p', { class: 'muted' }, t('remoteNone')));
+      clear(remoteBody, actions.map((a) => h('button', {
+        class: 'btn tonal', type: 'button',
+        onclick: () => confirmDialog(t(`remote_${a}`, { n: x.updates.length }),
+          t(`remoteBody_${a}`, { home: home.name, list: x.updates.join(', ') }), {
+            submit: t('remoteConfirm'),
+            danger: a === 'restart',
+            onConfirm: async () => {
+              const next = await api('POST', `homes/${home.id}/actions/${a}`);
+              toast(t('remoteDone'));
+              reload(next);
+            },
+          }),
+      }, icon(a === 'backup' ? 'backup' : a === 'updates' ? 'update' : 'restart'), t(`remote_${a}`, { n: x.updates.length }))));
+    }).catch((e) => clear(remoteBody, h('p', { class: 'muted' }, errorText(e))));
+  }
+
+  // Agreement.
+  const c = home.contract;
+  const paidLine = !c.monthlyFee
+    ? h('p', { class: 'muted' }, t('noSubscription'))
+    : !c.paidUntil
+      ? h('p', { class: 'error' }, t('notPaidYet'))
+      : home.overdue
+        ? h('p', { class: 'error' }, t('paidOverdue', { date: fmtDate(c.paidUntil) }))
+        : h('p', {}, t('paidUntil', { date: fmtDate(c.paidUntil) }));
+  const contractCard = h('section', { class: 'card' },
+    h('div', { class: 'card-head' },
+      h('h2', {}, t('contractTitle')),
+      h('span', { class: 'spacer' }),
+      admin ? h('button', { class: 'btn text', type: 'button', onclick: () => contractDialog(home, reload) }, t('edit')) : null),
+    h('div', { class: 'stack' },
+      h('h3', {}, c.client || t('noClient')),
+      c.contact ? h('p', {}, c.contact) : null,
+      c.since ? h('p', { class: 'muted small' }, t('clientSince', { date: fmtDate(c.since) })) : null,
+      c.monthlyFee ? h('p', {}, t('feeLine', { fee: fmtMoney(c.monthlyFee, c.currency) })) : null,
+      paidLine,
+      c.notes ? h('p', { class: 'muted small' }, c.notes) : null,
+      admin && c.monthlyFee
+        ? h('div', { class: 'row' }, [1, 3, 12].map((m) => h('button', {
+          class: 'btn', type: 'button',
+          onclick: async () => {
+            try { reload(await api('POST', `homes/${home.id}/paid`, { months: m })); toast(t('saved')); } catch (e) { toast(errorText(e)); }
+          },
+        }, t('paidMonths', { n: m }))))
+        : null));
+
+  // Service log.
+  const logCard = h('section', { class: 'card' },
+    h('div', { class: 'card-head' },
+      h('h2', {}, t('logTitle')),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn text', type: 'button', onclick: () => entryDialog(home, reload) }, icon('add'), t('logAdd'))),
+    home.entries.length
+      ? h('ul', { class: 'log' }, home.entries.map((e) => h('li', {},
+        h('div', { class: 'what' },
+          h('div', {}, entryText(e)),
+          h('div', { class: 'muted small' }, [
+            fmtDate(e.at), t(`kind_${e.kind}`), e.byName,
+            e.minutes ? `${e.minutes} min` : null,
+            e.charge ? fmtMoney(e.charge, c.currency) : null,
+          ].filter(Boolean).join(' · '))),
+        (admin || e.by === me.id) ? h('button', {
+          class: 'btn text danger', type: 'button', 'aria-label': `${t('delete')}: ${entryText(e)}`,
+          onclick: () => confirmDialog(t('delete'), entryText(e), {
+            submit: t('delete'), danger: true,
+            onConfirm: async () => reload(await api('DELETE', `homes/${home.id}/entries/${e.id}`)),
+          }),
+        }, icon('delete')) : null)))
+      : h('p', { class: 'muted' }, t('logEmpty')));
+
+  // Monthly report.
+  const now = new Date();
+  const months = [0, 1, 2].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  const select = h('select', { 'aria-label': t('reportMonth') }, months.map((m, i) =>
+    h('option', { value: String(i) }, m.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))));
+  const pre = h('pre', { class: 'report' });
+  const render = () => { pre.textContent = reportText(home, months[Number(select.value)], hubName); };
+  select.addEventListener('change', render);
+  render();
+  const reportCard = h('section', { class: 'card' },
+    h('h2', {}, t('reportTitle')),
+    h('div', { class: 'stack' },
+      select,
+      pre,
+      h('div', { class: 'row' },
+        h('button', {
+          class: 'btn', type: 'button',
+          onclick: async () => {
+            try { await navigator.clipboard.writeText(pre.textContent); toast(t('copied')); } catch { toast(t('error_generic')); }
+          },
+        }, t('copy')),
+        h('button', {
+          class: 'btn', type: 'button',
+          onclick: () => {
+            const blob = new Blob([pre.textContent], { type: 'text/plain;charset=utf-8' });
+            const a = h('a', { href: URL.createObjectURL(blob), download: `${home.name} ${select.selectedOptions[0].textContent}.txt` });
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          },
+        }, t('download')))));
+
+  const settingsCard = admin ? h('section', { class: 'card' },
+    h('div', { class: 'card-head' },
+      h('h2', {}, t('homeSettings')),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn text', type: 'button', onclick: () => editHomeDialog(home, reload) }, t('edit'))),
+    h('p', { class: 'small' }, home.url),
+    home.remoteUrl ? h('p', { class: 'small muted' }, home.remoteUrl) : null,
+    h('div', { class: 'actions' },
+      h('button', {
+        class: 'btn danger', type: 'button',
+        onclick: () => confirmDialog(t('homeDelete'), t('homeDeleteBody', { home: home.name }), {
+          submit: t('delete'), danger: true,
+          onConfirm: async () => { await api('DELETE', `homes/${home.id}`); location.hash = '#/'; },
+        }),
+      }, t('homeDelete')))) : null;
+
+  shell('homes', head,
+    h('div', { class: 'columns' },
+      h('div', {}, stateCard, remoteCard, logCard),
+      h('div', {}, contractCard, reportCard, settingsCard)));
+}
+
+function contractDialog(home, reload) {
+  const c = home.contract;
+  formDialog(t('contractTitle'), [
+    field(t('client'), input('client', { value: c.client, maxlength: 120 })),
+    field(t('contact'), input('contact', { value: c.contact, maxlength: 120 })),
+    h('div', { class: 'two' },
+      field(t('monthlyFee'), input('monthlyFee', { type: 'number', min: 0, step: 1, value: c.monthlyFee ?? '' })),
+      field(t('currency'), input('currency', { value: c.currency, maxlength: 8 }))),
+    field(t('sinceDate'), input('since', { type: 'date', value: c.since ?? '' })),
+    field(t('notes'), h('textarea', { name: 'notes', maxlength: 2000 }, c.notes)),
+  ], {
+    onSubmit: async (v) => { reload(await api('PUT', `homes/${home.id}/contract`, v)); toast(t('saved')); },
+  });
+}
+
+function entryDialog(home, reload) {
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  formDialog(t('logTitle'), [
+    field(t('logText'), h('textarea', { name: 'text', required: true, maxlength: 1000 })),
+    h('div', { class: 'two' },
+      field(t('logKind'), h('select', { name: 'kind' },
+        ['visit', 'repair', 'install', 'remote', 'other'].map((k) => h('option', { value: k }, t(`kind_${k}`))))),
+      field(t('logDate'), input('at', { type: 'date', value: iso }))),
+    h('div', { class: 'two' },
+      field(t('logMinutes'), input('minutes', { type: 'number', min: 0, step: 5 })),
+      field(t('logCharge'), input('charge', { type: 'number', min: 0, step: 1 }))),
+  ], {
+    onSubmit: async (v) => { reload(await api('POST', `homes/${home.id}/entries`, v)); toast(t('saved')); },
+  });
+}
+
+function editHomeDialog(home, reload) {
+  formDialog(t('homeSettings'), homeFields(home), {
+    onSubmit: async (v) => {
+      const body = { name: v.name, url: v.url, remoteUrl: v.remoteUrl };
+      if (v.token.trim()) body.token = v.token;
+      reload(await api('PATCH', `homes/${home.id}`, body));
+      toast(t('saved'));
+    },
+  });
+}
+
+// ---------------------------------------------------------------- team
+
+async function teamView() {
+  shell('team', h('p', { class: 'muted' }, t('loading')));
+  let users;
+  let screens;
+  try {
+    [{ users }, { screens }] = await Promise.all([api('GET', 'users'), api('GET', 'screens')]);
+  } catch (e) {
+    return shell('team', h('p', { class: 'error' }, errorText(e)));
+  }
+  const userRows = users.map((u) => h('li', {},
+    h('div', { class: 'what' },
+      h('div', {}, u.name, u.id === me.id ? h('span', { class: 'muted' }, ` (${t('you')})`) : null),
+      h('div', { class: 'muted small' }, `${u.username} · ${u.disabled ? t('disabled') : t(`role_${u.role}`)}`),
+      h('div', { class: 'row' },
+        h('button', {
+          class: 'btn text', type: 'button',
+          onclick: () => formDialog(u.name, [
+            field(t('name'), input('name', { value: u.name, required: true })),
+            field(t('role'), h('select', { name: 'role' }, ['tech', 'admin'].map((r) =>
+              h('option', { value: r, selected: r === u.role }, t(`role_${r}`)))), t('roleHelp')),
+          ], { onSubmit: async (v) => { await api('PATCH', `users/${u.id}`, v); teamView(); } }),
+        }, t('edit')),
+        h('button', {
+          class: 'btn text', type: 'button',
+          onclick: () => formDialog(`${t('resetPassword')}: ${u.name}`, [
+            field(t('tempPassword'), input('password', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
+          ], { onSubmit: async (v) => { await api('PATCH', `users/${u.id}`, v); toast(t('saved')); } }),
+        }, t('resetPassword')),
+        u.id === me.id ? null : h('button', {
+          class: `btn text${u.disabled ? '' : ' danger'}`, type: 'button',
+          onclick: async () => {
+            try { await api('PATCH', `users/${u.id}`, { disabled: !u.disabled }); teamView(); } catch (e) { toast(errorText(e)); }
+          },
+        }, u.disabled ? t('enable') : t('disable'))))));
+
+  const usersCard = h('section', { class: 'card' },
+    h('div', { class: 'card-head' },
+      h('h2', {}, t('usersTitle')),
+      h('span', { class: 'spacer' }),
+      h('button', {
+        class: 'btn primary', type: 'button',
+        onclick: () => formDialog(t('addUser'), [
+          field(t('name'), input('name', { required: true, autocomplete: 'off' })),
+          field(t('username'), input('username', { required: true, autocomplete: 'off' })),
+          field(t('tempPassword'), input('password', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
+          field(t('role'), h('select', { name: 'role' }, ['tech', 'admin'].map((r) => h('option', { value: r }, t(`role_${r}`)))), t('roleHelp')),
+        ], { onSubmit: async (v) => { await api('POST', 'users', v); teamView(); } }),
+      }, icon('add'), t('addUser'))),
+    h('ul', { class: 'log' }, userRows));
+
+  const screensCard = h('section', { class: 'card' },
+    h('div', { class: 'card-head' },
+      h('h2', {}, t('screensTitle')),
+      h('span', { class: 'spacer' }),
+      h('button', {
+        class: 'btn primary', type: 'button',
+        onclick: () => formDialog(t('pairScreen'), [
+          h('p', { class: 'muted' }, t('screensHint')),
+          field(t('screenCode'), input('code', { required: true, autocomplete: 'off', autocapitalize: 'characters', maxlength: 12 })),
+          field(t('screenName'), input('name', { required: true, maxlength: 60 })),
+        ], { submit: t('pairScreen'), onSubmit: async (v) => { await api('POST', 'screens', v); teamView(); } }),
+      }, icon('tv'), t('pairScreen'))),
+    h('p', { class: 'muted small' }, `${t('screensHint')} ${location.origin}/ekran`),
+    screens.length
+      ? h('ul', { class: 'log' }, screens.map((s) => h('li', {},
+        h('div', { class: 'what' }, h('div', {}, s.name),
+          h('div', { class: 'muted small' }, s.lastSeen ? t('screenLastSeen', { time: fmtDateTime(s.lastSeen) }) : '')),
+        h('button', {
+          class: 'btn text danger', type: 'button',
+          onclick: () => confirmDialog(t('screenRemove'), s.name, {
+            submit: t('screenRemove'), danger: true,
+            onConfirm: async () => { await api('DELETE', `screens/${s.id}`); teamView(); },
+          }),
+        }, t('screenRemove')))))
+      : h('p', { class: 'muted' }, t('noScreens')));
+
+  shell('team', h('div', { class: 'page-head' }, h('h1', {}, t('navTeam'))),
+    h('div', { class: 'columns' }, usersCard, screensCard));
+}
+
+// ---------------------------------------------------------------- activity
+
+async function auditView() {
+  shell('audit', h('p', { class: 'muted' }, t('loading')));
+  let events;
+  try {
+    ({ events } = await api('GET', 'audit'));
+  } catch (e) {
+    return shell('audit', h('p', { class: 'error' }, errorText(e)));
+  }
+  const detail = (e) => {
+    if (e.action === 'home.level') {
+      const [from, to] = e.detail.split('→');
+      return `${e.targetName ?? ''}: ${levelText(from)} → ${levelText(to)}`;
+    }
+    return e.detail || e.targetName || '';
+  };
+  shell('audit',
+    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, t('auditTitle')), h('p', { class: 'muted lead' }, t('auditHint')))),
+    h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', {}, t('logDate')), h('th', {}, t('name')), h('th', {}, t('logKind')), h('th', {}, ''))),
+      h('tbody', {}, events.map((e) => h('tr', {},
+        h('td', { class: 'small' }, fmtDateTime(e.at)),
+        h('td', {}, e.by === 'system' ? t('system') : e.byName),
+        h('td', {}, t(`audit_${e.action}`)),
+        h('td', { class: 'muted' }, detail(e)))))))));
+}
+
+boot();

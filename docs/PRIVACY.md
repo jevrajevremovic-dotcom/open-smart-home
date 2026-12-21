@@ -32,6 +32,17 @@ Open Smart Home je aplikacija za **vaš** Home Assistant. Nema naloga, servera n
 
 Ništa od ovoga nije uključeno samo od sebe. Analitike, praćenja i reklama nema.
 
+## Centar za kuće (instalaterski server)
+
+Samo ako vaš instalater koristi centar (`hub/`), on sa svog servera čita vaš Home Assistant. Pristupa mu tokenom posebnog servisnog naloga, koji možete opozvati u svakom trenutku.
+
+| Šta se čuva kod instalatera | Šta se ne čuva |
+|---|---|
+| Nazivi uređaja koji ne rade i baterija pri kraju, vreme poslednjeg backup-a, nazivi ažuriranja na čekanju, verzija Home Assistanta | Stanja svetala, grejanja, brava i alarma, kamere, prisutnost, istorija |
+| Ugovor o održavanju, uplate, dnevnik servisa | Vaše lozinke |
+
+Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu, i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Ovo treba da stoji u ugovoru o održavanju.
+
 ## Dozvole na Androidu
 
 | Dozvola | Zašto | Kada se traži |

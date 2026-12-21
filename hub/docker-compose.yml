@@ -1,0 +1,20 @@
+# The hub on your own server (a NAS, a mini PC in the office…).
+#   docker compose up -d --build
+#   docker compose logs hub      # the one-time code for the first administrator
+services:
+  hub:
+    build: .
+    restart: unless-stopped
+    environment:
+      OSH_HUB_NAME: "Open Smart Home"   # your firm's name, shown on every screen
+      OSH_HUB_POLL_SECONDS: "120"       # how often every home is read
+      # Behind https (e.g. `tailscale serve`): cookies only over https.
+      OSH_HUB_SECURE_COOKIES: "true"
+    # Only this machine; staff and screens come in through Tailscale (see README).
+    ports:
+      - "127.0.0.1:8180:8180"
+    volumes:
+      - hub-data:/data
+
+volumes:
+  hub-data:

@@ -81,6 +81,8 @@ poslednji automatski backup i ažuriranja — najhitnije prvo. Svaka kuća se č
 svog HA, njenim tokenom; nema vašeg servera u sredini. Za prijavu u tuđu kuću koristite
 **poseban HA nalog za servis** (ne nalog vlasnika), da ga vlasnik može ukinuti.
 
+**Firma sa više ljudi:** postoji zajednički **centar za kuće** (`hub/`, [uputstvo](../hub/README.md)). To je server za ceo tim, sa prijavom za svakog zaposlenog i ekranom za zid kancelarije koji radi 24/7. Ono ispod je verzija samo na telefonu, bez servera.
+
 **Servis i održavanje** (Pregled svih kuća → Servis kod svake kuće):
 
 - **Ugovor:** klijent, kontakt, mesečno održavanje i do kada je plaćeno („Uplaćeno 1/3/12 meseci”). U pregledu se odmah vidi koje kuće nisu platile.

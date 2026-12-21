@@ -15,7 +15,12 @@ class User {
     required this.passwordHash,
     required this.createdAt,
     this.disabled = false,
-  });
+    this.email = '',
+    this.telegram = '',
+    this.totpSealed,
+    this.totpLastStep = 0,
+    List<String>? recovery,
+  }) : recovery = recovery ?? [];
 
   final String id;
   final String username;
@@ -25,6 +30,23 @@ class User {
   bool disabled;
   final DateTime createdAt;
 
+  /// Where alerts reach this person (either may be empty).
+  String email;
+
+  /// Telegram chat id.
+  String telegram;
+
+  /// The two-step sign-in secret, sealed like the homes' tokens.
+  String? totpSealed;
+
+  /// The last code step used: a code is never accepted twice.
+  int totpLastStep;
+
+  /// SHA-256 of the unused recovery codes.
+  final List<String> recovery;
+
+  bool get hasTotp => totpSealed != null;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'username': username,
@@ -33,6 +55,11 @@ class User {
     'passwordHash': passwordHash,
     'disabled': disabled,
     'createdAt': createdAt.toUtc().toIso8601String(),
+    'email': email,
+    'telegram': telegram,
+    'totpSealed': totpSealed,
+    'totpLastStep': totpLastStep,
+    'recovery': recovery,
   };
 
   /// What the browser may see.
@@ -43,6 +70,10 @@ class User {
     'role': role.name,
     'disabled': disabled,
     'createdAt': createdAt.toUtc().toIso8601String(),
+    'email': email,
+    'telegram': telegram,
+    'totp': hasTotp,
+    'recoveryLeft': recovery.length,
   };
 
   static User fromJson(Map<String, Object?> j) => User(
@@ -53,6 +84,14 @@ class User {
     passwordHash: j['passwordHash']! as String,
     disabled: j['disabled'] == true,
     createdAt: DateTime.parse(j['createdAt']! as String),
+    email: j['email'] as String? ?? '',
+    telegram: j['telegram'] as String? ?? '',
+    totpSealed: j['totpSealed'] as String?,
+    totpLastStep: (j['totpLastStep'] as num?)?.toInt() ?? 0,
+    recovery: [
+      for (final r in (j['recovery'] as List<Object?>? ?? const []))
+        if (r is String) r,
+    ],
   );
 }
 
@@ -332,6 +371,193 @@ class AuditEvent {
   );
 }
 
+/// Who is told when a home stops answering, how, and when.
+class AlertSettings {
+  bool enabled = false;
+
+  /// A home silent this long raises an alert.
+  int downMinutes = 10;
+
+  /// Also "needs a look" that lasts [attentionHours] (never at night).
+  bool attention = false;
+  int attentionHours = 24;
+
+  /// Quiet hours: only homes that stopped answering wake anyone.
+  int quietFrom = 22;
+  int quietTo = 7;
+
+  /// Not taken over in this long: the next on call and the administrators.
+  int escalateMinutes = 15;
+
+  /// On call in turn, [rotationDays] each, counted from [rotationStart].
+  List<String> rotation = [];
+  DateTime? rotationStart;
+  int rotationDays = 7;
+
+  String smtpHost = '';
+  int smtpPort = 587;
+
+  /// `true`: TLS from the start (465); `false`: STARTTLS, required.
+  bool smtpSsl = false;
+  String smtpUser = '';
+  String? smtpPasswordSealed;
+  String smtpFrom = '';
+  String? telegramSealed;
+
+  bool get smtpReady => smtpHost.isNotEmpty && smtpFrom.isNotEmpty;
+  bool get telegramReady => telegramSealed != null;
+
+  bool quiet(DateTime t) => quietFrom == quietTo
+      ? false
+      : quietFrom < quietTo
+      ? t.hour >= quietFrom && t.hour < quietTo
+      : t.hour >= quietFrom || t.hour < quietTo;
+
+  Map<String, Object?> toJson({bool secrets = true}) => {
+    'enabled': enabled,
+    'downMinutes': downMinutes,
+    'attention': attention,
+    'attentionHours': attentionHours,
+    'quietFrom': quietFrom,
+    'quietTo': quietTo,
+    'escalateMinutes': escalateMinutes,
+    'rotation': rotation,
+    'rotationStart': _day(rotationStart),
+    'rotationDays': rotationDays,
+    'smtpHost': smtpHost,
+    'smtpPort': smtpPort,
+    'smtpSsl': smtpSsl,
+    'smtpUser': smtpUser,
+    'smtpFrom': smtpFrom,
+    if (secrets) ...{
+      'smtpPasswordSealed': smtpPasswordSealed,
+      'telegramSealed': telegramSealed,
+    } else ...{
+      'smtpPasswordSet': smtpPasswordSealed != null,
+      'telegramSet': telegramSealed != null,
+    },
+  };
+
+  static AlertSettings fromJson(Map<String, Object?>? j) {
+    final a = AlertSettings();
+    if (j == null) return a;
+    int n(String k, int d) => (j[k] as num?)?.toInt() ?? d;
+    return a
+      ..enabled = j['enabled'] == true
+      ..downMinutes = n('downMinutes', 10)
+      ..attention = j['attention'] == true
+      ..attentionHours = n('attentionHours', 24)
+      ..quietFrom = n('quietFrom', 22)
+      ..quietTo = n('quietTo', 7)
+      ..escalateMinutes = n('escalateMinutes', 15)
+      ..rotation = [
+        for (final r in (j['rotation'] as List<Object?>? ?? const []))
+          if (r is String) r,
+      ]
+      ..rotationStart = parseDay(j['rotationStart'])
+      ..rotationDays = n('rotationDays', 7)
+      ..smtpHost = j['smtpHost'] as String? ?? ''
+      ..smtpPort = n('smtpPort', 587)
+      ..smtpSsl = j['smtpSsl'] == true
+      ..smtpUser = j['smtpUser'] as String? ?? ''
+      ..smtpPasswordSealed = j['smtpPasswordSealed'] as String?
+      ..smtpFrom = j['smtpFrom'] as String? ?? ''
+      ..telegramSealed = j['telegramSealed'] as String?;
+  }
+}
+
+class HubSettings {
+  /// Two-step sign-in is required for administrators / for everyone.
+  bool totpForAdmins = true;
+  bool totpForAll = false;
+  AlertSettings alerts = AlertSettings();
+
+  bool totpRequired(User u) =>
+      totpForAll || (totpForAdmins && u.role == Role.admin);
+
+  Map<String, Object?> toJson({bool secrets = true}) => {
+    'totpForAdmins': totpForAdmins,
+    'totpForAll': totpForAll,
+    'alerts': alerts.toJson(secrets: secrets),
+  };
+
+  static HubSettings fromJson(Map<String, Object?>? j) {
+    final s = HubSettings();
+    if (j == null) return s;
+    return s
+      ..totpForAdmins = j['totpForAdmins'] != false
+      ..totpForAll = j['totpForAll'] == true
+      ..alerts = AlertSettings.fromJson(j['alerts'] as Map<String, Object?>?);
+  }
+}
+
+enum AlertKind { down, attention }
+
+/// One problem at one home, from the moment someone is told until the home
+/// is fine again.
+class Alert {
+  Alert({
+    required this.id,
+    required this.homeId,
+    required this.kind,
+    required this.openedAt,
+    this.notifiedAt,
+    List<String>? notified,
+    this.escalated = false,
+    this.ackBy,
+    this.ackAt,
+    this.closedAt,
+  }) : notified = notified ?? [];
+
+  final String id;
+  final String homeId;
+  final AlertKind kind;
+
+  /// When the problem started (the home's level-since).
+  final DateTime openedAt;
+  DateTime? notifiedAt;
+  final List<String> notified;
+  bool escalated;
+  String? ackBy;
+  DateTime? ackAt;
+  DateTime? closedAt;
+
+  bool get open => closedAt == null;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'homeId': homeId,
+    'kind': kind.name,
+    'openedAt': openedAt.toUtc().toIso8601String(),
+    'notifiedAt': notifiedAt?.toUtc().toIso8601String(),
+    'notified': notified,
+    'escalated': escalated,
+    'ackBy': ackBy,
+    'ackAt': ackAt?.toUtc().toIso8601String(),
+    'closedAt': closedAt?.toUtc().toIso8601String(),
+  };
+
+  static Alert fromJson(Map<String, Object?> j) {
+    DateTime? at(String k) =>
+        j[k] is String ? DateTime.parse(j[k]! as String) : null;
+    return Alert(
+      id: j['id']! as String,
+      homeId: j['homeId']! as String,
+      kind: AlertKind.values.byName(j['kind']! as String),
+      openedAt: at('openedAt')!,
+      notifiedAt: at('notifiedAt'),
+      notified: [
+        for (final n in (j['notified'] as List<Object?>? ?? const []))
+          if (n is String) n,
+      ],
+      escalated: j['escalated'] == true,
+      ackBy: j['ackBy'] as String?,
+      ackAt: at('ackAt'),
+      closedAt: at('closedAt'),
+    );
+  }
+}
+
 /// Everything the hub keeps, in one JSON file written atomically (a new
 /// file renamed over the old one; the previous copy stays as `.bak`).
 class HubStore {
@@ -345,8 +571,13 @@ class HubStore {
   final homes = <Home>[];
   final health = <String, HomeHealth>{};
   final audit = <AuditEvent>[];
+  final alerts = <Alert>[];
+  HubSettings settings = HubSettings();
 
   static const auditKeep = 5000;
+
+  /// Closed alerts older than this are dropped.
+  static const alertsKeep = Duration(days: 90);
 
   Future<void> load() async {
     if (!await file.exists()) return;
@@ -360,6 +591,8 @@ class HubStore {
     displays.addAll(list('displays').map(Display.fromJson));
     homes.addAll(list('homes').map(Home.fromJson));
     audit.addAll(list('audit').map(AuditEvent.fromJson));
+    alerts.addAll(list('alerts').map(Alert.fromJson));
+    settings = HubSettings.fromJson(j['settings'] as Map<String, Object?>?);
     if (j['health'] case final Map<String, Object?> h) {
       for (final MapEntry(:key, :value) in h.entries) {
         health[key] = HomeHealth.fromJson(value! as Map<String, Object?>);
@@ -375,6 +608,8 @@ class HubStore {
     'homes': [for (final h in homes) h.toJson()],
     'health': {for (final e in health.entries) e.key: e.value.toJson()},
     'audit': [for (final a in audit) a.toJson()],
+    'alerts': [for (final a in alerts) a.toJson()],
+    'settings': settings.toJson(),
   };
 
   Future<void>? _writing;

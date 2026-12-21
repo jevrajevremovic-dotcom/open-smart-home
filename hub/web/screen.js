@@ -75,6 +75,8 @@ function render() {
               : null),
           h('div', { class: 'name' }, home.name),
           home.client ? h('div', { class: 'client' }, home.client) : null,
+          home.alert ? h('div', { class: `ack${home.alert.ackByName ? '' : ' nobody'}` },
+            home.alert.ackByName ? t('screenTaken', { name: home.alert.ackByName }) : t('screenNobody')) : null,
           level === 'ok' ? null : reasonLines(home, { max: 4, names: true }));
       })),
       fine.length

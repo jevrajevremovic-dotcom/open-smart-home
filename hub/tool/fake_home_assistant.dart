@@ -15,6 +15,9 @@ class FakeHomeAssistant {
   final String token;
   List<Map<String, Object?>> states;
   final calls = <String>[];
+
+  /// Off: answers every request with 502, as a dead server behind a proxy.
+  bool online = true;
   String version = '2026.12.1';
   Set<String> services = {
     'backup.create_automatic',
@@ -36,6 +39,10 @@ class FakeHomeAssistant {
 
   Future<void> _handle(HttpRequest r) async {
     final res = r.response..headers.contentType = ContentType.json;
+    if (!online) {
+      res.statusCode = 502;
+      return res.close();
+    }
     if (r.headers.value('authorization') != 'Bearer $token') {
       res.statusCode = 401;
       res.write('{"message":"Unauthorized"}');

@@ -53,8 +53,8 @@ Spisak „kasnije” iz prvog plana je takođe urađen:
 
 ### Centar za kuće („enterprise”)
 
-1. Obaveštenja dežurnom kad kuća padne (mejl, Telegram ili SMS; posle N minuta, noću samo kritično), sa rasporedom dežurstava.
-2. Prijava u dva koraka (TOTP), obavezna za administratore.
+1. ✅ Obaveštenja dežurnom kad kuća padne (mejl ili Telegram; posle N minuta, noću samo kritično), sa rasporedom dežurstava. SMS ostaje za kasnije (traži plaćenog posrednika).
+2. ✅ Prijava u dva koraka (TOTP), obavezna za administratore.
 3. Pristup samo dodeljenim kućama (po serviseru ili regionu).
 4. Tiketi (otvaraju se sami kad kuća padne) i istorija dostupnosti po kući; to je osnova za ugovor sa garancijom (SLA).
 5. Portal za klijenta: izveštaji, ugovor, prijava kvara i odobravanje radnji na daljinu.

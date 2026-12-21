@@ -12,6 +12,10 @@ environment:
 dependencies:
   # AES-GCM for the stored Home Assistant tokens, PBKDF2 for passwords.
   cryptography: ^2.9.0
+  # E-mail to the person on call, through the firm's own SMTP server.
+  mailer: ^7.3.1
+  # The QR code for setting up two-step sign-in.
+  qr: ^4.0.1
 
 dev_dependencies:
   lints: ^6.1.0

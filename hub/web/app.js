@@ -20,7 +20,7 @@ function toast(text) {
 
 function errorText(e) {
   if (e instanceof ApiError) {
-    if (e.status === 401 && e.code === 'signed_out') { boot(); }
+    if ((e.status === 401 && e.code === 'signed_out') || e.code === 'totp_required') { boot(); }
     const key = `error_${e.code}`;
     const s = t(key);
     return s === key ? t('error_generic') : s;
@@ -40,6 +40,7 @@ function formValues(form) {
   const out = {};
   for (const el of form.elements) {
     if (!el.name) continue;
+    if (el.type === 'checkbox') { out[el.name] = el.checked; continue; }
     out[el.name] = el.type === 'number'
       ? (el.value === '' ? null : Number(el.value))
       : el.value;
@@ -93,6 +94,7 @@ async function boot() {
     document.title = hubName;
     if (r.setupNeeded) return setupView();
     if (!me) return loginView();
+    if (me.totpRequired && !me.totp) return enrollView();
     route();
   } catch (e) {
     clear(root, h('main', { class: 'narrow' }, h('p', { class: 'error' }, errorText(e))));
@@ -102,7 +104,9 @@ async function boot() {
 function shell(current, ...content) {
   const links = [
     ['#/', t('navHomes'), 'homes'],
-    ...(me.role === 'admin' ? [['#/tim', t('navTeam'), 'team'], ['#/zapis', t('navAudit'), 'audit']] : []),
+    ...(me.role === 'admin'
+      ? [['#/tim', t('navTeam'), 'team'], ['#/podesavanja', t('navSettings'), 'settings'], ['#/zapis', t('navAudit'), 'audit']]
+      : []),
   ];
   clear(root,
     h('header', { class: 'topbar' },
@@ -119,7 +123,7 @@ function shell(current, ...content) {
             class: 'btn text', type: 'button',
             onclick: () => { setLang(lang === 'sr' ? 'en' : 'sr'); route(); },
           }, t('language')),
-          h('button', { class: 'btn text', type: 'button', onclick: passwordDialog }, t('changePassword')),
+          h('a', { class: 'btn text', href: '#/nalog' }, t('myAccount')),
           h('button', {
             class: 'btn text', type: 'button',
             onclick: async () => { await api('POST', 'logout').catch(() => {}); boot(); },
@@ -135,6 +139,8 @@ function route() {
   if (home) return homeView(home[1]);
   if (hash === '#/tim' && me.role === 'admin') return teamView();
   if (hash === '#/zapis' && me.role === 'admin') return auditView();
+  if (hash === '#/podesavanja' && me.role === 'admin') return settingsView();
+  if (hash === '#/nalog') return accountView();
   return overviewView();
 }
 window.addEventListener('hashchange', () => { if (me) route(); });
@@ -176,7 +182,8 @@ function loginView() {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     try {
-      await api('POST', 'login', formValues(form));
+      const r = await api('POST', 'login', formValues(form));
+      if (r.needsCode) return codeView(r.challenge);
       boot();
     } catch (e) { error.textContent = errorText(e); }
   });
@@ -200,12 +207,14 @@ function passwordDialog() {
 async function overviewView() {
   shell('homes', h('p', { class: 'muted' }, t('loading')));
   let data;
+  let alerts;
   try {
-    data = await api('GET', 'overview');
+    [data, alerts] = await Promise.all([api('GET', 'overview'), api('GET', 'alerts')]);
   } catch (e) {
     return shell('homes', h('p', { class: 'error' }, errorText(e)));
   }
   const homes = data.homes;
+  const open = homes.filter((x) => x.alert);
   const count = (l) => homes.filter((x) => levelOf(x) === l).length;
   const overdue = homes.filter((x) => x.overdue).length;
   const head = h('div', { class: 'page-head' },
@@ -219,6 +228,20 @@ async function overviewView() {
     me.role === 'admin'
       ? h('button', { class: 'btn primary', type: 'button', onclick: addHomeDialog }, icon('add'), t('addHome'))
       : null);
+  const onCall = h('p', { class: 'muted small' }, !alerts.enabled
+    ? t('alertsOff')
+    : alerts.onCall ? t('onCallNow', { name: alerts.onCall.name }) : t('onCallNone'));
+  const openCard = open.length ? h('section', { class: 'card alerts-card' },
+    h('h2', {}, t('openAlerts')),
+    h('ul', { class: 'log' }, open.map((x) => h('li', {},
+      icon(x.alert.kind === 'down' ? 'down' : 'attention', x.alert.kind === 'down' ? 'bad' : 'warn'),
+      h('div', { class: 'what' },
+        h('a', { href: `#/kuca/${x.id}` }, x.name),
+        h('div', { class: 'muted small' }, [
+          t('alertDown', { time: fmtDateTime(x.alert.notifiedAt) }),
+          x.alert.ackByName ? t('alertTaken', { name: x.alert.ackByName }) : t('alertNobody'),
+        ].join(' · '))),
+      x.alert.ackByName ? null : ackButton(x.alert.id, overviewView))))) : null;
   const body = homes.length
     ? h('div', { class: 'grid' }, homes.map((home) =>
       h('a', { class: 'home-card', href: `#/kuca/${home.id}` },
@@ -235,7 +258,7 @@ async function overviewView() {
     : h('div', { class: 'card empty' },
       h('h2', {}, t('noHomes')),
       h('p', { class: 'muted' }, me.role === 'admin' ? t('noHomesAdmin') : t('noHomesTech')));
-  shell('homes', head, body,
+  shell('homes', head, onCall, openCard, body,
     h('p', { class: 'notice muted small spaced' }, t('privacyNote')));
   // Keeps itself fresh while open.
   refreshTimer = setInterval(() => {
@@ -298,7 +321,13 @@ function renderHome(home) {
         statusPill(home),
         x ? h('span', { class: 'muted small' }, t('checked', { time: fmtDateTime(x.checkedAt) })) : null,
         x?.viaRemote ? h('span', { class: 'muted small' }, `· ${t('viaRemote')}`) : null,
-        x?.haVersion ? h('span', { class: 'muted small' }, `· ${t('haVersion', { v: x.haVersion })}`) : null)),
+        x?.haVersion ? h('span', { class: 'muted small' }, `· ${t('haVersion', { v: x.haVersion })}`) : null),
+      home.alert ? h('div', { class: 'row' },
+        h('span', { class: 'small' }, [
+          t('alertDown', { time: fmtDateTime(home.alert.notifiedAt) }),
+          home.alert.ackByName ? t('alertTaken', { name: home.alert.ackByName }) : t('alertNobody'),
+        ].join(' · ')),
+        home.alert.ackByName ? null : ackButton(home.alert.id, () => homeView(home.id))) : null),
     h('span', { class: 'spacer' }),
     h('button', {
       class: 'btn', type: 'button',
@@ -507,7 +536,12 @@ async function teamView() {
   const userRows = users.map((u) => h('li', {},
     h('div', { class: 'what' },
       h('div', {}, u.name, u.id === me.id ? h('span', { class: 'muted' }, ` (${t('you')})`) : null),
-      h('div', { class: 'muted small' }, `${u.username} · ${u.disabled ? t('disabled') : t(`role_${u.role}`)}`),
+      h('div', { class: 'muted small' }, [
+        u.username,
+        u.disabled ? t('disabled') : t(`role_${u.role}`),
+        u.totp ? t('totpBadge') : null,
+        [u.email, u.telegram ? 'Telegram' : null].filter(Boolean).join(', ') || t('noContact'),
+      ].filter(Boolean).join(' · ')),
       h('div', { class: 'row' },
         h('button', {
           class: 'btn text', type: 'button',
@@ -523,6 +557,13 @@ async function teamView() {
             field(t('tempPassword'), input('password', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
           ], { onSubmit: async (v) => { await api('PATCH', `users/${u.id}`, v); toast(t('saved')); } }),
         }, t('resetPassword')),
+        u.totp && u.id !== me.id ? h('button', {
+          class: 'btn text', type: 'button',
+          onclick: () => confirmDialog(t('totpReset'), t('totpResetBody', { name: u.name }), {
+            submit: t('totpReset'), danger: true,
+            onConfirm: async () => { await api('PATCH', `users/${u.id}`, { resetTotp: true }); teamView(); },
+          }),
+        }, t('totpReset')) : null,
         u.id === me.id ? null : h('button', {
           class: `btn text${u.disabled ? '' : ' danger'}`, type: 'button',
           onclick: async () => {
@@ -604,3 +645,297 @@ async function auditView() {
 }
 
 boot();
+
+// ---------------------------------------------------------------- alerts
+
+function ackButton(id, after) {
+  return h('button', {
+    class: 'btn tonal', type: 'button',
+    onclick: async (ev) => {
+      ev.preventDefault();
+      try { await api('POST', `alerts/${id}/ack`); toast(t('acked')); after(); } catch (e) { toast(errorText(e)); }
+    },
+  }, t('ack'));
+}
+
+// ---------------------------------------------------------------- two-step sign-in
+
+function codeView(challenge) {
+  const error = h('p', { class: 'error', role: 'alert' });
+  const form = h('form', { class: 'stack card' },
+    h('h1', {}, t('codeTitle')),
+    h('p', { class: 'muted' }, t('codeHint')),
+    field(t('code'), input('code', {
+      required: true, autocomplete: 'one-time-code', inputmode: 'text', autofocus: true, maxlength: 16,
+    })),
+    error,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'btn text', onclick: loginView }, t('cancel')),
+      h('button', { class: 'btn primary', type: 'submit' }, t('signIn'))));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('POST', 'login/code', { challenge, code: formValues(form).code });
+      boot();
+    } catch (e) {
+      error.textContent = errorText(e);
+      if (e.code === 'code_expired' || e.code === 'too_many_attempts') setTimeout(loginView, 2500);
+    }
+  });
+  clear(root, h('main', { class: 'narrow' }, form));
+}
+
+function recoveryList(codes, done) {
+  return h('div', { class: 'stack' },
+    h('h2', {}, t('recoveryTitle')),
+    h('p', { class: 'muted' }, t('recoveryHint')),
+    h('ul', { class: 'codes' }, codes.map((c) => h('li', {}, c))),
+    h('div', { class: 'actions' },
+      h('button', {
+        class: 'btn', type: 'button',
+        onclick: async () => {
+          try { await navigator.clipboard.writeText(codes.join('\n')); toast(t('copied')); } catch { toast(t('error_generic')); }
+        },
+      }, t('copy')),
+      h('button', { class: 'btn primary', type: 'button', onclick: done }, t('recoverySaved'))));
+}
+
+/// Turning two-step sign-in on: QR, the key by hand, the first code, then
+/// the recovery codes once.
+function enrollPanel(done) {
+  const box = h('div', { class: 'stack' });
+  const startButton = h('button', {
+    class: 'btn primary', type: 'button',
+    onclick: async () => {
+      let start;
+      try { start = await api('POST', 'me/totp/start'); } catch (e) { toast(errorText(e)); return; }
+      const error = h('p', { class: 'error', role: 'alert' });
+      const form = h('form', { class: 'stack' },
+        h('p', {}, t('totpStep1')),
+        h('img', {
+          class: 'qr', alt: t('totpQrAlt'), width: 220, height: 220,
+          src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(start.qr)}`,
+        }),
+        h('p', { class: 'muted small' }, t('totpManual')),
+        h('code', { class: 'secret' }, start.secret.match(/.{1,4}/g).join(' ')),
+        h('p', {}, t('totpStep2')),
+        field(t('code'), input('code', { required: true, autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 6 })),
+        error,
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, t('confirm'))));
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        try {
+          const r = await api('POST', 'me/totp/confirm', formValues(form));
+          me = r.user;
+          clear(box, recoveryList(r.recovery, done));
+        } catch (e) { error.textContent = errorText(e); }
+      });
+      clear(box, form);
+    },
+  }, t('totpEnable'));
+  box.append(startButton);
+  return box;
+}
+
+function enrollView() {
+  clear(root, h('main', { class: 'narrow' },
+    h('section', { class: 'card stack' },
+      h('h1', {}, t('totpRequiredTitle')),
+      h('p', { class: 'muted' }, t('totpRequiredHint')),
+      enrollPanel(() => boot()),
+      h('div', { class: 'actions' },
+        h('button', {
+          class: 'btn text', type: 'button',
+          onclick: async () => { await api('POST', 'logout').catch(() => {}); boot(); },
+        }, t('signOut'))))));
+}
+
+// ---------------------------------------------------------------- my account
+
+async function accountView() {
+  try { me = (await api('GET', 'me')).user; } catch (e) { return toast(errorText(e)); }
+  const contactError = h('p', { class: 'error', role: 'alert' });
+  const contact = h('form', { class: 'stack' },
+    field(t('email'), input('email', { type: 'email', value: me.email, autocomplete: 'email', maxlength: 120 })),
+    field(t('telegram'), input('telegram', { value: me.telegram, inputmode: 'numeric', maxlength: 32 }), t('telegramHint')),
+    contactError,
+    h('div', { class: 'actions' },
+      h('button', {
+        class: 'btn', type: 'button',
+        onclick: async () => {
+          try { await api('POST', 'me/test'); toast(t('testSent')); } catch (e) { toast(errorText(e)); }
+        },
+      }, t('sendTest')),
+      h('button', { class: 'btn primary', type: 'submit' }, t('save'))));
+  contact.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    contactError.textContent = '';
+    try { me = (await api('PATCH', 'me', formValues(contact))).user; toast(t('saved')); } catch (e) { contactError.textContent = errorText(e); }
+  });
+
+  const totp = me.totp
+    ? h('div', { class: 'stack' },
+      h('p', {}, t('totpOn', { n: me.recoveryLeft })),
+      h('div', { class: 'row' },
+        h('button', {
+          class: 'btn', type: 'button',
+          onclick: () => {
+            const dlg = formDialog(t('recoveryNew'), [
+              h('p', { class: 'muted' }, t('recoveryNewHint')),
+              field(t('code'), input('code', { required: true, autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 6 })),
+            ], {
+              submit: t('confirm'),
+              onSubmit: async (v) => {
+                const r = await api('POST', 'me/totp/recovery', v);
+                me = r.user;
+                clear(dlg, recoveryList(r.recovery, () => { dlg.close(); accountView(); }));
+                return false;
+              },
+            });
+          },
+        }, t('recoveryNew')),
+        me.totpRequired ? null : h('button', {
+          class: 'btn danger', type: 'button',
+          onclick: () => formDialog(t('totpDisable'), [
+            h('p', { class: 'muted' }, t('totpDisableHint')),
+            field(t('password'), input('password', { type: 'password', required: true, autocomplete: 'current-password' })),
+            field(t('code'), input('code', { required: true, autocomplete: 'one-time-code', maxlength: 16 })),
+          ], {
+            submit: t('totpDisable'), danger: true,
+            onSubmit: async (v) => { me = (await api('POST', 'me/totp/off', v)).user; accountView(); },
+          }),
+        }, t('totpDisable'))))
+    : h('div', { class: 'stack' }, h('p', { class: 'muted' }, t('totpOff')), enrollPanel(() => accountView()));
+
+  shell('account',
+    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, t('myAccount')),
+      h('p', { class: 'muted lead' }, `${me.name} · ${me.username} · ${t(`role_${me.role}`)}`))),
+    h('div', { class: 'columns' },
+      h('div', {},
+        h('section', { class: 'card' }, h('h2', {}, t('contactTitle')), h('p', { class: 'muted small' }, t('contactHint')), contact)),
+      h('div', {},
+        h('section', { class: 'card' }, h('h2', {}, t('totpTitle')), totp),
+        h('section', { class: 'card' },
+          h('h2', {}, t('password')),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', type: 'button', onclick: passwordDialog }, t('changePassword')),
+            h('button', {
+              class: 'btn text', type: 'button',
+              onclick: () => { setLang(lang === 'sr' ? 'en' : 'sr'); accountView(); },
+            }, t('language')))))));
+}
+
+// ---------------------------------------------------------------- settings
+
+function check(name, label, checked) {
+  return h('label', { class: 'check' }, h('input', { type: 'checkbox', name, checked }), h('span', {}, label));
+}
+
+async function settingsView() {
+  shell('settings', h('p', { class: 'muted' }, t('loading')));
+  let st;
+  let users;
+  try {
+    [st, { users }] = await Promise.all([api('GET', 'settings'), api('GET', 'users')]);
+  } catch (e) {
+    return shell('settings', h('p', { class: 'error' }, errorText(e)));
+  }
+  const a = st.alerts;
+  const active = users.filter((u) => !u.disabled);
+  // The rotation: chosen people in order, then everyone else.
+  let order = [
+    ...a.rotation.map((id) => active.find((u) => u.id === id)).filter(Boolean),
+    ...active.filter((u) => !a.rotation.includes(u.id)),
+  ];
+  const chosen = new Set(a.rotation);
+  const rotationList = h('ul', { class: 'log' });
+  const drawRotation = () => clear(rotationList, order.map((u, i) => h('li', {},
+    h('label', { class: 'check what' },
+      h('input', {
+        type: 'checkbox', checked: chosen.has(u.id),
+        onchange: (ev) => { if (ev.target.checked) chosen.add(u.id); else chosen.delete(u.id); },
+      }),
+      h('span', {}, u.name,
+        h('span', { class: 'muted small' }, ` · ${[u.email, u.telegram ? 'Telegram' : null].filter(Boolean).join(', ') || t('noContact')}`))),
+    h('button', {
+      class: 'btn text move', type: 'button', disabled: i === 0, 'aria-label': t('moveUp', { name: u.name }),
+      onclick: () => { [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawRotation(); },
+    }, '↑'),
+    h('button', {
+      class: 'btn text move', type: 'button', disabled: i === order.length - 1, 'aria-label': t('moveDown', { name: u.name }),
+      onclick: () => { [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawRotation(); },
+    }, '↓'))));
+  drawRotation();
+
+  const num = (name, value, min, max) => input(name, { type: 'number', min, max, step: 1, value, required: true });
+  const error = h('p', { class: 'error', role: 'alert' });
+  const form = h('form', { class: 'stack' },
+    h('div', { class: 'columns' },
+      h('div', {},
+        h('section', { class: 'card stack' },
+          h('h2', {}, t('alertsTitle')),
+          check('enabled', t('alertsEnabled'), a.enabled),
+          h('p', { class: 'muted small' }, t('alertsRules')),
+          h('div', { class: 'two' },
+            field(t('downMinutes'), num('downMinutes', a.downMinutes, 2, 1440)),
+            field(t('escalateMinutes'), num('escalateMinutes', a.escalateMinutes, 5, 1440))),
+          check('attention', t('attentionAlerts'), a.attention),
+          field(t('attentionHours'), num('attentionHours', a.attentionHours, 1, 720)),
+          h('h3', {}, t('quietTitle')),
+          h('div', { class: 'two' },
+            field(t('quietFrom'), num('quietFrom', a.quietFrom, 0, 23)),
+            field(t('quietTo'), num('quietTo', a.quietTo, 0, 23)))),
+        h('section', { class: 'card stack' },
+          h('h2', {}, t('rotationTitle')),
+          h('p', { class: 'muted small' }, t('rotationHint')),
+          rotationList,
+          h('div', { class: 'two' },
+            field(t('rotationStart'), input('rotationStart', { type: 'date', value: a.rotationStart ?? '' })),
+            field(t('rotationDays'), num('rotationDays', a.rotationDays, 1, 31))))),
+      h('div', {},
+        h('section', { class: 'card stack' },
+          h('h2', {}, t('channelsTitle')),
+          h('p', { class: 'muted small' }, t('channelsHint')),
+          h('div', { class: 'two' },
+            field(t('smtpHost'), input('smtpHost', { value: a.smtpHost, autocomplete: 'off' })),
+            field(t('smtpPort'), num('smtpPort', a.smtpPort, 1, 65535))),
+          check('smtpSsl', t('smtpSsl'), a.smtpSsl),
+          field(t('smtpUser'), input('smtpUser', { value: a.smtpUser, autocomplete: 'off' })),
+          field(t('smtpPassword'), input('smtpPassword', {
+            type: 'password', autocomplete: 'new-password', placeholder: a.smtpPasswordSet ? t('secretKeep') : '',
+          })),
+          a.smtpPasswordSet ? check('smtpPasswordClear', t('clearSecret'), false) : null,
+          field(t('smtpFrom'), input('smtpFrom', { value: a.smtpFrom, autocomplete: 'off' })),
+          field(t('telegramToken'), input('telegramToken', {
+            type: 'password', autocomplete: 'off', placeholder: a.telegramSet ? t('secretKeep') : '',
+          })),
+          a.telegramSet ? check('telegramClear', t('clearSecret'), false) : null),
+        h('section', { class: 'card stack' },
+          h('h2', {}, t('securityTitle')),
+          check('totpForAdmins', t('totpForAdmins'), st.totpForAdmins),
+          check('totpForAll', t('totpForAll'), st.totpForAll)))),
+    error,
+    h('div', { class: 'actions' },
+      h('button', {
+        class: 'btn', type: 'button',
+        onclick: async () => {
+          try { await api('POST', 'me/test'); toast(t('testSent')); } catch (e) { toast(errorText(e)); }
+        },
+      }, t('sendTest')),
+      h('button', { class: 'btn primary', type: 'submit' }, t('save'))));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    error.textContent = '';
+    const v = formValues(form);
+    if (!v.smtpPassword) delete v.smtpPassword;
+    if (!v.telegramToken) delete v.telegramToken;
+    v.rotation = order.filter((u) => chosen.has(u.id)).map((u) => u.id);
+    v.rotationStart = v.rotationStart || null;
+    try {
+      await api('PUT', 'settings', v);
+      toast(t('saved'));
+      settingsView();
+    } catch (e) { error.textContent = errorText(e); }
+  });
+  shell('settings', h('div', { class: 'page-head' }, h('h1', {}, t('navSettings'))), form);
+}

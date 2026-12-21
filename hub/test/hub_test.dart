@@ -111,14 +111,18 @@ void main() {
     late FakeHomeAssistant a;
     late FakeHomeAssistant b;
     late Uri base;
+    var clock = DateTime.now();
+    DateTime now() => clock;
+    final sent = <(String, String, String)>[];
     final browsers = <Browser>[];
     Browser browser() => Browser(base)..let(browsers.add);
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('osh_hub_');
-      final now = DateTime.now();
-      a = FakeHomeAssistant(token: 'token-a', states: fineHome(now));
-      b = FakeHomeAssistant(token: 'token-b', states: troubledHome(now));
+      clock = DateTime.now();
+      sent.clear();
+      a = FakeHomeAssistant(token: 'token-a', states: fineHome(clock));
+      b = FakeHomeAssistant(token: 'token-b', states: troubledHome(clock));
       await a.start();
       await b.start();
       final store = HubStore(File('${dir.path}/hub.json'));
@@ -131,6 +135,8 @@ void main() {
         ),
         store: store,
         sealer: await TokenSealer.fromFile(File('${dir.path}/hub.key')),
+        clock: now,
+        alertChannels: () => [FakeChannel(sent)],
       );
       await hub.start(poll: false);
       base = Uri.parse('http://127.0.0.1:${hub.port}');
@@ -147,7 +153,11 @@ void main() {
       await dir.delete(recursive: true);
     });
 
-    Future<Browser> admin() async {
+    Future<String> code(String secret, [DateTime? at]) =>
+        Totp.code(Totp.fromBase32(secret), Totp.stepAt(at ?? now()));
+
+    /// The first administrator, with two-step sign-in set up.
+    Future<(Browser, String)> adminWithSecret() async {
       final x = browser();
       await x.ok('POST', '/api/setup', {
         'code': hub.setupCode,
@@ -155,8 +165,21 @@ void main() {
         'name': 'Nemanja',
         'password': 'dugacka-lozinka',
       });
-      return x;
+      final (blocked, json) = await x.call('GET', '/api/overview');
+      expect(blocked, 403);
+      expect(json['error'], 'totp_required');
+      final start = await x.ok('POST', '/api/me/totp/start');
+      expect(start['uri'], startsWith('otpauth://totp/'));
+      expect(start['qr'], startsWith('<svg'));
+      final secret = start['secret']! as String;
+      final done = await x.ok('POST', '/api/me/totp/confirm', {
+        'code': await code(secret),
+      });
+      expect((done['recovery']! as List).length, 10);
+      return (x, secret);
     }
+
+    Future<Browser> admin() async => (await adminWithSecret()).$1;
 
     test('first administrator needs the one-time code', () async {
       final x = browser();
@@ -274,7 +297,9 @@ void main() {
                 'text': 'Ugovor potpisan',
               }))['entries']!
               as List;
-      final adminId = (adminEntry.first as Map)['id'];
+      final adminId =
+          (adminEntry.firstWhere((e) => (e as Map)['text'] == 'Ugovor potpisan')
+              as Map)['id'];
       final (cannot, _) = await t.call(
         'DELETE',
         '/api/homes/$id/entries/$adminId',
@@ -385,6 +410,220 @@ void main() {
       expect(revoked, 401);
     });
 
+    test('two-step sign-in: a code after the password, never twice, '
+        'recovery codes once, an administrator can reset it', () async {
+      final (x, secret) = await adminWithSecret();
+      final me = (await x.ok('GET', '/api/me'))['user']! as Map;
+      expect(me['totp'], isTrue);
+      expect(me['totpRequired'], isTrue);
+      final (off, _) = await x.call('POST', '/api/me/totp/off', {
+        'password': 'dugacka-lozinka',
+        'code': '000000',
+      });
+      expect(off, 409, reason: 'required for administrators');
+
+      final g = browser();
+      final first = await g.ok('POST', '/api/login', {
+        'username': 'nemanja',
+        'password': 'dugacka-lozinka',
+      });
+      expect(first['needsCode'], isTrue);
+      expect(g.cookies.containsKey('osh_hub'), isFalse);
+      final (wrong, _) = await g.call('POST', '/api/login/code', {
+        'challenge': first['challenge'],
+        'code': '123456',
+      });
+      expect(wrong, 403);
+      // The setup used this step's code: a little later, the next one.
+      clock = clock.add(const Duration(seconds: 31));
+      final c = await code(secret);
+      await g.ok('POST', '/api/login/code', {
+        'challenge': first['challenge'],
+        'code': c,
+      });
+      expect(g.cookies.containsKey('osh_hub'), isTrue);
+
+      final h = browser();
+      final again = await h.ok('POST', '/api/login', {
+        'username': 'nemanja',
+        'password': 'dugacka-lozinka',
+      });
+      final (reused, _) = await h.call('POST', '/api/login/code', {
+        'challenge': again['challenge'],
+        'code': c,
+      });
+      expect(reused, 403, reason: 'a code works once');
+
+      final codes =
+          (await x.ok('POST', '/api/me/totp/recovery', {
+                'code': await code(
+                  secret,
+                  clock.add(const Duration(seconds: 30)),
+                ),
+              }))['recovery']!
+              as List;
+      await h.ok('POST', '/api/login/code', {
+        'challenge': again['challenge'],
+        'code': codes.first,
+      });
+      final k = browser();
+      final third = await k.ok('POST', '/api/login', {
+        'username': 'nemanja',
+        'password': 'dugacka-lozinka',
+      });
+      final (spent, _) = await k.call('POST', '/api/login/code', {
+        'challenge': third['challenge'],
+        'code': codes.first,
+      });
+      expect(spent, 403, reason: 'a recovery code works once');
+
+      // A technician turns it on and loses the phone.
+      await x.ok('POST', '/api/users', {
+        'username': 'marko',
+        'name': 'Marko',
+        'password': 'markova-lozinka',
+        'role': 'tech',
+      });
+      final t = browser();
+      await t.ok('POST', '/api/login', {
+        'username': 'marko',
+        'password': 'markova-lozinka',
+      });
+      await t.ok('GET', '/api/overview');
+      final ts =
+          (await t.ok('POST', '/api/me/totp/start'))['secret']! as String;
+      await t.ok('POST', '/api/me/totp/confirm', {'code': await code(ts)});
+      final users = (await x.ok('GET', '/api/users'))['users']! as List;
+      final marko =
+          users.firstWhere((u) => (u as Map)['username'] == 'marko') as Map;
+      expect(marko['totp'], isTrue);
+      await x.ok('PATCH', '/api/users/${marko['id']}', {'resetTotp': true});
+      final (out, _) = await t.call('GET', '/api/overview');
+      expect(out, 401, reason: 'signed out when reset');
+      final back = await t.ok('POST', '/api/login', {
+        'username': 'marko',
+        'password': 'markova-lozinka',
+      });
+      expect(back['needsCode'], isNull);
+    });
+
+    test('on call: told after 10 silent minutes, escalated after 15 '
+        'more, taken over, told when the home is back', () async {
+      final x = await admin();
+      final me = (await x.ok('GET', '/api/me'))['user']! as Map;
+      await x.ok('PATCH', '/api/me', {'email': 'nemanja@example.com'});
+      await x.ok('POST', '/api/users', {
+        'username': 'marko',
+        'name': 'Marko',
+        'password': 'markova-lozinka',
+        'role': 'tech',
+      });
+      final users = (await x.ok('GET', '/api/users'))['users']! as List;
+      final marko =
+          users.firstWhere((u) => (u as Map)['username'] == 'marko') as Map;
+      final t = browser();
+      await t.ok('POST', '/api/login', {
+        'username': 'marko',
+        'password': 'markova-lozinka',
+      });
+      final (badMail, _) = await t.call('PATCH', '/api/me', {
+        'email': 'nije-mejl',
+      });
+      expect(badMail, 400);
+      await t.ok('PATCH', '/api/me', {'email': 'marko@example.com'});
+      await t.ok('POST', '/api/me/test');
+      expect(sent.single.$1, 'Marko');
+      sent.clear();
+
+      await x.ok('PUT', '/api/settings', {
+        'enabled': true,
+        'downMinutes': 10,
+        'escalateMinutes': 15,
+        'rotation': [marko['id'], me['id']],
+        'rotationStart': clock.toIso8601String().substring(0, 10),
+        'rotationDays': 7,
+      });
+      final id = (await x.ok('POST', '/api/homes', {
+        'name': 'Stan Jovanović',
+        'url': '${b.url}',
+        'token': 'token-b',
+      }))['id'];
+      await x.ok('PUT', '/api/homes/$id/contract', {
+        'client': 'Jovan Jovanović',
+      });
+      expect((await t.ok('GET', '/api/alerts'))['onCall'], {
+        'id': marko['id'],
+        'name': 'Marko',
+      });
+
+      b.online = false;
+      await hub.pollAll();
+      expect(sent, isEmpty, reason: 'not yet 10 minutes');
+      clock = clock.add(const Duration(minutes: 11));
+      await hub.pollAll();
+      expect(sent.map((m) => m.$1), ['Marko']);
+      expect(sent.single.$2, contains('Stan Jovanović'));
+      expect(sent.single.$3, contains('Jovan Jovanović'));
+      sent.clear();
+      clock = clock.add(const Duration(minutes: 5));
+      await hub.checkAlerts();
+      expect(sent, isEmpty, reason: 'once, not every poll');
+
+      var overview = await x.ok('GET', '/api/overview');
+      final alert =
+          ((overview['homes']! as List).single as Map)['alert'] as Map;
+      expect(alert['kind'], 'down');
+      expect(alert['ackByName'], isNull);
+      clock = clock.add(const Duration(minutes: 11));
+      await hub.checkAlerts();
+      expect(sent.map((m) => m.$1), ['Nemanja'], reason: 'escalated');
+      expect(sent.single.$2, startsWith('Niko nije preuzeo'));
+      sent.clear();
+
+      await t.ok('POST', '/api/alerts/${alert['id']}/ack');
+      overview = await x.ok('GET', '/api/overview');
+      expect(
+        (((overview['homes']! as List).single as Map)['alert']
+            as Map)['ackByName'],
+        'Marko',
+      );
+
+      b.online = true;
+      clock = clock.add(const Duration(minutes: 2));
+      await hub.pollAll();
+      expect(sent.map((m) => m.$1).toSet(), {'Marko', 'Nemanja'});
+      expect(sent.first.$2, contains('ponovo javlja'));
+      expect(sent.first.$3, contains('Marko'));
+      overview = await x.ok('GET', '/api/overview');
+      expect(((overview['homes']! as List).single as Map)['alert'], isNull);
+      final settings = await x.ok('GET', '/api/settings');
+      expect(settings.toString(), isNot(contains('Sealed')));
+    });
+
+    test('a long "needs a look" waits for the morning', () async {
+      final x = await admin();
+      await x.ok('PATCH', '/api/me', {'email': 'nemanja@example.com'});
+      await x.ok('PUT', '/api/settings', {
+        'enabled': true,
+        'attention': true,
+        'attentionHours': 2,
+        'quietFrom': 22,
+        'quietTo': 7,
+      });
+      clock = DateTime(2026, 12, 21, 20);
+      await x.ok('POST', '/api/homes', {
+        'name': 'Stan Jovanović',
+        'url': '${b.url}',
+        'token': 'token-b',
+      });
+      clock = DateTime(2026, 12, 21, 23);
+      await hub.pollAll();
+      expect(sent, isEmpty, reason: 'quiet hours');
+      clock = DateTime(2026, 12, 22, 7, 1);
+      await hub.checkAlerts();
+      expect(sent.single.$2, contains('traži pažnju'));
+    });
+
     test('the web pages are served with a strict policy', () async {
       final client = HttpClient();
       addTearDown(() => client.close(force: true));
@@ -404,6 +643,23 @@ void main() {
       expect(res.statusCode, 404);
     });
   });
+}
+
+/// Records what would be sent: (person, subject, text).
+class FakeChannel implements AlertChannel {
+  FakeChannel(this.sent);
+
+  final List<(String, String, String)> sent;
+
+  @override
+  String get name => 'fake';
+
+  @override
+  bool reaches(User user) => user.email.isNotEmpty;
+
+  @override
+  Future<void> send(User user, String subject, String text) async =>
+      sent.add((user.name, subject, text));
 }
 
 extension<T> on T {

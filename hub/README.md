@@ -24,7 +24,8 @@ Stanja svetala, kamera, prisutnosti i ostalog ne čuva. To ipak jesu podaci koji
 ## Bezbednost
 
 - **Tokeni kuća:** šifrovani su (AES-256-GCM), a ključ je u posebnoj datoteci `hub.key` pored podataka. Sama kopija `hub.json` ne otvara nijednu kuću. Token se posle unosa nikad više ne šalje pregledaču.
-- **Lozinke zaposlenih:** čuvaju se kao PBKDF2-SHA256 (210.000 ponavljanja), najmanje 10 znakova. Posle 5 pogrešnih pokušaja prijava je zaključana 15 minuta.
+- **Lozinke zaposlenih:** čuvaju se kao PBKDF2-SHA256 (210.000 ponavljanja), najmanje 10 znakova. Posle 5 pogrešnih pokušaja (lozinke ili koda) prijava je zaključana 15 minuta.
+- **Prijava u dva koraka:** uz lozinku traži se šestocifreni kod iz aplikacije za kodove (TOTP, RFC 6238: Google Authenticator, Microsoft Authenticator, Aegis…). Obavezna je za administratore, a u Podešavanjima može za sve. Tajna je šifrovana kao i tokeni, svaki kod važi samo jednom, a 10 rezervnih kodova (za izgubljen telefon) čuva se samo kao SHA-256. Administrator može drugome poništiti prijavu u dva koraka; to se upisuje u zapis radnji.
 - **Sesije:** kolačići su HttpOnly i SameSite=Strict (Secure iza https-a), a čuva se samo njihov SHA-256. Kad se zaposleni isključi ili mu se promeni lozinka, odjavljen je odmah svuda.
 - **Zaštita od lažnih zahteva:** izmene traže zaglavlje koje samo stranice centra šalju, a CORS se ne odobrava. Stroga CSP ne dozvoljava nijednu tuđu skriptu ni stil.
 - **Ekrani za zid:** nemaju lozinku. Povezuju se kodom koji administrator upiše u centar. Ekran vidi samo stanje kuća i imena klijenata, bez iznosa i kontakata, i može se odvezati u svakom trenutku.
@@ -44,7 +45,9 @@ Log ispiše **jednokratni kod** za prvog administratora. Otvorite centar, upiši
 U `docker-compose.yml` podesite:
 
 - `OSH_HUB_NAME`: ime firme, prikazano na svim ekranima;
-- `OSH_HUB_POLL_SECONDS`: koliko često se kuće čitaju (podrazumevano 120, najmanje 30).
+- `OSH_HUB_POLL_SECONDS`: koliko često se kuće čitaju (podrazumevano 120, najmanje 30);
+- `OSH_HUB_URL`: adresa centra (npr. `https://centar.tailnet.ts.net`), za link u upozorenjima;
+- `OSH_HUB_LANG`: jezik upozorenja, `sr` (podrazumevano) ili `en`.
 
 Podaci su u volumenu `hub-data` (`/data`):
 
@@ -62,6 +65,25 @@ tailscale serve --bg --https=443 http://127.0.0.1:8180
 ```
 
 Posle toga je centar na `https://<ime-servera>.<tailnet>.ts.net` za svakoga u vašem tailnet-u. https je potreban i za `OSH_HUB_SECURE_COOKIES=true` i za ekran za zid koji ne sme da se ugasi (Wake Lock).
+
+## Upozorenja dežurnom
+
+U **Podešavanjima** administrator uključuje upozorenja i bira ko dežura i kojim redom (smena traje 7 dana ili koliko podesite).
+
+- Kad se kuća ne javi 10 minuta (podesivo), upozorenje ide dežurnom.
+- Ako ga niko ne preuzme za 15 minuta, ide sledećem dežurnom i administratorima.
+- „Preuzimam” u centru svima pokazuje ko radi na tome, i u centru i na ekranu za zid.
+- Kad se kuća ponovo javi, svi koji su dobili upozorenje dobijaju i poruku da je prošlo.
+- Po želji: upozorenje i kad kuća dugo traži pažnju (npr. 24 sata). Ono noću (tiši sati, podrazumevano 22–7) čeka jutro. Kuća koja se ne javlja ne čeka.
+
+Bez rasporeda upozorenja idu svim administratorima. Svaki zaposleni u **Moj nalog** upisuje gde mu stižu upozorenja i šalje sebi probnu poruku.
+
+Kanali:
+
+- **Mejl** preko SMTP servera vaše firme. STARTTLS je obavezan (ili TLS od početka na portu 465), a sertifikat se proverava.
+- **Telegram** preko bota koga napravite kod @BotFather. Poruka prolazi kroz Telegramove servere i sadrži naziv kuće, ime klijenta i šta ne radi. Zato je Telegram samo opcija; ako to ne želite, koristite samo mejl.
+
+Lozinka SMTP-a i token bota čuvaju se šifrovani i nikad se ne vraćaju pregledaču. Svako slanje (i neuspelo) upisuje se u zapis radnji, bez sadržaja poruke.
 
 ## Prva kuća
 

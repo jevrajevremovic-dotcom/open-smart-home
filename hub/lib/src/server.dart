@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'alerts.dart';
 import 'health.dart';
 import 'home_assistant.dart';
 import 'secrets.dart';
 import 'store.dart';
+import 'totp.dart';
 
 /// Maintenance the hub can run in a client's Home Assistant: documented
 /// services, offered only when that Home Assistant lists them.
@@ -30,6 +32,8 @@ class HubConfig {
     this.pollEvery = const Duration(minutes: 2),
     this.secureCookies,
     this.passwordIterations = 210000,
+    this.baseUrl,
+    this.lang = 'sr',
   });
 
   final Directory dataDir;
@@ -44,6 +48,20 @@ class HubConfig {
   /// `null`: secure when the proxy says the browser used https.
   final bool? secureCookies;
   final int passwordIterations;
+
+  /// The hub's own address, for links in alerts (`OSH_HUB_URL`).
+  final String? baseUrl;
+
+  /// The language of alerts (`OSH_HUB_LANG`: `sr` or `en`).
+  final String lang;
+}
+
+class _Challenge {
+  _Challenge(this.userId, this.created);
+
+  final String userId;
+  final DateTime created;
+  int attempts = 0;
 }
 
 class _Pairing {
@@ -71,9 +89,21 @@ class Hub {
     required this.sealer,
     HaRestClient? ha,
     DateTime Function()? clock,
+    List<AlertChannel> Function()? alertChannels,
   }) : ha = ha ?? HaRestClient(),
        _clock = clock ?? DateTime.now,
-       hasher = PasswordHasher(iterations: config.passwordIterations);
+       hasher = PasswordHasher(iterations: config.passwordIterations) {
+    alerts = AlertEngine(
+      store: store,
+      sealer: sealer,
+      hubName: config.name,
+      baseUrl: config.baseUrl,
+      lang: config.lang,
+      channelsOverride: alertChannels,
+    );
+  }
+
+  late final AlertEngine alerts;
 
   final HubConfig config;
   final HubStore store;
@@ -84,6 +114,7 @@ class Hub {
 
   HttpServer? _server;
   Timer? _timer;
+  Timer? _alertTimer;
   final _later = <Timer>{};
   DateTime? lastPoll;
   bool _polling = false;
@@ -93,6 +124,12 @@ class Hub {
 
   final _pairings = <String, _Pairing>{};
   final _failedLogins = <String, (int, DateTime)>{};
+
+  /// Password right, code still to come (5 minutes, 5 tries).
+  final _challenges = <String, _Challenge>{};
+
+  /// Secrets shown for setting up two-step sign-in, not confirmed yet.
+  final _pendingTotp = <String, (List<int>, DateTime)>{};
 
   static const staffCookie = 'osh_hub';
   static const displayCookie = 'osh_screen';
@@ -111,11 +148,17 @@ class Hub {
     if (poll) {
       unawaited(pollAll());
       _timer = Timer.periodic(config.pollEvery, (_) => unawaited(pollAll()));
+      // Escalation and the end of quiet hours do not wait for a poll.
+      _alertTimer = Timer.periodic(
+        const Duration(minutes: 1),
+        (_) => unawaited(checkAlerts()),
+      );
     }
   }
 
   Future<void> stop() async {
     _timer?.cancel();
+    _alertTimer?.cancel();
     for (final t in _later) {
       t.cancel();
     }
@@ -139,10 +182,15 @@ class Hub {
 
       await Future.wait([for (var i = 0; i < 6; i++) worker()]);
       lastPoll = _clock();
+      await alerts.evaluate(lastPoll!);
       await store.save();
     } finally {
       _polling = false;
     }
+  }
+
+  Future<void> checkAlerts() async {
+    if (await alerts.evaluate(_clock())) await store.save();
   }
 
   Future<HomeHealth> checkHome(Home home) async {
@@ -321,12 +369,75 @@ class Hub {
     return s;
   }
 
-  User _staff(HttpRequest r, {bool admin = false}) {
+  /// The signed-in person. Someone who must use two-step sign-in and has
+  /// not set it up yet can only do that ([setup]).
+  User _staff(HttpRequest r, {bool admin = false, bool setup = false}) {
     final s = _session(r, staffCookie);
     final user = store.userById(s?.userId);
     if (user == null) throw _HttpError(401, 'signed_out');
+    if (!setup && !user.hasTotp && store.settings.totpRequired(user)) {
+      throw _HttpError(403, 'totp_required');
+    }
     if (admin && user.role != Role.admin) throw _HttpError(403, 'admin_only');
     return user;
+  }
+
+  Map<String, Object?> _me(User u) => {
+    ...u.toPublic(),
+    'totpRequired': store.settings.totpRequired(u),
+  };
+
+  Future<void> _signIn(HttpRequest r, User user) async {
+    _failedLogins.remove(user.username);
+    store.log(user.id, 'login');
+    final token = await _newSession(r, userId: user.id);
+    _setCookie(r, staffCookie, token, staffIdle);
+  }
+
+  void _failed(String username, DateTime now) {
+    final lock = _failedLogins[username];
+    final fails = (lock == null || now.isAfter(lock.$2)) ? 1 : lock.$1 + 1;
+    _failedLogins[username] = (fails, now.add(const Duration(minutes: 15)));
+  }
+
+  bool _locked(String username, DateTime now) {
+    final lock = _failedLogins[username];
+    return lock != null && lock.$1 >= 5 && now.isBefore(lock.$2);
+  }
+
+  /// A six-digit code from the app, or one of the recovery codes (used
+  /// up). Advances the last used step so a code works only once.
+  Future<bool> _checkCode(User user, String code, DateTime now) async {
+    final secret = Totp.fromBase32(
+      await sealer.open(user.totpSealed!, 'totp:${user.id}'),
+    );
+    final step = await Totp.verify(
+      secret,
+      code,
+      now,
+      lastStep: user.totpLastStep,
+    );
+    if (step != null) {
+      user.totpLastStep = step;
+      return true;
+    }
+    final clean = code.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+    final hash = tokenHash(clean);
+    if (clean.length >= 8 && user.recovery.remove(hash)) {
+      store.log(user.id, 'totp.recovery_used', user.id);
+      return true;
+    }
+    return false;
+  }
+
+  List<String> _newRecovery(User user) {
+    final codes = [
+      for (var i = 0; i < 10; i++) '${randomCode(5)}-${randomCode(5)}',
+    ];
+    user.recovery
+      ..clear()
+      ..addAll(codes.map((c) => tokenHash(c.replaceAll('-', ''))));
+    return codes;
   }
 
   Future<String> _newSession(
@@ -367,8 +478,117 @@ class Hub {
         return _json(res, {
           'hub': config.name,
           'setupNeeded': store.users.isEmpty,
-          'user': user?.toPublic(),
+          'user': user == null ? null : _me(user),
         });
+
+      case ('PATCH', ['me']):
+        final user = _staff(r, setup: true);
+        final b = await _body(r);
+        if (b['email'] is String) {
+          final email = _text(b['email'], 120);
+          if (email.isNotEmpty &&
+              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+            throw _HttpError(400, 'bad_email');
+          }
+          user.email = email;
+        }
+        if (b['telegram'] is String) {
+          final chat = _text(b['telegram'], 32);
+          if (chat.isNotEmpty && !RegExp(r'^-?\d{3,}$').hasMatch(chat)) {
+            throw _HttpError(400, 'bad_telegram');
+          }
+          user.telegram = chat;
+        }
+        store.log(user.id, 'me.contact', user.id);
+        await store.save();
+        return _json(res, {'user': _me(user)});
+
+      case ('POST', ['me', 'test']):
+        final user = _staff(r);
+        final reached = await alerts.notify(
+          [user],
+          alerts.texts.testSubject,
+          alerts.texts.testBody(config.name),
+        );
+        await store.save();
+        if (reached.isEmpty) throw _HttpError(409, 'not_delivered');
+        return _json(res, {'ok': true});
+
+      case ('POST', ['me', 'totp', 'start']):
+        final user = _staff(r, setup: true);
+        final secret = randomBytes(20);
+        _pendingTotp[user.id] = (secret, now);
+        final text = Totp.base32(secret);
+        final uri = Totp.uri(
+          secret: text,
+          account: user.username,
+          issuer: config.name,
+        );
+        return _json(res, {'secret': text, 'uri': uri, 'qr': Totp.qrSvg(uri)});
+
+      case ('POST', ['me', 'totp', 'confirm']):
+        final user = _staff(r, setup: true);
+        final b = await _body(r);
+        final pending = _pendingTotp[user.id];
+        if (pending == null ||
+            now.difference(pending.$2) > const Duration(minutes: 15)) {
+          throw _HttpError(409, 'totp_expired');
+        }
+        final step = await Totp.verify(
+          pending.$1,
+          b['code'] as String? ?? '',
+          now,
+        );
+        if (step == null) throw _HttpError(403, 'bad_code');
+        _pendingTotp.remove(user.id);
+        user
+          ..totpSealed = await sealer.seal(
+            Totp.base32(pending.$1),
+            'totp:${user.id}',
+          )
+          ..totpLastStep = step;
+        final codes = _newRecovery(user);
+        // Other browsers sign in again, now with the code.
+        final mine = tokenHash(_cookie(r, staffCookie) ?? '');
+        store.sessions.removeWhere(
+          (s) => s.userId == user.id && s.hash != mine,
+        );
+        store.log(user.id, 'totp.on', user.id);
+        await store.save();
+        return _json(res, {'user': _me(user), 'recovery': codes});
+
+      case ('POST', ['me', 'totp', 'recovery']):
+        final user = _staff(r);
+        final b = await _body(r);
+        if (!user.hasTotp ||
+            !await _checkCode(user, b['code'] as String? ?? '', now)) {
+          throw _HttpError(403, 'bad_code');
+        }
+        final codes = _newRecovery(user);
+        store.log(user.id, 'totp.recovery_new', user.id);
+        await store.save();
+        return _json(res, {'user': _me(user), 'recovery': codes});
+
+      case ('POST', ['me', 'totp', 'off']):
+        final user = _staff(r);
+        final b = await _body(r);
+        if (store.settings.totpRequired(user)) {
+          throw _HttpError(409, 'totp_required');
+        }
+        if (!user.hasTotp ||
+            !await hasher.verify(
+              b['password'] as String? ?? '',
+              user.passwordHash,
+            ) ||
+            !await _checkCode(user, b['code'] as String? ?? '', now)) {
+          throw _HttpError(403, 'bad_code');
+        }
+        user
+          ..totpSealed = null
+          ..recovery.clear();
+        store.log(user.id, 'totp.off', user.id);
+        await store.save();
+        return _json(res, {'user': _me(user)});
 
       case ('POST', ['setup']):
         final b = await _body(r);
@@ -390,10 +610,7 @@ class Hub {
         final b = await _body(r);
         final username = (b['username'] as String? ?? '').trim().toLowerCase();
         final password = b['password'] as String? ?? '';
-        final lock = _failedLogins[username];
-        if (lock != null && lock.$1 >= 5 && now.isBefore(lock.$2)) {
-          throw _HttpError(429, 'too_many_attempts');
-        }
+        if (_locked(username, now)) throw _HttpError(429, 'too_many_attempts');
         final user = store.users
             .where((u) => u.username == username)
             .firstOrNull;
@@ -404,20 +621,44 @@ class Hub {
               'pbkdf2-sha256\$${config.passwordIterations}\$AAAAAAAAAAAAAAAAAAAAAA==\$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
         );
         if (user == null || !ok || user.disabled) {
-          final fails = (lock == null || now.isAfter(lock.$2))
-              ? 1
-              : lock.$1 + 1;
-          _failedLogins[username] = (
-            fails,
-            now.add(const Duration(minutes: 15)),
-          );
+          _failed(username, now);
           throw _HttpError(401, 'bad_login');
         }
-        _failedLogins.remove(username);
-        store.log(user.id, 'login');
-        final token = await _newSession(r, userId: user.id);
-        _setCookie(r, staffCookie, token, staffIdle);
-        return _json(res, {'user': user.toPublic()});
+        if (user.hasTotp) {
+          _challenges.removeWhere(
+            (_, c) => now.difference(c.created) > const Duration(minutes: 5),
+          );
+          final challenge = randomToken();
+          _challenges[tokenHash(challenge)] = _Challenge(user.id, now);
+          return _json(res, {'needsCode': true, 'challenge': challenge});
+        }
+        await _signIn(r, user);
+        return _json(res, {'user': _me(user)});
+
+      case ('POST', ['login', 'code']):
+        final b = await _body(r);
+        final key = tokenHash(b['challenge'] as String? ?? '');
+        final c = _challenges[key];
+        final user = store.userById(c?.userId);
+        if (c == null ||
+            user == null ||
+            user.disabled ||
+            now.difference(c.created) > const Duration(minutes: 5)) {
+          _challenges.remove(key);
+          throw _HttpError(401, 'code_expired');
+        }
+        if (_locked(user.username, now)) {
+          _challenges.remove(key);
+          throw _HttpError(429, 'too_many_attempts');
+        }
+        if (!await _checkCode(user, b['code'] as String? ?? '', now)) {
+          _failed(user.username, now);
+          if (++c.attempts >= 5) _challenges.remove(key);
+          throw _HttpError(403, 'bad_code');
+        }
+        _challenges.remove(key);
+        await _signIn(r, user);
+        return _json(res, {'user': _me(user)});
 
       case ('POST', ['logout']):
         final s = _session(r, staffCookie);
@@ -427,7 +668,7 @@ class Hub {
         return _json(res, {'ok': true});
 
       case ('POST', ['me', 'password']):
-        final user = _staff(r);
+        final user = _staff(r, setup: true);
         final b = await _body(r);
         if (!await hasher.verify(
           b['old'] as String? ?? '',
@@ -449,6 +690,7 @@ class Hub {
 
       case ('GET', ['overview']):
         final staff = store.userById(_session(r, staffCookie)?.userId);
+        if (staff != null) _staff(r);
         final screen = staff == null ? _session(r, displayCookie) : null;
         if (staff == null && screen == null) {
           throw _HttpError(401, 'signed_out');
@@ -751,6 +993,13 @@ class Hub {
         }
         if (role != null) user.role = role;
         if (b['disabled'] is bool) user.disabled = b['disabled']! as bool;
+        if (b['resetTotp'] == true && user.hasTotp) {
+          user
+            ..totpSealed = null
+            ..recovery.clear();
+          store.sessions.removeWhere((s) => s.userId == user.id);
+          store.log(admin.id, 'totp.reset', user.id, user.username);
+        }
         if (b['password'] != null) {
           user.passwordHash = await _newPassword(b['password']);
         }
@@ -760,6 +1009,97 @@ class Hub {
         store.log(admin.id, 'user.edit', user.id, user.username);
         await store.save();
         return _json(res, {'user': user.toPublic()});
+
+      case ('GET', ['settings']):
+        _staff(r, admin: true);
+        return _json(res, store.settings.toJson(secrets: false));
+
+      case ('PUT', ['settings']):
+        final admin = _staff(r, admin: true);
+        final b = await _body(r);
+        final st = store.settings;
+        final a = st.alerts;
+        int n(String k, int min, int max, int d) {
+          final v = b[k];
+          if (v == null) return d;
+          if (v is! num || v < min || v > max) throw _HttpError(400, 'bad_$k');
+          return v.toInt();
+        }
+
+        if (b['totpForAdmins'] is bool) {
+          st.totpForAdmins = b['totpForAdmins']! as bool;
+        }
+        if (b['totpForAll'] is bool) st.totpForAll = b['totpForAll']! as bool;
+        if (b['enabled'] is bool) a.enabled = b['enabled']! as bool;
+        if (b['attention'] is bool) a.attention = b['attention']! as bool;
+        if (b['smtpSsl'] is bool) a.smtpSsl = b['smtpSsl']! as bool;
+        a
+          ..downMinutes = n('downMinutes', 2, 1440, a.downMinutes)
+          ..attentionHours = n('attentionHours', 1, 720, a.attentionHours)
+          ..quietFrom = n('quietFrom', 0, 23, a.quietFrom)
+          ..quietTo = n('quietTo', 0, 23, a.quietTo)
+          ..escalateMinutes = n('escalateMinutes', 5, 1440, a.escalateMinutes)
+          ..rotationDays = n('rotationDays', 1, 31, a.rotationDays)
+          ..smtpPort = n('smtpPort', 1, 65535, a.smtpPort);
+        if (b['rotation'] is List) {
+          a.rotation = [
+            for (final id in b['rotation']! as List)
+              if (id is String && store.userById(id) != null) id,
+          ];
+        }
+        if (b.containsKey('rotationStart')) {
+          a.rotationStart = parseDay(b['rotationStart']);
+        }
+        if (b['smtpHost'] is String) a.smtpHost = _text(b['smtpHost'], 200);
+        if (b['smtpUser'] is String) a.smtpUser = _text(b['smtpUser'], 200);
+        if (b['smtpFrom'] is String) a.smtpFrom = _text(b['smtpFrom'], 200);
+        // Secrets: a new value replaces, `clear` removes, absent keeps.
+        if (b['smtpPassword'] case final String p when p.isNotEmpty) {
+          a.smtpPasswordSealed = await sealer.seal(p, 'smtp');
+        }
+        if (b['smtpPasswordClear'] == true) a.smtpPasswordSealed = null;
+        if (b['telegramToken'] case final String t when t.trim().isNotEmpty) {
+          if (!RegExp(r'^\d+:[\w-]{30,}$').hasMatch(t.trim())) {
+            throw _HttpError(400, 'bad_telegram_token');
+          }
+          a.telegramSealed = await sealer.seal(t.trim(), 'telegram');
+        }
+        if (b['telegramClear'] == true) a.telegramSealed = null;
+        store.log(admin.id, 'settings.edit');
+        await store.save();
+        unawaited(checkAlerts());
+        return _json(res, st.toJson(secrets: false));
+
+      case ('GET', ['alerts']):
+        _staff(r);
+        final onCall = alerts.onCall(now);
+        return _json(res, {
+          'onCall': onCall == null
+              ? null
+              : {'id': onCall.id, 'name': onCall.name},
+          'enabled': store.settings.alerts.enabled,
+          'alerts': [
+            for (final a in store.alerts.reversed.take(200)) _alertJson(a),
+          ],
+        });
+
+      case ('POST', ['alerts', final id, 'ack']):
+        final user = _staff(r);
+        final a = store.alerts.where((a) => a.id == id).firstOrNull;
+        if (a == null) throw _HttpError(404, 'not_found');
+        if (a.ackBy == null) {
+          a
+            ..ackBy = user.id
+            ..ackAt = now;
+          store.log(
+            user.id,
+            'alert.ack',
+            a.homeId,
+            store.homeById(a.homeId)?.name ?? '',
+          );
+          await store.save();
+        }
+        return _json(res, _alertJson(a));
 
       case ('GET', ['screens']):
         _staff(r, admin: true);
@@ -777,7 +1117,7 @@ class Hub {
         if (p == null ||
             p.displayToken != null ||
             now.difference(p.created) > const Duration(minutes: 15)) {
-          throw _HttpError(404, 'bad_code');
+          throw _HttpError(404, 'bad_screen_code');
         }
         final display = Display(
           id: randomToken(9),
@@ -934,6 +1274,13 @@ class Hub {
     };
   }
 
+  Map<String, Object?> _alertJson(Alert a) => {
+    ...a.toJson(),
+    'homeName': store.homeById(a.homeId)?.name,
+    'ackByName': store.userById(a.ackBy)?.name,
+    'notifiedNames': [for (final id in a.notified) ?store.userById(id)?.name],
+  };
+
   Map<String, Object?> _homeJson(
     Home home,
     DateTime now, {
@@ -948,6 +1295,18 @@ class Hub {
       'health': store.health[home.id]?.toJson(now),
       'subscription': c.hasSubscription,
       'overdue': c.overdue(now),
+      'alert': switch (store.alerts
+          .where((a) => a.homeId == home.id && a.open && a.notifiedAt != null)
+          .firstOrNull) {
+        final a? => {
+          'id': a.id,
+          'kind': a.kind.name,
+          'notifiedAt': a.notifiedAt!.toUtc().toIso8601String(),
+          'ackByName': store.userById(a.ackBy)?.name,
+          'ackAt': a.ackAt?.toUtc().toIso8601String(),
+        },
+        null => null,
+      },
       if (!forScreen) 'paidUntil': c.toJson()['paidUntil'],
       if (full) ...{
         'url': home.url,

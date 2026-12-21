@@ -41,6 +41,8 @@ Samo ako vaš instalater koristi centar (`hub/`), on sa svog servera čita vaš 
 | Nazivi uređaja koji ne rade i baterija pri kraju, vreme poslednjeg backup-a, nazivi ažuriranja na čekanju, verzija Home Assistanta | Stanja svetala, grejanja, brava i alarma, kamere, prisutnost, istorija |
 | Ugovor o održavanju, uplate, dnevnik servisa | Vaše lozinke |
 
+Ako instalater uključi upozorenja dežurnom, kad vaša kuća ne odgovara njegov server šalje dežurnom serviseru naziv kuće, vaše ime i šta ne radi: mejlom preko SMTP servera firme ili, ako ga firma koristi, Telegramom (tada poruka prolazi kroz Telegramove servere).
+
 Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu, i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Ovo treba da stoji u ugovoru o održavanju.
 
 ## Dozvole na Androidu

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Dodato
+
+- Centar: upozorenja dežurnom mejlom (SMTP firme) ili Telegramom kad se kuća ne javi, sa rasporedom dežurstava, prosleđivanjem sledećem i administratorima ako niko ne preuzme, tihim satima i „Preuzimam” (vidi se i na ekranu za zid).
+- Centar: prijava u dva koraka (TOTP) sa rezervnim kodovima, obavezna za administratore (po izboru za sve); administrator može poništiti drugome.
+- Centar: stranice „Moj nalog” i „Podešavanja”.
+
 ## [1.2.0] – 2026-12-21
 
 Izdanje za posao instalatera:

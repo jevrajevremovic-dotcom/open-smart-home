@@ -44,7 +44,7 @@ Local-first and open source: no cloud account, no home data leaving the house, H
 ## Evidence on Hand
 
 - Screenshots from the built-in demo home: `docs/screenshots/` (phone home, rooms, room, tablet kiosk, tablet "Još").
-- Two-week trial on a wall tablet and phones before 1.0; releases on GitHub Releases (current 1.1.0).
+- Two-week trial on a wall tablet and phones before 1.0; releases on GitHub Releases (current 1.2.0).
 - No testimonials, user counts or press exist; do not invent them.
 
 ## Product Principles

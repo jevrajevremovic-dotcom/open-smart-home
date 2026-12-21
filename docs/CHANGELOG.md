@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-21
+
+Izdanje za posao instalatera:
+
+- centar za kuće (server za firmu, sa ekranom za zid);
+- servisna knjiga i ponude na telefonu;
+- nova kuća za sat vremena sa zapisnikom o primopredaji.
+
+Za ukućane: Zigbee mapa, predlozi iz navika, provera veze, nedeljni pregled, procena baterija i uključivanje kad je struja najjeftinija. Uz to pregled dizajna, pristupačnosti i zidnog panela u svim stanjima.
+
 ### Dodato
 - **Centar za kuće** (`hub/`) je server za instalatersku firmu (Docker, pristup preko Tailscale-a):
   - stanje svih kuća koje firma održava;

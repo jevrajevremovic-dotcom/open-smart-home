@@ -17,11 +17,16 @@ services:
       # Optional: a watcher that warns you when the hub itself stops
       # (Uptime Kuma, healthchecks.io…). Only this address is asked for.
       # OSH_HUB_PING_URL: "https://…"
+      # Optional: a second port with nothing but the clients' pages, the only
+      # one that may face the internet (see README; publish it below too).
+      # OSH_HUB_CLIENT_PORT: "8181"
+      # OSH_HUB_CLIENT_URL: "https://…"
       # Optional: encrypted backups on another disk (mount it below).
       # OSH_HUB_BACKUP_DIR: "/backup"
     # Only this machine; staff and screens come in through Tailscale (see README).
     ports:
       - "127.0.0.1:8180:8180"
+      # - "127.0.0.1:8181:8181"   # clients' pages
     volumes:
       - hub-data:/data
 

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:mailer/mailer.dart' as mail;
 import 'package:mailer/smtp_server.dart';
 
+import 'desk.dart';
 import 'health.dart';
 import 'secrets.dart';
 import 'store.dart';
@@ -12,8 +13,8 @@ import 'store.dart';
 /// A way to reach a person.
 abstract class AlertChannel {
   String get name;
-  bool reaches(User user);
-  Future<void> send(User user, String subject, String text);
+  bool reaches(Reachable user);
+  Future<void> send(Reachable user, String subject, String text);
 
   /// Whether its server answers at all (nothing is sent).
   Future<bool> reachable();
@@ -45,13 +46,13 @@ class EmailChannel implements AlertChannel {
   String get name => 'email';
 
   @override
-  bool reaches(User user) => user.email.contains('@');
+  bool reaches(Reachable user) => user.email.contains('@');
 
   @override
   Future<bool> reachable() => _connects(settings.smtpHost, settings.smtpPort);
 
   @override
-  Future<void> send(User user, String subject, String text) async {
+  Future<void> send(Reachable user, String subject, String text) async {
     final server = SmtpServer(
       settings.smtpHost,
       port: settings.smtpPort,
@@ -80,13 +81,13 @@ class TelegramChannel implements AlertChannel {
   String get name => 'telegram';
 
   @override
-  bool reaches(User user) => RegExp(r'^-?\d{3,}$').hasMatch(user.telegram);
+  bool reaches(Reachable user) => RegExp(r'^-?\d{3,}$').hasMatch(user.telegram);
 
   @override
   Future<bool> reachable() => _connects('api.telegram.org', 443);
 
   @override
-  Future<void> send(User user, String subject, String text) async {
+  Future<void> send(Reachable user, String subject, String text) async {
     final req = await _client
         .postUrl(Uri.https('api.telegram.org', '/bot$token/sendMessage'))
         .timeout(const Duration(seconds: 20));
@@ -206,6 +207,61 @@ class AlertTexts {
     if (ackName != null) _sr ? 'Preuzeo/la: $ackName.' : 'Taken by $ackName.',
   ].join('\n');
 
+  // ---- tickets and clients
+
+  String ticketTitle(Ticket t) => t.source == TicketSource.auto
+      ? (_sr ? 'Kuća se ne javlja' : 'The home is not answering')
+      : t.title;
+
+  String fromClientSubject(Home home, Ticket t, {required bool first}) {
+    final what = '„${home.name}”: ${ticketTitle(t)} (#${t.number})';
+    if (!first) return _sr ? 'Klijent je pisao: $what' : 'Client wrote: $what';
+    if (t.urgent) return _sr ? 'Hitna prijava: $what' : 'Urgent report: $what';
+    return _sr ? 'Prijava klijenta: $what' : 'Client report: $what';
+  }
+
+  String assignedSubject(Home home, Ticket t) => _sr
+      ? 'Vama je dodeljeno: „${home.name}”: ${ticketTitle(t)} (#${t.number})'
+      : 'Assigned to you: “${home.name}”: ${ticketTitle(t)} (#${t.number})';
+
+  String decidedSubject(Home home, {required bool yes}) => yes
+      ? (_sr
+            ? 'Klijent je odobrio radnju: „${home.name}”'
+            : 'The client approved the action: “${home.name}”')
+      : (_sr
+            ? 'Klijent nije odobrio radnju: „${home.name}”'
+            : 'The client refused the action: “${home.name}”');
+
+  String action(String name) => switch (name) {
+    'backup' => _sr ? 'rezervna kopija' : 'a backup',
+    'updates' => _sr ? 'instaliranje ažuriranja' : 'installing updates',
+    _ => _sr ? 'ponovno pokretanje sistema' : 'restarting the system',
+  };
+
+  String answeredSubject(Home home, Ticket t) => _sr
+      ? 'Odgovor na prijavu #${t.number}: ${ticketTitle(t)}'
+      : 'Answer to report #${t.number}: ${ticketTitle(t)}';
+
+  String doneSubject(Home home, Ticket t) => _sr
+      ? 'Rešeno: prijava #${t.number}: ${ticketTitle(t)}'
+      : 'Solved: report #${t.number}: ${ticketTitle(t)}';
+
+  String askSubject(Home home) => _sr
+      ? 'Potrebno je vaše odobrenje: „${home.name}”'
+      : 'Your approval is needed: “${home.name}”';
+
+  String askBody(Approval a, String? link) => [
+    _sr
+        ? 'Serviser želi da uradi na daljinu: ${action(a.action)}.'
+        : 'The technician would like to do this remotely: ${action(a.action)}.',
+    ...a.items,
+    if (link != null)
+      _sr ? 'Odobrite ili odbijte: $link' : 'Approve or refuse: $link',
+  ].join('\n');
+
+  String withLink(String text, String? link) =>
+      [if (text.isNotEmpty) text, ?link].join('\n\n');
+
   String get testSubject =>
       _sr ? 'Probna poruka iz centra' : 'Test message from the hub';
   String testBody(String hub) => _sr
@@ -254,8 +310,9 @@ class AlertEngine {
     ];
   }
 
-  /// Who is on call at [now]: the rotation, skipping people turned off.
-  User? onCall(DateTime now, {int offset = 0}) {
+  /// Who is on call at [now]: the rotation, skipping people turned off
+  /// and, for a [home], those who may not see it.
+  User? onCall(DateTime now, {int offset = 0, Home? home}) {
     final people = [
       for (final id in settings.rotation)
         if (store.userById(id) case final u? when !u.disabled) u,
@@ -271,7 +328,11 @@ class AlertEngine {
     final turn =
         (days < 0 ? 0 : days) ~/
         (settings.rotationDays < 1 ? 1 : settings.rotationDays);
-    return people[(turn + offset) % people.length];
+    for (var i = 0; i < people.length; i++) {
+      final who = people[(turn + offset + i) % people.length];
+      if (home == null || who.sees(home)) return who;
+    }
+    return null;
   }
 
   List<User> get _admins => [
@@ -295,14 +356,14 @@ class AlertEngine {
   /// got it is written into the activity record (never the message's
   /// secrets).
   Future<List<String>> notify(
-    Iterable<User> users,
+    Iterable<Reachable> users,
     String subject,
     String text, {
     String target = '',
   }) async {
     final reached = <String>[];
     final list = await channels();
-    Future<void> tell(User u) async {
+    Future<void> tell(Reachable u) async {
       final ways = list.where((c) => c.reaches(u)).toList();
       if (ways.isEmpty) {
         store.log('system', 'alert.unreachable', target, u.name);
@@ -373,13 +434,15 @@ class AlertEngine {
       ..retryAt = now.add(Duration(minutes: wait));
   }
 
-  List<User> _firstTold(DateTime now) => switch (onCall(now)) {
-    final who? => [who],
-    null => _admins,
-  };
+  /// The first to hear about [home]: whoever is on call for it.
+  List<User> firstTold(DateTime now, Home home) =>
+      switch (onCall(now, home: home)) {
+        final who? => [who],
+        null => _admins,
+      };
 
-  List<User> _escalatedTold(Alert alert, DateTime now) => [
-    for (final u in [?onCall(now, offset: 1), ..._admins])
+  List<User> _escalatedTold(Alert alert, Home home, DateTime now) => [
+    for (final u in [?onCall(now, offset: 1, home: home), ..._admins])
       if (!alert.notified.contains(u.id)) u,
   ];
 
@@ -468,7 +531,9 @@ class AlertEngine {
             !now.isBefore(alert.retryAt!)) {
           await _tell(
             alert,
-            alert.escalated ? _escalatedTold(alert, now) : _firstTold(now),
+            alert.escalated
+                ? _escalatedTold(alert, home, now)
+                : firstTold(now, home),
             home,
             h,
             now,
@@ -484,7 +549,7 @@ class AlertEngine {
           alert
             ..escalated = true
             ..tries = 0;
-          await _tell(alert, _escalatedTold(alert, now), home, h, now);
+          await _tell(alert, _escalatedTold(alert, home, now), home, h, now);
           store.log('system', 'alert.escalated', home.id, home.name);
           changed = true;
         }
@@ -508,7 +573,7 @@ class AlertEngine {
     DateTime now,
   ) async {
     alert.notifiedAt = now;
-    await _tell(alert, _firstTold(now), home, h, now);
+    await _tell(alert, firstTold(now, home), home, h, now);
     store.log(
       'system',
       'alert.open',
@@ -521,7 +586,10 @@ class AlertEngine {
     alert.closedAt = now;
     if (alert.notified.isNotEmpty) {
       await notify(
-        [for (final id in alert.notified) ?store.userById(id)],
+        [
+          for (final id in alert.notified)
+            if (store.userById(id) case final u? when u.sees(home)) u,
+        ],
         texts.recoveredSubject(home, alert.kind),
         texts.recoveredBody(alert, now, store.userById(alert.ackBy)?.name),
         target: home.id,

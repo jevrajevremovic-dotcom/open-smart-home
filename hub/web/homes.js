@@ -1,6 +1,7 @@
 // What both the staff app and the wall screen say about a home.
 import { h, icon } from './dom.js';
-import { t, locale, fmtDateTime, fmtAgo, fmtDate } from './i18n.js';
+import { t, locale, fmtDateTime, fmtAgo, fmtDate, fmtPercent, fmtMinutes } from './i18n.js';
+import { toast } from './ui.js';
 
 export function levelOf(home) {
   return home.health ? home.health.level : 'unknown';
@@ -84,6 +85,21 @@ export function reportText(home, month, installer) {
   for (const e of inMonth) {
     lines.push(`- ${fmtDate(e.at)} · ${t(`kind_${e.kind}`)}: ${entryText(e)}${e.charge ? ` (${money(e.charge)})` : ''}`);
   }
+  const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+  const up = home.availability?.months.find((m) => m.month === key);
+  if (up?.percent != null) {
+    lines.push('', t('reportAvailability', { percent: fmtPercent(up.percent) })
+      + (up.outages ? ` ${t('availabilitySum', { n: up.outages, time: fmtMinutes(up.downMinutes) })}` : ''));
+  }
+  // Staff have `ticketList`, the client `tickets`; internal ones stay inside.
+  const solved = (home.ticketList ?? home.tickets).filter((x) => {
+    const d = x.doneAt && new Date(x.doneAt);
+    return d && x.public !== false && d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth();
+  });
+  if (solved.length) {
+    lines.push('', t('reportTickets'));
+    for (const x of solved) lines.push(`- #${x.number} ${ticketTitle(x)} (${fmtDate(x.doneAt)})`);
+  }
   if (charges > 0) lines.push('', t('reportCharges', { amount: money(charges) }));
   if (c.monthlyFee > 0 && c.paidUntil) {
     lines.push('', t('reportSubscription', { fee: money(c.monthlyFee), date: fmtDate(c.paidUntil) }));
@@ -100,4 +116,68 @@ export function entryText(e) {
     'homeassistant.restart': 'restart',
   }[e.text];
   return e.kind === 'remote' && remote ? t(`remoteText_${remote}`) : e.text;
+}
+
+/// The monthly report, to read, copy or keep as a file.
+export function reportCard(home, hubName, title = t('reportTitle')) {
+  const now = new Date();
+  const months = [0, 1, 2].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  const select = h('select', { 'aria-label': t('reportMonth') }, months.map((m, i) =>
+    h('option', { value: String(i) }, m.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))));
+  const pre = h('pre', { class: 'report' });
+  const render = () => { pre.textContent = reportText(home, months[Number(select.value)], hubName); };
+  select.addEventListener('change', render);
+  render();
+  return h('section', { class: 'card' },
+    h('h2', {}, title),
+    h('div', { class: 'stack' },
+      select,
+      pre,
+      h('div', { class: 'row' },
+        h('button', {
+          class: 'btn', type: 'button',
+          onclick: async () => {
+            try { await navigator.clipboard.writeText(pre.textContent); toast(t('copied')); } catch { toast(t('error_generic')); }
+          },
+        }, t('copy')),
+        h('button', {
+          class: 'btn', type: 'button',
+          onclick: () => {
+            const blob = new Blob([pre.textContent], { type: 'text/plain;charset=utf-8' });
+            const a = h('a', { href: URL.createObjectURL(blob), download: `${home.name} ${select.selectedOptions[0].textContent}.txt` });
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          },
+        }, t('download')))));
+}
+
+/// The words for a ticket the hub opened itself.
+export function ticketTitle(x) {
+  return x.source === 'auto' ? t('ticketAuto') : x.title;
+}
+
+/// How much of the time the home answered: the number, a strip of 30 days,
+/// and the outages in words.
+export function availabilityCard(a) {
+  const last = a.last30;
+  const known = last.percent != null;
+  const kind = (d) => (d.percent == null ? 'none' : d.percent === 100 ? 'ok' : d.percent >= 99 ? 'some' : 'bad');
+  const dayText = (d) => `${fmtDate(d.day)}: ${d.percent == null ? t('availabilityNone') : `${fmtPercent(d.percent)}${d.downMinutes ? `, ${t('availabilityDown', { time: fmtMinutes(d.downMinutes) })}` : ''}`}`;
+  return h('section', { class: 'card stack' },
+    h('h2', {}, t('availabilityTitle')),
+    known ? h('p', { class: 'big-number' }, fmtPercent(last.percent)) : h('p', { class: 'muted' }, t('availabilityWait')),
+    known ? h('p', { class: 'muted' }, last.outages
+      ? t('availabilitySum', { n: last.outages, time: fmtMinutes(last.downMinutes) })
+      : t('availabilityNoOutage')) : null,
+    h('div', { class: 'days', role: 'img', 'aria-label': t('availabilityStrip') },
+      a.days.map((d) => h('span', { class: `day ${kind(d)}`, title: dayText(d) }))),
+    h('div', { class: 'row muted small' },
+      h('span', {}, fmtDate(a.days[0].day)), h('span', { class: 'spacer' }), h('span', {}, t('today'))),
+    a.recent.length ? h('details', {},
+      h('summary', {}, t('outagesTitle')),
+      h('ul', { class: 'log' }, a.recent.map((o) => h('li', {}, h('div', { class: 'what' },
+        o.to
+          ? `${fmtDateTime(o.from)} · ${fmtMinutes(Math.ceil((new Date(o.to) - new Date(o.from)) / 60000))}`
+          : t('outageNow', { time: fmtDateTime(o.from) })))))) : null,
+    a.since ? h('p', { class: 'muted small' }, t('availabilitySince', { date: fmtDate(a.since) })) : null);
 }

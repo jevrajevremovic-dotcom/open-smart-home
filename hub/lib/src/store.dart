@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'desk.dart';
 import 'health.dart';
 import 'secrets.dart';
 
 enum Role { admin, tech }
 
-class User {
+class User implements Reachable {
   User({
     required this.id,
     required this.username,
@@ -21,10 +22,17 @@ class User {
     this.totpSealed,
     this.totpLastStep = 0,
     List<String>? recovery,
-  }) : recovery = recovery ?? [];
+    this.allHomes = true,
+    List<String>? homeIds,
+    List<String>? regions,
+  }) : recovery = recovery ?? [],
+       homeIds = homeIds ?? [],
+       regions = regions ?? [];
 
+  @override
   final String id;
   final String username;
+  @override
   String name;
   Role role;
   String passwordHash;
@@ -32,10 +40,24 @@ class User {
   final DateTime createdAt;
 
   /// Where alerts reach this person (either may be empty).
+  @override
   String email;
 
   /// Telegram chat id.
+  @override
   String telegram;
+
+  /// A technician's homes: all of them, or only the ones listed and those
+  /// in the listed regions. Administrators always see every home.
+  bool allHomes;
+  List<String> homeIds;
+  List<String> regions;
+
+  bool sees(Home home) =>
+      role == Role.admin ||
+      allHomes ||
+      homeIds.contains(home.id) ||
+      (home.region.isNotEmpty && regions.contains(home.region));
 
   /// The two-step sign-in secret, sealed like the homes' tokens.
   String? totpSealed;
@@ -61,6 +83,9 @@ class User {
     'totpSealed': totpSealed,
     'totpLastStep': totpLastStep,
     'recovery': recovery,
+    'allHomes': allHomes,
+    'homeIds': homeIds,
+    'regions': regions,
   };
 
   /// What the browser may see.
@@ -75,6 +100,9 @@ class User {
     'telegram': telegram,
     'totp': hasTotp,
     'recoveryLeft': recovery.length,
+    'allHomes': role == Role.admin || allHomes,
+    'homeIds': homeIds,
+    'regions': regions,
   };
 
   static User fromJson(Map<String, Object?> j) => User(
@@ -93,10 +121,20 @@ class User {
       for (final r in (j['recovery'] as List<Object?>? ?? const []))
         if (r is String) r,
     ],
+    // Accounts from before this existed saw every home.
+    allHomes: j['allHomes'] != false,
+    homeIds: _strings(j['homeIds']),
+    regions: _strings(j['regions']),
   );
 }
 
-/// A signed-in browser (a person) or a paired office screen. Only the
+List<String> _strings(Object? v) => [
+  if (v is List)
+    for (final s in v)
+      if (s is String) s,
+];
+
+/// A signed-in browser (a person, a client) or a paired office screen. Only the
 /// SHA-256 of the cookie is kept.
 class Session {
   Session({
@@ -105,6 +143,7 @@ class Session {
     required this.lastUsed,
     this.userId,
     this.displayId,
+    this.clientId,
     this.agent = '',
     this.address = '',
   });
@@ -119,6 +158,7 @@ class Session {
   final String hash;
   final String? userId;
   final String? displayId;
+  final String? clientId;
   final DateTime created;
   DateTime lastUsed;
 
@@ -126,6 +166,7 @@ class Session {
     'hash': hash,
     'userId': userId,
     'displayId': displayId,
+    'clientId': clientId,
     'agent': agent,
     'address': address,
     'created': created.toUtc().toIso8601String(),
@@ -136,6 +177,7 @@ class Session {
     hash: j['hash']! as String,
     userId: j['userId'] as String?,
     displayId: j['displayId'] as String?,
+    clientId: j['clientId'] as String?,
     agent: j['agent'] as String? ?? '',
     address: j['address'] as String? ?? '',
     created: DateTime.parse(j['created']! as String),
@@ -231,6 +273,9 @@ class Contract {
     this.since,
     this.paidUntil,
     this.notes = '',
+    this.respondHours,
+    this.resolveHours,
+    this.approvals = false,
   });
 
   String client;
@@ -240,6 +285,14 @@ class Contract {
   DateTime? since;
   DateTime? paidUntil;
   String notes;
+
+  /// Promised to the client: an answer and a solution within this many
+  /// hours of a report. `null`: nothing promised.
+  int? respondHours;
+  int? resolveHours;
+
+  /// The client approves every remote action first.
+  bool approvals;
 
   bool get hasSubscription => (monthlyFee ?? 0) > 0;
 
@@ -258,9 +311,12 @@ class Contract {
     'contact': contact,
     'monthlyFee': monthlyFee,
     'currency': currency,
-    'since': _day(since),
-    'paidUntil': _day(paidUntil),
+    'since': dayText(since),
+    'paidUntil': dayText(paidUntil),
     'notes': notes,
+    'respondHours': respondHours,
+    'resolveHours': resolveHours,
+    'approvals': approvals,
   };
 
   static Contract fromJson(Map<String, Object?>? j) => j == null
@@ -273,10 +329,14 @@ class Contract {
           since: parseDay(j['since']),
           paidUntil: parseDay(j['paidUntil']),
           notes: j['notes'] as String? ?? '',
+          respondHours: (j['respondHours'] as num?)?.toInt(),
+          resolveHours: (j['resolveHours'] as num?)?.toInt(),
+          approvals: j['approvals'] == true,
         );
 }
 
-String? _day(DateTime? d) => d == null
+/// `YYYY-MM-DD`.
+String? dayText(DateTime? d) => d == null
     ? null
     : '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -309,6 +369,8 @@ class Home {
     required this.sealedToken,
     required this.createdAt,
     this.remoteUrl,
+    this.region = '',
+    this.watchedSince,
     Contract? contract,
     List<ServiceEntry>? entries,
   }) : contract = contract ?? Contract(),
@@ -318,6 +380,12 @@ class Home {
   String name;
   String url;
   String? remoteUrl;
+
+  /// A part of town or country, to share homes out among technicians.
+  String region;
+
+  /// Since when the hub keeps track of the home's outages.
+  DateTime? watchedSince;
 
   /// The long-lived access token, sealed with AES-GCM (see `TokenSealer`).
   String sealedToken;
@@ -330,6 +398,8 @@ class Home {
     'name': name,
     'url': url,
     'remoteUrl': remoteUrl,
+    'region': region,
+    'watchedSince': watchedSince?.toUtc().toIso8601String(),
     'sealedToken': sealedToken,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'contract': contract.toJson(),
@@ -341,6 +411,10 @@ class Home {
     name: j['name']! as String,
     url: j['url']! as String,
     remoteUrl: j['remoteUrl'] as String?,
+    region: j['region'] as String? ?? '',
+    watchedSince: j['watchedSince'] is String
+        ? DateTime.parse(j['watchedSince']! as String)
+        : null,
     sealedToken: j['sealedToken']! as String,
     createdAt: DateTime.parse(j['createdAt']! as String),
     contract: Contract.fromJson(j['contract'] as Map<String, Object?>?),
@@ -436,7 +510,7 @@ class AlertSettings {
     'quietTo': quietTo,
     'escalateMinutes': escalateMinutes,
     'rotation': rotation,
-    'rotationStart': _day(rotationStart),
+    'rotationStart': dayText(rotationStart),
     'rotationDays': rotationDays,
     'smtpHost': smtpHost,
     'smtpPort': smtpPort,
@@ -486,6 +560,9 @@ class HubSettings {
   bool totpForAll = false;
   AlertSettings alerts = AlertSettings();
 
+  /// A home that stopped answering opens a ticket by itself.
+  bool autoTickets = true;
+
   /// The password of the daily encrypted backups, sealed; `null`: off.
   String? backupPasswordSealed;
 
@@ -496,6 +573,7 @@ class HubSettings {
     'totpForAdmins': totpForAdmins,
     'totpForAll': totpForAll,
     'alerts': alerts.toJson(secrets: secrets),
+    'autoTickets': autoTickets,
     if (secrets)
       'backupPasswordSealed': backupPasswordSealed
     else
@@ -508,6 +586,7 @@ class HubSettings {
     return s
       ..totpForAdmins = j['totpForAdmins'] != false
       ..totpForAll = j['totpForAll'] == true
+      ..autoTickets = j['autoTickets'] != false
       ..backupPasswordSealed = j['backupPasswordSealed'] as String?
       ..alerts = AlertSettings.fromJson(j['alerts'] as Map<String, Object?>?);
   }
@@ -604,12 +683,26 @@ class HubStore {
   final health = <String, HomeHealth>{};
   final audit = <AuditEvent>[];
   final alerts = <Alert>[];
+  final tickets = <Ticket>[];
+  final outages = <Outage>[];
+  final blind = <BlindSpot>[];
+  final clients = <ClientAccount>[];
+  final approvals = <Approval>[];
+
+  /// The number of the last ticket; never used twice.
+  int lastTicket = 0;
+
+  /// The last round of reading that ended, to know how long the hub was off.
+  DateTime? lastRound;
   HubSettings settings = HubSettings();
 
   static const auditKeep = 5000;
 
   /// Closed alerts older than this are dropped.
   static const alertsKeep = Duration(days: 90);
+
+  /// Outages, closed tickets and decided approvals: a year and a bit.
+  static const historyKeep = Duration(days: 400);
 
   Future<void> load() async {
     if (!await file.exists()) return;
@@ -624,6 +717,15 @@ class HubStore {
     homes.addAll(list('homes').map(Home.fromJson));
     audit.addAll(list('audit').map(AuditEvent.fromJson));
     alerts.addAll(list('alerts').map(Alert.fromJson));
+    tickets.addAll(list('tickets').map(Ticket.fromJson));
+    outages.addAll(list('outages').map(Outage.fromJson));
+    blind.addAll(list('blind').map(BlindSpot.fromJson));
+    clients.addAll(list('clients').map(ClientAccount.fromJson));
+    approvals.addAll(list('approvals').map(Approval.fromJson));
+    lastTicket = (j['lastTicket'] as num?)?.toInt() ?? 0;
+    lastRound = j['lastRound'] is String
+        ? DateTime.parse(j['lastRound']! as String)
+        : null;
     settings = HubSettings.fromJson(j['settings'] as Map<String, Object?>?);
     if (j['health'] case final Map<String, Object?> h) {
       for (final MapEntry(:key, :value) in h.entries) {
@@ -641,6 +743,13 @@ class HubStore {
     'health': {for (final e in health.entries) e.key: e.value.toJson()},
     'audit': [for (final a in audit) a.toJson()],
     'alerts': [for (final a in alerts) a.toJson()],
+    'tickets': [for (final t in tickets) t.toJson()],
+    'outages': [for (final o in outages) o.toJson()],
+    'blind': [for (final b in blind) b.toJson()],
+    'clients': [for (final c in clients) c.toJson()],
+    'approvals': [for (final a in approvals) a.toJson()],
+    'lastTicket': lastTicket,
+    'lastRound': lastRound?.toUtc().toIso8601String(),
     'settings': settings.toJson(),
   };
 
@@ -687,6 +796,33 @@ class HubStore {
     }
   }
 
+  /// Drops what is older than [historyKeep].
+  void prune(DateTime now) {
+    final keep = now.subtract(historyKeep);
+    bool old(DateTime? t) => t != null && t.isBefore(keep);
+    outages.removeWhere((o) => old(o.to));
+    blind.removeWhere((b) => old(b.to));
+    tickets.removeWhere((t) => !t.isOpen && old(t.doneAt));
+    approvals.removeWhere((a) => old(a.decidedAt ?? a.at));
+  }
+
+  /// A home leaves with everything about it.
+  void removeHome(Home home) {
+    homes.remove(home);
+    health.remove(home.id);
+    outages.removeWhere((o) => o.homeId == home.id);
+    tickets.removeWhere((t) => t.homeId == home.id);
+    approvals.removeWhere((a) => a.homeId == home.id);
+    for (final u in users) {
+      u.homeIds.remove(home.id);
+    }
+    for (final c in clients) {
+      c.homeIds.remove(home.id);
+    }
+  }
+
+  ClientAccount? clientById(String? id) =>
+      clients.where((c) => c.id == id).firstOrNull;
   User? userById(String? id) => users.where((u) => u.id == id).firstOrNull;
   Home? homeById(String? id) => homes.where((h) => h.id == id).firstOrNull;
 }

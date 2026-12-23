@@ -4,12 +4,15 @@ import 'dart:io';
 
 import 'alerts.dart';
 import 'backup.dart';
+import 'desk.dart';
 import 'health.dart';
 import 'home_assistant.dart';
 import 'limiter.dart';
 import 'secrets.dart';
 import 'store.dart';
 import 'totp.dart';
+
+part 'server_desk.dart';
 
 /// Maintenance the hub can run in a client's Home Assistant: documented
 /// services, offered only when that Home Assistant lists them.
@@ -39,6 +42,8 @@ class HubConfig {
     this.trustProxy = false,
     this.backupDir,
     this.pingUrl,
+    this.clientPort,
+    this.clientUrl,
   });
 
   final Directory dataDir;
@@ -71,6 +76,14 @@ class HubConfig {
   /// Asked for (GET, no data) after every round of reading the homes
   /// (`OSH_HUB_PING_URL`): an outside watcher that tells when it stops.
   final Uri? pingUrl;
+
+  /// A second port with nothing but the client pages
+  /// (`OSH_HUB_CLIENT_PORT`): the only one that may face the internet.
+  final int? clientPort;
+
+  /// Where clients open their pages (`OSH_HUB_CLIENT_URL`), for
+  /// invitations and messages.
+  final String? clientUrl;
 }
 
 class _Challenge {
@@ -130,6 +143,7 @@ class Hub {
   final DateTime Function() _clock;
 
   HttpServer? _server;
+  HttpServer? _clientServer;
   Timer? _timer;
   Timer? _alertTimer;
   final _later = <Timer>{};
@@ -139,6 +153,10 @@ class Hub {
   DateTime? lastRound;
   late final DateTime _started = _clock();
   bool _polling = false;
+
+  /// Messages on their way (see `_aside`).
+  final _asides = <Future<void>>{};
+  bool _telling = false;
 
   /// Since when the hub itself is without internet: no home and none of the
   /// alert servers answer. The homes' last known state stays and nobody is
@@ -160,12 +178,17 @@ class Hub {
   static const staffCookie = 'osh_hub';
   static const displayCookie = 'osh_screen';
   static const pairCookie = 'osh_pair';
+  static const clientCookie = 'osh_client';
+
+  /// Open reports one client may have at once.
+  static const clientTicketsMost = 20;
   static const staffIdle = Duration(days: 30);
 
   /// However often it is used: then the password (and code) again.
   static const staffMost = Duration(days: 90);
 
   int get port => _server?.port ?? config.port;
+  int? get clientPort => _clientServer?.port ?? config.clientPort;
 
   Future<void> start({bool poll = true}) async {
     if (store.users.isEmpty) {
@@ -174,6 +197,12 @@ class Hub {
     _server = await HttpServer.bind(config.host, config.port);
     _server!.autoCompress = true;
     _server!.listen((r) => unawaited(_handle(r)));
+    if (config.clientPort case final port?) {
+      _clientServer = await HttpServer.bind(config.host, port);
+      _clientServer!.autoCompress = true;
+      _clientServer!.listen((r) => unawaited(_handle(r, clientOnly: true)));
+    }
+    _closeBlind(_clock());
     if (poll) {
       unawaited(pollAll());
       _timer = Timer.periodic(config.pollEvery, (_) => unawaited(pollAll()));
@@ -192,11 +221,20 @@ class Hub {
       t.cancel();
     }
     await _server?.close(force: true);
+    await _clientServer?.close(force: true);
+    await settled().timeout(const Duration(seconds: 5), onTimeout: () {});
     ha.close();
     await store.save();
   }
 
   // ---------------------------------------------------------------- polling
+
+  /// Done when no message is on its way any more.
+  Future<void> settled() async {
+    while (_asides.isNotEmpty) {
+      await Future.wait([..._asides]);
+    }
+  }
 
   Future<void> pollAll() async {
     if (_polling) return;
@@ -216,14 +254,28 @@ class Hub {
       if (await _hubOffline(read.values)) {
         if (offlineSince == null) {
           offlineSince = now;
+          store.blind.add(BlindSpot(now));
           store.log('system', 'hub.offline');
         }
       } else {
         if (offlineSince != null) store.log('system', 'hub.online');
         offlineSince = null;
+        for (final b in store.blind.where((b) => b.to == null)) {
+          b.to = now;
+        }
         read.forEach(_keepHealth);
         lastPoll = now;
       }
+      store
+        ..lastRound = now
+        ..prune(now)
+        // Over anyway; their addresses need not stay.
+        ..sessions.removeWhere(
+          (s) =>
+              s.displayId == null &&
+              (now.difference(s.lastUsed) > staffIdle ||
+                  now.difference(s.created) > staffMost),
+        );
       await store.save();
     } finally {
       _polling = false;
@@ -323,7 +375,10 @@ class Hub {
 
   Future<void> checkAlerts() async {
     if (offlineSince != null) return;
-    if (await alerts.evaluate(_clock())) await store.save();
+    final now = _clock();
+    final desk = _evaluateDesk(now);
+    if (await alerts.evaluate(now) || desk) await store.save();
+    _aside(() => _tellStaff(now));
   }
 
   Future<HomeHealth> checkHome(Home home) async {
@@ -364,12 +419,15 @@ class Hub {
         '${prev.level(now).name}→${next.level(now).name}',
       );
     }
-    if (store.homeById(home.id) != null) store.health[home.id] = next;
+    if (store.homeById(home.id) != null) {
+      store.health[home.id] = next;
+      _track(home, next);
+    }
   }
 
   // ---------------------------------------------------------------- HTTP
 
-  Future<void> _handle(HttpRequest r) async {
+  Future<void> _handle(HttpRequest r, {bool clientOnly = false}) async {
     final res = r.response;
     res.headers
       ..set('x-content-type-options', 'nosniff')
@@ -387,9 +445,12 @@ class Hub {
         await _healthz(res);
       } else if (path.startsWith('/api/')) {
         res.headers.set('cache-control', 'no-store');
+        if (clientOnly && !path.startsWith('/api/client/')) {
+          throw _HttpError(404, 'not_found');
+        }
         await _api(r);
       } else {
-        await _static(r);
+        await _static(r, clientOnly: clientOnly);
       }
     } on _HttpError catch (e) {
       await _json(res, {'error': e.code}, e.status);
@@ -412,12 +473,15 @@ class Hub {
     }, ok ? 200 : 503);
   }
 
-  Future<void> _static(HttpRequest r) async {
+  Future<void> _static(HttpRequest r, {bool clientOnly = false}) async {
     if (r.method != 'GET' && r.method != 'HEAD') {
       throw _HttpError(405, 'method');
     }
     final path = r.uri.path;
     final name = switch (path) {
+      '/' when clientOnly => 'client.html',
+      '/klijent' || '/client' => 'client.html',
+      '/ekran' || '/screen' when clientOnly => null,
       '/' => 'index.html',
       '/ekran' || '/screen' => 'screen.html',
       _ when path.startsWith('/static/') => path.substring('/static/'.length),
@@ -501,11 +565,25 @@ class Hub {
     final hash = tokenHash(token);
     final s = store.sessions.where((s) => s.hash == hash).firstOrNull;
     if (s == null) return null;
+    // A client's cookie sent as a screen's (or staff's) opens nothing.
+    final right = switch (cookie) {
+      staffCookie => s.userId != null,
+      clientCookie => s.clientId != null,
+      _ => s.displayId != null,
+    };
+    if (!right) return null;
     final now = _clock();
     if (s.userId != null) {
       final user = store.userById(s.userId);
       if (user == null ||
           user.disabled ||
+          now.difference(s.lastUsed) > staffIdle ||
+          now.difference(s.created) > staffMost) {
+        store.sessions.remove(s);
+        return null;
+      }
+    } else if (s.clientId != null) {
+      if (!(store.clientById(s.clientId)?.active ?? false) ||
           now.difference(s.lastUsed) > staffIdle ||
           now.difference(s.created) > staffMost) {
         store.sessions.remove(s);
@@ -549,6 +627,10 @@ class Hub {
     final token = await _newSession(r, userId: user.id);
     _setCookie(r, staffCookie, token, staffIdle);
   }
+
+  /// Compared against when there is no such account.
+  String get _noPassword =>
+      'pbkdf2-sha256\$${config.passwordIterations}\$AAAAAAAAAAAAAAAAAAAAAA==\$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
   String _address(HttpRequest r) =>
       clientAddress(r, trustProxy: config.trustProxy);
@@ -612,6 +694,7 @@ class Hub {
     HttpRequest r, {
     String? userId,
     String? displayId,
+    String? clientId,
   }) async {
     final token = randomToken();
     final now = _clock();
@@ -620,6 +703,7 @@ class Hub {
         hash: tokenHash(token),
         userId: userId,
         displayId: displayId,
+        clientId: clientId,
         agent: _short(r.headers.value('user-agent') ?? '', 200),
         address: _address(r),
         created: now,
@@ -640,6 +724,10 @@ class Hub {
     final seg = r.uri.pathSegments.skip(1).toList();
     final res = r.response;
     final now = _clock();
+
+    if (seg.firstOrNull == 'client') {
+      return _clientApi(r, seg.skip(1).toList(), now);
+    }
 
     switch ((method, seg)) {
       case ('GET', ['me']):
@@ -796,8 +884,7 @@ class Hub {
         final ok = await _attempt(r, username, () async {
           final right = await hasher.verify(
             password,
-            user?.passwordHash ??
-                'pbkdf2-sha256\$${config.passwordIterations}\$AAAAAAAAAAAAAAAAAAAAAA==\$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+            user?.passwordHash ?? _noPassword,
           );
           return right && user != null && !user.disabled;
         });
@@ -909,7 +996,7 @@ class Hub {
         if (staff == null && screen == null) {
           throw _HttpError(401, 'signed_out');
         }
-        return _json(res, _overview(now, forScreen: staff == null));
+        return _json(res, _overview(now, staff: staff));
 
       case ('POST', ['screen', 'pair']):
         final existing = _cookie(r, pairCookie);
@@ -952,9 +1039,9 @@ class Hub {
       // ------------------------------------------------ homes
 
       case ('GET', ['homes', final id]):
-        _staff(r);
-        final home = _home(id);
-        return _json(res, _homeJson(home, now, full: true));
+        final user = _staff(r);
+        final home = _home(id, user);
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('POST', ['homes']):
         final user = _staff(r, admin: true);
@@ -966,6 +1053,7 @@ class Hub {
         final home = Home(
           id: id,
           name: _text(b['name'], 80, required: true),
+          region: _text(b['region'], 60),
           url: url,
           remoteUrl: remote,
           sealedToken: await sealer.seal(token, id),
@@ -988,7 +1076,10 @@ class Hub {
           }
         }
         store.homes.add(home);
-        if (first != null) store.health[id] = first..levelSince = now;
+        if (first != null) {
+          store.health[id] = first..levelSince = now;
+          _track(home, first);
+        }
         store.log(user.id, 'home.add', id, home.name);
         await store.save();
         if (first == null) unawaited(checkHome(home).then((_) => store.save()));
@@ -996,11 +1087,12 @@ class Hub {
 
       case ('PATCH', ['homes', final id]):
         final user = _staff(r, admin: true);
-        final home = _home(id);
+        final home = _home(id, user);
         final b = await _body(r);
         if (b.containsKey('name')) {
           home.name = _text(b['name'], 80, required: true);
         }
+        if (b.containsKey('region')) home.region = _text(b['region'], 60);
         if (b.containsKey('url')) {
           final (url, remote) = _urls(b);
           home
@@ -1016,30 +1108,34 @@ class Hub {
         await store.save();
         await checkHome(home);
         await store.save();
-        return _json(res, _homeJson(home, now, full: true));
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('DELETE', ['homes', final id]):
         final user = _staff(r, admin: true);
-        final home = _home(id);
-        store.homes.remove(home);
-        store.health.remove(id);
+        final home = _home(id, user);
+        store.removeHome(home);
         store.log(user.id, 'home.remove', id, home.name);
         await store.save();
         return _json(res, {'ok': true});
 
       case ('POST', ['homes', final id, 'check']):
-        _staff(r);
-        final home = _home(id);
+        final user = _staff(r);
+        final home = _home(id, user);
         await checkHome(home);
         await store.save();
-        return _json(res, _homeJson(home, _clock(), full: true));
+        return _json(res, _homeJson(home, _clock(), full: true, staff: user));
 
       case ('PUT', ['homes', final id, 'contract']):
         final user = _staff(r, admin: true);
-        final home = _home(id);
+        final home = _home(id, user);
         final b = await _body(r);
         final fee = b['monthlyFee'];
+        final respond = _hours(b['respondHours']);
+        final resolve = _hours(b['resolveHours']);
         home.contract
+          ..respondHours = respond
+          ..resolveHours = resolve
+          ..approvals = b['approvals'] == true
           ..client = _text(b['client'], 120)
           ..contact = _text(b['contact'], 120)
           ..monthlyFee = fee is num && fee > 0 ? fee.toDouble() : null
@@ -1050,11 +1146,11 @@ class Hub {
           ..notes = _text(b['notes'], 2000);
         store.log(user.id, 'contract.edit', id, home.name);
         await store.save();
-        return _json(res, _homeJson(home, now, full: true));
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('POST', ['homes', final id, 'paid']):
         final user = _staff(r, admin: true);
-        final home = _home(id);
+        final home = _home(id, user);
         final b = await _body(r);
         final months = b['months'];
         if (months is! int || months < 1 || months > 24) {
@@ -1067,36 +1163,27 @@ class Hub {
         );
         store.log(user.id, 'contract.paid', id, '${home.name}: $months');
         await store.save();
-        return _json(res, _homeJson(home, now, full: true));
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('POST', ['homes', final id, 'entries']):
         final user = _staff(r);
-        final home = _home(id);
+        final home = _home(id, user);
         final b = await _body(r);
-        final charge = b['charge'];
-        final minutes = b['minutes'];
         home.entries.add(
-          ServiceEntry(
-            id: randomToken(9),
-            at: parseDay(b['at']) ?? now,
-            kind:
-                ServiceKind.values
-                    .where((k) => k.name == b['kind'])
-                    .firstOrNull ??
-                ServiceKind.other,
+          _entry(
+            b,
             text: _text(b['text'], 1000, required: true),
-            minutes: minutes is int && minutes > 0 ? minutes : 0,
-            charge: charge is num && charge > 0 ? charge.toDouble() : null,
             by: user.id,
+            now: now,
           ),
         );
         store.log(user.id, 'entry.add', id, home.name);
         await store.save();
-        return _json(res, _homeJson(home, now, full: true));
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('DELETE', ['homes', final id, 'entries', final entryId]):
         final user = _staff(r);
-        final home = _home(id);
+        final home = _home(id, user);
         final entry = home.entries.where((e) => e.id == entryId).firstOrNull;
         if (entry == null) throw _HttpError(404, 'not_found');
         if (user.role != Role.admin && entry.by != user.id) {
@@ -1105,11 +1192,11 @@ class Hub {
         home.entries.remove(entry);
         store.log(user.id, 'entry.remove', id, '${home.name}: ${entry.text}');
         await store.save();
-        return _json(res, _homeJson(home, now, full: true));
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('GET', ['homes', final id, 'actions']):
-        _staff(r);
-        final home = _home(id);
+        final user = _staff(r);
+        final home = _home(id, user);
         final services = await _withToken(
           home,
           (base, token) => ha.services(base, token),
@@ -1127,27 +1214,77 @@ class Hub {
 
       case ('POST', ['homes', final id, 'actions', final name]):
         final user = _staff(r);
-        final home = _home(id);
+        final home = _home(id, user);
         final action = RemoteAction.values
             .where((a) => a.name == name)
             .firstOrNull;
         if (action == null) throw _HttpError(404, 'not_found');
-        final updateIds = store.health[id]?.updateIds ?? const [];
+        var updateIds = store.health[id]?.updateIds ?? const <String>[];
         if (action == RemoteAction.updates && updateIds.isEmpty) {
           throw _HttpError(409, 'nothing_to_update');
         }
-        await _withToken(
-          home,
-          (base, token) => ha.callService(
-            base,
-            token,
-            action.domain,
-            action.service,
-            action == RemoteAction.updates
-                ? {'entity_id': updateIds}
-                : const {},
-          ),
-        );
+        Approval? approval;
+        if (home.contract.approvals) {
+          Approval? find(ApprovalState s) => _approvalsOf(
+            home,
+          ).where((a) => a.action == name && a.state(now) == s).firstOrNull;
+          approval = find(ApprovalState.approved);
+          if (approval != null && action == RemoteAction.updates) {
+            // Only what the client saw on the list.
+            updateIds = [
+              for (final u in updateIds)
+                if (approval.updateIds.contains(u)) u,
+            ];
+            if (updateIds.isEmpty) approval = null;
+          }
+          if (approval == null) {
+            if (find(ApprovalState.pending) != null) {
+              throw _HttpError(409, 'approval_pending');
+            }
+            if (_clientsOf(home).isEmpty) {
+              throw _HttpError(409, 'approval_no_client');
+            }
+            final updates = action == RemoteAction.updates;
+            final asked = Approval(
+              id: randomToken(9),
+              homeId: home.id,
+              action: name,
+              items: updates ? store.health[id]!.updates : const [],
+              updateIds: updates ? store.health[id]!.updateIds : const [],
+              by: user.id,
+              at: now,
+            );
+            store.approvals.add(asked);
+            store.log(user.id, 'approval.ask', id, '${home.name}: $name');
+            await store.save();
+            _tellClients(
+              home,
+              alerts.texts.askSubject(home),
+              alerts.texts.askBody(asked, _clientLink),
+            );
+            return _json(res, _homeJson(home, now, full: true, staff: user));
+          }
+          // Used up before the call: two clicks are still one run.
+          approval.usedAt = now;
+        }
+        try {
+          await _withToken(
+            home,
+            (base, token) => ha.callService(
+              base,
+              token,
+              action.domain,
+              action.service,
+              action == RemoteAction.updates
+                  ? {'entity_id': updateIds}
+                  : const {},
+            ),
+          );
+        } on _HttpError {
+          // It did not run: the client's yes still stands.
+          approval?.usedAt = null;
+          rethrow;
+        }
         home.entries.add(
           ServiceEntry(
             id: randomToken(9),
@@ -1168,7 +1305,7 @@ class Hub {
           }
         });
         _later.add(later);
-        return _json(res, _homeJson(home, now, full: true));
+        return _json(res, _homeJson(home, now, full: true, staff: user));
 
       // ------------------------------------------------ team & screens
 
@@ -1183,6 +1320,7 @@ class Hub {
         final b = await _body(r);
         final role = Role.values.where((x) => x.name == b['role']).firstOrNull;
         final user = await _createUser(b, role ?? Role.tech);
+        _setAccess(user, b);
         store.log(admin.id, 'user.add', user.id, user.username);
         await store.save();
         return _json(res, {'user': user.toPublic()});
@@ -1206,6 +1344,7 @@ class Hub {
           user.name = _text(b['name'], 80, required: true);
         }
         if (role != null) user.role = role;
+        _setAccess(user, b);
         if (b['disabled'] is bool) user.disabled = b['disabled']! as bool;
         if (b['resetTotp'] == true && user.hasTotp) {
           user
@@ -1244,6 +1383,9 @@ class Hub {
           st.totpForAdmins = b['totpForAdmins']! as bool;
         }
         if (b['totpForAll'] is bool) st.totpForAll = b['totpForAll']! as bool;
+        if (b['autoTickets'] is bool) {
+          st.autoTickets = b['autoTickets']! as bool;
+        }
         if (b['enabled'] is bool) a.enabled = b['enabled']! as bool;
         if (b['attention'] is bool) a.attention = b['attention']! as bool;
         if (b['smtpSsl'] is bool) a.smtpSsl = b['smtpSsl']! as bool;
@@ -1350,7 +1492,7 @@ class Hub {
         return res.close();
 
       case ('GET', ['alerts']):
-        _staff(r);
+        final user = _staff(r);
         final onCall = alerts.onCall(now);
         return _json(res, {
           'onCall': onCall == null
@@ -1358,24 +1500,45 @@ class Hub {
               : {'id': onCall.id, 'name': onCall.name},
           'enabled': store.settings.alerts.enabled,
           'alerts': [
-            for (final a in store.alerts.reversed.take(200)) _alertJson(a),
+            for (final a
+                in store.alerts.reversed
+                    .where((a) {
+                      final home = store.homeById(a.homeId);
+                      return home != null && user.sees(home);
+                    })
+                    .take(200))
+              _alertJson(a),
           ],
         });
 
       case ('POST', ['alerts', final id, 'ack']):
         final user = _staff(r);
         final a = store.alerts.where((a) => a.id == id).firstOrNull;
-        if (a == null) throw _HttpError(404, 'not_found');
+        final home = store.homeById(a?.homeId);
+        if (a == null || home == null || !user.sees(home)) {
+          throw _HttpError(404, 'not_found');
+        }
         if (a.ackBy == null) {
+          // "I'll take it" takes the ticket too.
+          final t = store.tickets
+              .where(
+                (t) =>
+                    t.homeId == home.id &&
+                    t.source == TicketSource.auto &&
+                    t.isOpen &&
+                    t.assignee == null,
+              )
+              .firstOrNull;
+          if (t != null && a.kind == AlertKind.down) {
+            t
+              ..assignee = user.id
+              ..state = TicketState.working
+              ..answered(now);
+          }
           a
             ..ackBy = user.id
             ..ackAt = now;
-          store.log(
-            user.id,
-            'alert.ack',
-            a.homeId,
-            store.homeById(a.homeId)?.name ?? '',
-          );
+          store.log(user.id, 'alert.ack', a.homeId, home.name);
           await store.save();
         }
         return _json(res, _alertJson(a));
@@ -1431,12 +1594,13 @@ class Hub {
                 'byName': _who(e.by),
                 'targetName':
                     store.homeById(e.target)?.name ??
-                    store.userById(e.target)?.name,
+                    store.userById(e.target)?.name ??
+                    store.clientById(e.target)?.name,
               },
           ],
         });
     }
-    throw _HttpError(404, 'not_found');
+    return _deskApi(r, seg, now);
   }
 
   _Pairing? _pairingBySecret(String secret) {
@@ -1454,11 +1618,36 @@ class Hub {
 
   String _who(String by) {
     if (by == 'system') return 'system';
-    return store.userById(by)?.name ?? by;
+    return store.userById(by)?.name ?? store.clientById(by)?.name ?? by;
   }
 
-  Home _home(String id) =>
-      store.homeById(id) ?? (throw _HttpError(404, 'not_found'));
+  /// The home, if [user] may see it: any other does not exist for them.
+  Home _home(String id, User user) {
+    final home = store.homeById(id);
+    if (home == null || !user.sees(home)) throw _HttpError(404, 'not_found');
+    return home;
+  }
+
+  ServiceEntry _entry(
+    Map<String, Object?> b, {
+    required String text,
+    required String by,
+    required DateTime now,
+  }) {
+    final charge = b['charge'];
+    final minutes = b['minutes'];
+    return ServiceEntry(
+      id: randomToken(9),
+      at: parseDay(b['at']) ?? now,
+      kind:
+          ServiceKind.values.where((k) => k.name == b['kind']).firstOrNull ??
+          ServiceKind.other,
+      text: text,
+      minutes: minutes is int && minutes > 0 ? minutes : 0,
+      charge: charge is num && charge > 0 ? charge.toDouble() : null,
+      by: by,
+    );
+  }
 
   Future<T> _withToken<T>(
     Home home,
@@ -1531,16 +1720,20 @@ class Hub {
     HomeLevel.ok => 2,
   };
 
-  Map<String, Object?> _overview(DateTime now, {required bool forScreen}) {
-    final homes = [...store.homes]
-      ..sort((a, b) {
-        final la = store.health[a.id]?.level(now) ?? HomeLevel.attention;
-        final lb = store.health[b.id]?.level(now) ?? HomeLevel.attention;
-        final c = _rank(la).compareTo(_rank(lb));
-        return c != 0
-            ? c
-            : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
+  /// Without [staff]: the wall screen, which shows every home but no money.
+  Map<String, Object?> _overview(DateTime now, {required User? staff}) {
+    final homes =
+        [
+          for (final h in store.homes)
+            if (staff?.sees(h) ?? true) h,
+        ]..sort((a, b) {
+          final la = store.health[a.id]?.level(now) ?? HomeLevel.attention;
+          final lb = store.health[b.id]?.level(now) ?? HomeLevel.attention;
+          final c = _rank(la).compareTo(_rank(lb));
+          return c != 0
+              ? c
+              : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
     return {
       'hub': config.name,
       'now': now.toUtc().toIso8601String(),
@@ -1549,7 +1742,7 @@ class Hub {
       'offlineSince': offlineSince?.toUtc().toIso8601String(),
       'homes': [
         for (final h in homes)
-          _homeJson(h, now, full: false, forScreen: forScreen),
+          _homeJson(h, now, full: false, forScreen: staff == null),
       ],
     };
   }
@@ -1566,12 +1759,20 @@ class Hub {
     DateTime now, {
     required bool full,
     bool forScreen = false,
+    User? staff,
   }) {
     final c = home.contract;
+    final tickets = store.tickets.where((t) => t.homeId == home.id);
+    final open = tickets.where((t) => t.isOpen);
     return {
       'id': home.id,
       'name': home.name,
       'client': c.client,
+      'region': home.region,
+      'tickets': {
+        'open': open.length,
+        'late': open.where((t) => t.late(now)).length,
+      },
       'health': store.health[home.id]?.toJson(now),
       'subscription': c.hasSubscription,
       'overdue': c.overdue(now),
@@ -1591,6 +1792,23 @@ class Hub {
       if (full) ...{
         'url': home.url,
         'remoteUrl': home.remoteUrl,
+        'availability': _availabilityJson(home, now),
+        'ticketList': [
+          for (final t in [
+            ...open.toList().reversed,
+            ...tickets.where((t) => !t.isOpen).toList().reversed.take(5),
+          ])
+            _ticketJson(t, now),
+        ],
+        'approvals': [
+          for (final a in _approvalsOf(home).take(10)) _approvalJson(a, now),
+        ],
+        'hasClient': _clientsOf(home).isNotEmpty,
+        if (staff?.role == Role.admin)
+          'clients': [
+            for (final x in store.clients)
+              if (x.homeIds.contains(home.id)) x.toPublic(now),
+          ],
         'contract': c.toJson(),
         'entries': [
           for (final e in [

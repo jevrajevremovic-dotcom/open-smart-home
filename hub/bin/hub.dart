@@ -5,7 +5,8 @@ import 'package:osh_hub/hub.dart';
 /// Settings come from the environment (see README.md):
 /// OSH_HUB_DATA, OSH_HUB_WEB, OSH_HUB_HOST, OSH_HUB_PORT, OSH_HUB_NAME,
 /// OSH_HUB_POLL_SECONDS, OSH_HUB_SECURE_COOKIES, OSH_HUB_URL, OSH_HUB_LANG,
-/// OSH_HUB_TRUST_PROXY, OSH_HUB_BACKUP_DIR, OSH_HUB_PING_URL.
+/// OSH_HUB_TRUST_PROXY, OSH_HUB_BACKUP_DIR, OSH_HUB_PING_URL,
+/// OSH_HUB_CLIENT_PORT, OSH_HUB_CLIENT_URL.
 ///
 /// `hub healthcheck` asks the running hub whether it is well;
 /// `hub restore <file>` brings a backup back (the hub must be stopped).
@@ -34,6 +35,11 @@ Future<void> main(List<String> args) async {
     trustProxy: env['OSH_HUB_TRUST_PROXY'] == 'true',
     backupDir: switch (env['OSH_HUB_BACKUP_DIR']) {
       final dir? when dir.isNotEmpty => Directory(dir),
+      _ => null,
+    },
+    clientPort: int.tryParse(env['OSH_HUB_CLIENT_PORT'] ?? ''),
+    clientUrl: switch (env['OSH_HUB_CLIENT_URL']) {
+      final url? when url.isNotEmpty => url,
       _ => null,
     },
     pingUrl: switch (Uri.tryParse(env['OSH_HUB_PING_URL'] ?? '')) {

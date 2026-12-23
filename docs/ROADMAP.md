@@ -55,11 +55,11 @@ Spisak „kasnije” iz prvog plana je takođe urađen:
 
 1. ✅ Obaveštenja dežurnom kad kuća padne (mejl ili Telegram; posle N minuta, noću samo kritično), sa rasporedom dežurstava. SMS ostaje za kasnije (traži plaćenog posrednika).
 2. ✅ Prijava u dva koraka (TOTP), obavezna za administratore.
-3. Pristup samo dodeljenim kućama (po serviseru ili regionu).
-4. Tiketi (otvaraju se sami kad kuća padne) i istorija dostupnosti po kući; to je osnova za ugovor sa garancijom (SLA).
-5. Portal za klijenta: izveštaji, ugovor, prijava kvara i odobravanje radnji na daljinu.
+3. ✅ Pristup samo dodeljenim kućama (po serviseru ili regionu).
+4. ✅ Prijave (otvaraju se sami kad kuća padne) i istorija dostupnosti po kući; to je osnova za ugovor sa garancijom (SLA).
+5. ✅ Portal za klijenta: izveštaji, ugovor, prijava kvara i odobravanje radnji na daljinu. Za kasnije: prijava klijenta u dva koraka.
 6. Zakazano održavanje: noćni backup i ažuriranja u terminu koji je klijent odobrio.
-7. Prava baza (SQLite/Postgres) kad kuća bude mnogo, i metrike. ✅ Dnevna šifrovana rezervna kopija, `/healthz` i spoljni nadzor već postoje.
+7. Metrike. Prava baza (SQLite/Postgres) nije planirana. ✅ Dnevna šifrovana rezervna kopija, `/healthz` i spoljni nadzor već postoje.
 8. Inventar po kući (uređaji, serijski brojevi, garancije) i zajednički cenovnik i ponude u centru.
 9. Prijava firmenim nalogom (Google Workspace / Microsoft 365).
 
@@ -73,7 +73,6 @@ Traže poslovnu odluku pre koda:
 
 - **Pristupačnost:** ručni prolaz sa TalkBack-om. Automatske provere naziva, veličine dugmadi i krupnog teksta do 200 % već postoje.
 - **Distribucija:** objava na Google Play (sve je pripremljeno, potrebni su nalog i slanje) i F-Droid.
-- **Manji APK:** čitač QR koda nosi oko 6 MB. Verzija bez ugrađenog modela je manja, ali traži Google Play usluge, pa ne bi radila na uređajima bez njih.
 - **iOS:** kod postoji, ali nije deo izdanja. Potrebni su Mac i uređaj za proveru.
 
 ### Van koda

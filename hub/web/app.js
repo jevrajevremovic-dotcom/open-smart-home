@@ -1,87 +1,17 @@
 // The staff side of the hub: homes, one home's service page, the team and
 // screens, the activity record.
 import { h, clear, icon, api, ApiError } from './dom.js';
+import { toast, errorText, field, input, formValues, formDialog, confirmDialog, check, onSignedOut } from './ui.js';
 import { t, lang, setLang, locale, fmtDateTime, fmtDate, fmtMoney } from './i18n.js';
-import { levelOf, levelText, statusPill, reasonLines, reportText, entryText } from './homes.js';
+import { levelOf, levelText, statusPill, reasonLines, reportCard, entryText, availabilityCard } from './homes.js';
+import { ticketsView, ticketView, ticketsCard, approvalNote, clientsCard } from './tickets.js';
 
 const root = document.getElementById('app');
-let me = null;
+export let me = null;
 let hubName = '';
 let refreshTimer = null;
 
-// ---------------------------------------------------------------- helpers
-
-function toast(text) {
-  const el = document.getElementById('toast');
-  el.textContent = text;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { el.textContent = ''; }, 5000);
-}
-
-function errorText(e) {
-  if (e instanceof ApiError) {
-    if ((e.status === 401 && e.code === 'signed_out') || e.code === 'totp_required') { boot(); }
-    const key = `error_${e.code}`;
-    const s = t(key);
-    return s === key ? t('error_generic') : s;
-  }
-  return t('error_generic');
-}
-
-function field(label, input, hint) {
-  return h('label', { class: 'field' }, label, input, hint ? h('span', { class: 'hint' }, hint) : null);
-}
-
-function input(name, attrs = {}) {
-  return h('input', { name, ...attrs });
-}
-
-function formValues(form) {
-  const out = {};
-  for (const el of form.elements) {
-    if (!el.name) continue;
-    if (el.type === 'checkbox') { out[el.name] = el.checked; continue; }
-    out[el.name] = el.type === 'number'
-      ? (el.value === '' ? null : Number(el.value))
-      : el.value;
-  }
-  return out;
-}
-
-/// A dialog with a form. [onSubmit] returns true to close; errors show in it.
-function formDialog(title, fields, { submit = t('save'), danger = false, onSubmit }) {
-  const error = h('p', { class: 'error', role: 'alert' });
-  const dlg = h('dialog', { 'aria-label': title });
-  const form = h('form', { class: 'stack', method: 'dialog' },
-    h('h2', {}, title),
-    fields,
-    error,
-    h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'btn text', onclick: () => dlg.close() }, t('cancel')),
-      h('button', { type: 'submit', class: `btn primary${danger ? ' danger' : ''}` }, submit)));
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    error.textContent = '';
-    const button = form.querySelector('[type=submit]');
-    button.disabled = true;
-    try {
-      if (await onSubmit(formValues(form), error) !== false) dlg.close();
-    } catch (e) {
-      error.textContent = errorText(e);
-    } finally {
-      button.disabled = false;
-    }
-  });
-  dlg.append(form);
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-  return dlg;
-}
-
-function confirmDialog(title, body, { submit, danger = false, onConfirm }) {
-  return formDialog(title, [h('p', {}, body)], { submit, danger, onSubmit: onConfirm });
-}
+onSignedOut(boot);
 
 // ---------------------------------------------------------------- shell
 
@@ -101,9 +31,10 @@ async function boot() {
   }
 }
 
-function shell(current, ...content) {
+export function shell(current, ...content) {
   const links = [
     ['#/', t('navHomes'), 'homes'],
+    ['#/prijave', t('navTickets'), 'tickets'],
     ...(me.role === 'admin'
       ? [['#/tim', t('navTeam'), 'team'], ['#/podesavanja', t('navSettings'), 'settings'], ['#/zapis', t('navAudit'), 'audit']]
       : []),
@@ -137,6 +68,9 @@ function route() {
   const hash = location.hash || '#/';
   const home = hash.match(/^#\/kuca\/([\w-]+)$/);
   if (home) return homeView(home[1]);
+  const ticket = hash.match(/^#\/prijava\/([\w-]+)$/);
+  if (ticket) return ticketView(ticket[1]);
+  if (hash === '#/prijave') return ticketsView();
   if (hash === '#/tim' && me.role === 'admin') return teamView();
   if (hash === '#/zapis' && me.role === 'admin') return auditView();
   if (hash === '#/podesavanja' && me.role === 'admin') return settingsView();
@@ -204,6 +138,8 @@ function passwordDialog() {
 
 // ---------------------------------------------------------------- homes
 
+let region = '';
+
 async function overviewView() {
   shell('homes', h('p', { class: 'muted' }, t('loading')));
   let data;
@@ -213,7 +149,13 @@ async function overviewView() {
   } catch (e) {
     return shell('homes', h('p', { class: 'error' }, errorText(e)));
   }
-  const homes = data.homes;
+  const regions = [...new Set(data.homes.map((x) => x.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, locale()));
+  if (!regions.includes(region)) region = '';
+  const homes = region ? data.homes.filter((x) => x.region === region) : data.homes;
+  const regionSelect = regions.length > 1 ? h('select', {
+    class: 'compact', 'aria-label': t('region'),
+    onchange: (ev) => { region = ev.target.value; overviewView(); },
+  }, h('option', { value: '' }, t('regionAll')), regions.map((r) => h('option', { value: r, selected: r === region }, r))) : null;
   const open = homes.filter((x) => x.alert);
   const count = (l) => homes.filter((x) => levelOf(x) === l).length;
   const overdue = homes.filter((x) => x.overdue).length;
@@ -224,11 +166,12 @@ async function overviewView() {
         all: homes.length, ok: count('ok'), attention: count('attention'), down: count('down'),
       }))),
     h('span', { class: 'spacer' }),
+    regionSelect,
     overdue ? h('span', { class: 'chip bad' }, icon('money'), t('summaryOverdue', { n: overdue })) : null,
     me.role === 'admin'
       ? h('button', { class: 'btn primary', type: 'button', onclick: addHomeDialog }, icon('add'), t('addHome'))
       : null);
-  const onCall = h('p', { class: 'muted small' }, !alerts.enabled
+  const onCall = h('p', { class: 'muted small on-call' }, !alerts.enabled
     ? t('alertsOff')
     : alerts.onCall ? t('onCallNow', { name: alerts.onCall.name }) : t('onCallNone'));
   const openCard = open.length ? h('section', { class: 'card alerts-card' },
@@ -254,7 +197,9 @@ async function overviewView() {
           home.client ? h('div', { class: 'muted small' }, home.client) : null),
         levelOf(home) === 'ok' && !home.overdue
           ? h('ul', { class: 'lines' }, h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))))
-          : reasonLines(home, { max: 5 }))))
+          : reasonLines(home, { max: 5 }),
+        home.tickets.open ? h('div', { class: `row small${home.tickets.late ? ' late' : ' muted'}` }, icon('build'),
+          t('homeTickets', { n: home.tickets.open }) + (home.tickets.late ? `, ${t('homeTicketsLate', { n: home.tickets.late })}` : '')) : null)))
     : h('div', { class: 'card empty' },
       h('h2', {}, t('noHomes')),
       h('p', { class: 'muted' }, me.role === 'admin' ? t('noHomesAdmin') : t('noHomesTech')));
@@ -271,6 +216,7 @@ async function overviewView() {
 function homeFields(home) {
   return [
     field(t('homeName'), input('name', { required: true, value: home?.name ?? '', maxlength: 80 })),
+    field(t('region'), input('region', { value: home?.region ?? '', maxlength: 60, autocomplete: 'off' }), t('regionHint')),
     field(t('homeUrl'), input('url', { required: true, type: 'url', value: home?.url ?? '', placeholder: 'http://100.64.0.12:8123' }), t('homeUrlHint')),
     field(t('homeRemote'), input('remoteUrl', { type: 'url', value: home?.remoteUrl ?? '' })),
     field(home ? t('homeTokenKeep') : t('homeToken'),
@@ -358,19 +304,30 @@ function renderHome(home) {
   } else {
     api('GET', `homes/${home.id}/actions`).then(({ actions }) => {
       if (!actions.length) return clear(remoteBody, h('p', { class: 'muted' }, t('remoteNone')));
-      clear(remoteBody, actions.map((a) => h('button', {
-        class: 'btn tonal', type: 'button',
-        onclick: () => confirmDialog(t(`remote_${a}`, { n: x.updates.length }),
-          t(`remoteBody_${a}`, { home: home.name, list: x.updates.join(', ') }), {
-            submit: t('remoteConfirm'),
-            danger: a === 'restart',
-            onConfirm: async () => {
-              const next = await api('POST', `homes/${home.id}/actions/${a}`);
-              toast(t('remoteDone'));
-              reload(next);
-            },
-          }),
-      }, icon(a === 'backup' ? 'backup' : a === 'updates' ? 'update' : 'restart'), t(`remote_${a}`, { n: x.updates.length }))));
+      if (home.contract.approvals && !home.hasClient) {
+        return clear(remoteBody, h('p', { class: 'muted' }, t('approvalNoClient')));
+      }
+      const notes = [];
+      clear(remoteBody, actions.map((a) => {
+        const label = t(`remote_${a}`, { n: x.updates.length });
+        // With an agreement that says so, the client is asked first.
+        const ok = approvalNote(home, a);
+        const ask = ok?.state === 'ask';
+        if (ok?.line) notes.push(h('p', { class: 'muted small' }, `${label}: ${ok.line}`));
+        return h('button', {
+          class: 'btn tonal', type: 'button', disabled: ok?.state === 'pending',
+          onclick: () => confirmDialog(ask ? `${t('approvalAsk')}: ${label}` : label,
+            ask ? t('approvalAskBody') : t(`remoteBody_${a}`, { home: home.name, list: x.updates.join(', ') }), {
+              submit: t(ask ? 'approvalAsk' : 'remoteConfirm'),
+              danger: a === 'restart' && !ask,
+              onConfirm: async () => {
+                const next = await api('POST', `homes/${home.id}/actions/${a}`);
+                toast(t(ask ? 'approvalAsked' : 'remoteDone'));
+                reload(next);
+              },
+            }),
+        }, icon(a === 'backup' ? 'backup' : a === 'updates' ? 'update' : 'restart'), ask ? `${t('approvalAsk')}: ${label}` : label);
+      }), notes.length ? h('div', { class: 'stack' }, notes) : null);
     }).catch((e) => clear(remoteBody, h('p', { class: 'muted' }, errorText(e))));
   }
 
@@ -394,6 +351,9 @@ function renderHome(home) {
       c.since ? h('p', { class: 'muted small' }, t('clientSince', { date: fmtDate(c.since) })) : null,
       c.monthlyFee ? h('p', {}, t('feeLine', { fee: fmtMoney(c.monthlyFee, c.currency) })) : null,
       paidLine,
+      c.respondHours ? h('p', { class: 'small' }, t('promiseRespond', { n: c.respondHours })) : null,
+      c.resolveHours ? h('p', { class: 'small' }, t('promiseResolve', { n: c.resolveHours })) : null,
+      c.approvals ? h('p', { class: 'small' }, t('approvalsOn')) : null,
       c.notes ? h('p', { class: 'muted small' }, c.notes) : null,
       admin && c.monthlyFee
         ? h('div', { class: 'row' }, [1, 3, 12].map((m) => h('button', {
@@ -428,42 +388,12 @@ function renderHome(home) {
         }, icon('delete')) : null)))
       : h('p', { class: 'muted' }, t('logEmpty')));
 
-  // Monthly report.
-  const now = new Date();
-  const months = [0, 1, 2].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
-  const select = h('select', { 'aria-label': t('reportMonth') }, months.map((m, i) =>
-    h('option', { value: String(i) }, m.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))));
-  const pre = h('pre', { class: 'report' });
-  const render = () => { pre.textContent = reportText(home, months[Number(select.value)], hubName); };
-  select.addEventListener('change', render);
-  render();
-  const reportCard = h('section', { class: 'card' },
-    h('h2', {}, t('reportTitle')),
-    h('div', { class: 'stack' },
-      select,
-      pre,
-      h('div', { class: 'row' },
-        h('button', {
-          class: 'btn', type: 'button',
-          onclick: async () => {
-            try { await navigator.clipboard.writeText(pre.textContent); toast(t('copied')); } catch { toast(t('error_generic')); }
-          },
-        }, t('copy')),
-        h('button', {
-          class: 'btn', type: 'button',
-          onclick: () => {
-            const blob = new Blob([pre.textContent], { type: 'text/plain;charset=utf-8' });
-            const a = h('a', { href: URL.createObjectURL(blob), download: `${home.name} ${select.selectedOptions[0].textContent}.txt` });
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          },
-        }, t('download')))));
-
   const settingsCard = admin ? h('section', { class: 'card' },
     h('div', { class: 'card-head' },
       h('h2', {}, t('homeSettings')),
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn text', type: 'button', onclick: () => editHomeDialog(home, reload) }, t('edit'))),
+    home.region ? h('p', {}, home.region) : null,
     h('p', { class: 'small' }, home.url),
     home.remoteUrl ? h('p', { class: 'small muted' }, home.remoteUrl) : null,
     h('div', { class: 'actions' },
@@ -477,8 +407,9 @@ function renderHome(home) {
 
   shell('homes', head,
     h('div', { class: 'columns' },
-      h('div', {}, stateCard, remoteCard, logCard),
-      h('div', {}, contractCard, reportCard, settingsCard)));
+      h('div', {}, stateCard, ticketsCard(home), remoteCard, logCard),
+      h('div', {}, availabilityCard(home.availability), contractCard, admin ? clientsCard(home, reload) : null,
+        reportCard(home, hubName), settingsCard)));
 }
 
 function contractDialog(home, reload) {
@@ -490,7 +421,12 @@ function contractDialog(home, reload) {
       field(t('monthlyFee'), input('monthlyFee', { type: 'number', min: 0, step: 1, value: c.monthlyFee ?? '' })),
       field(t('currency'), input('currency', { value: c.currency, maxlength: 8 }))),
     field(t('sinceDate'), input('since', { type: 'date', value: c.since ?? '' })),
-    field(t('notes'), h('textarea', { name: 'notes', maxlength: 2000 }, c.notes)),
+    h('div', { class: 'two' },
+      field(t('respondHours'), input('respondHours', { type: 'number', min: 1, max: 8760, step: 1, value: c.respondHours ?? '' })),
+      field(t('resolveHours'), input('resolveHours', { type: 'number', min: 1, max: 8760, step: 1, value: c.resolveHours ?? '' }))),
+    h('p', { class: 'muted small' }, t('promiseHint')),
+    check('approvals', t('approvalsCheck'), c.approvals),
+    field(t('notes'), h('textarea', { name: 'notes', maxlength: 2000 }, c.notes), t('notesHint')),
   ], {
     onSubmit: async (v) => { reload(await api('PUT', `homes/${home.id}/contract`, v)); toast(t('saved')); },
   });
@@ -500,7 +436,7 @@ function entryDialog(home, reload) {
   const today = new Date();
   const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   formDialog(t('logTitle'), [
-    field(t('logText'), h('textarea', { name: 'text', required: true, maxlength: 1000 })),
+    field(t('logText'), h('textarea', { name: 'text', required: true, maxlength: 1000 }), t('logTextHint')),
     h('div', { class: 'two' },
       field(t('logKind'), h('select', { name: 'kind' },
         ['visit', 'repair', 'install', 'remote', 'other'].map((k) => h('option', { value: k }, t(`kind_${k}`))))),
@@ -516,7 +452,7 @@ function entryDialog(home, reload) {
 function editHomeDialog(home, reload) {
   formDialog(t('homeSettings'), homeFields(home), {
     onSubmit: async (v) => {
-      const body = { name: v.name, url: v.url, remoteUrl: v.remoteUrl };
+      const body = { name: v.name, region: v.region, url: v.url, remoteUrl: v.remoteUrl };
       if (v.token.trim()) body.token = v.token;
       reload(await api('PATCH', `homes/${home.id}`, body));
       toast(t('saved'));
@@ -526,12 +462,50 @@ function editHomeDialog(home, reload) {
 
 // ---------------------------------------------------------------- team
 
+/// Which homes a technician sees: all, or chosen regions and homes.
+function accessFields(homes, u) {
+  const own = u && u.role !== 'admin' ? u : { allHomes: true, homeIds: [], regions: [] };
+  const box = (value, label, checked) => h('label', { class: 'check' }, h('input', { type: 'checkbox', value, checked }), h('span', {}, label));
+  const regions = [...new Set(homes.map((x) => x.region).filter(Boolean))].sort();
+  const regionBoxes = regions.map((r) => box(r, r, own.regions.includes(r)));
+  const homeBoxes = homes.map((x) => box(x.id, x.name, own.homeIds.includes(x.id)));
+  const all = box('all', t('accessAll'), own.allHomes);
+  const some = h('div', { class: 'stack access' },
+    regions.length ? [h('h3', {}, t('accessRegions')), h('p', { class: 'muted small' }, t('accessRegionsHint')), regionBoxes] : null,
+    h('h3', {}, t('accessHomes')), homeBoxes);
+  const box0 = all.querySelector('input');
+  const sync = () => { some.hidden = box0.checked; };
+  box0.addEventListener('change', sync);
+  sync();
+  const el = h('div', { class: 'stack' }, h('h3', {}, t('accessTitle')), all, some);
+  const ticked = (boxes) => boxes.map((b) => b.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
+  return { el, value: () => ({ allHomes: box0.checked, homeIds: ticked(homeBoxes), regions: ticked(regionBoxes) }) };
+}
+
+/// The role, and for a technician the homes under it.
+function roleFields(homes, u) {
+  const access = accessFields(homes, u);
+  const select = h('select', { name: 'role' }, ['tech', 'admin'].map((r) =>
+    h('option', { value: r, selected: r === u?.role }, t(`role_${r}`))));
+  const sync = () => { access.el.hidden = select.value === 'admin'; };
+  select.addEventListener('change', sync);
+  sync();
+  return { fields: [field(t('role'), select, t('roleHelp')), access.el], value: access.value };
+}
+
+function accessText(u, homes) {
+  if (u.role === 'admin' || u.allHomes) return null;
+  const n = homes.filter((x) => u.homeIds.includes(x.id) || (x.region && u.regions.includes(x.region))).length;
+  return t('accessSome', { n });
+}
+
 async function teamView() {
   shell('team', h('p', { class: 'muted' }, t('loading')));
   let users;
   let screens;
+  let homes;
   try {
-    [{ users }, { screens }] = await Promise.all([api('GET', 'users'), api('GET', 'screens')]);
+    [{ users }, { screens }, { homes }] = await Promise.all([api('GET', 'users'), api('GET', 'screens'), api('GET', 'overview')]);
   } catch (e) {
     return shell('team', h('p', { class: 'error' }, errorText(e)));
   }
@@ -541,17 +515,20 @@ async function teamView() {
       h('div', { class: 'muted small' }, [
         u.username,
         u.disabled ? t('disabled') : t(`role_${u.role}`),
+        accessText(u, homes),
         u.totp ? t('totpBadge') : null,
         [u.email, u.telegram ? 'Telegram' : null].filter(Boolean).join(', ') || t('noContact'),
       ].filter(Boolean).join(' · ')),
       h('div', { class: 'row' },
         h('button', {
           class: 'btn text', type: 'button',
-          onclick: () => formDialog(u.name, [
-            field(t('name'), input('name', { value: u.name, required: true })),
-            field(t('role'), h('select', { name: 'role' }, ['tech', 'admin'].map((r) =>
-              h('option', { value: r, selected: r === u.role }, t(`role_${r}`)))), t('roleHelp')),
-          ], { onSubmit: async (v) => { await api('PATCH', `users/${u.id}`, v); teamView(); } }),
+          onclick: () => {
+            const role = roleFields(homes, u);
+            formDialog(u.name, [
+              field(t('name'), input('name', { value: u.name, required: true })),
+              role.fields,
+            ], { onSubmit: async (v) => { await api('PATCH', `users/${u.id}`, { ...v, ...role.value() }); teamView(); } });
+          },
         }, t('edit')),
         h('button', {
           class: 'btn text', type: 'button',
@@ -586,12 +563,15 @@ async function teamView() {
       h('span', { class: 'spacer' }),
       h('button', {
         class: 'btn primary', type: 'button',
-        onclick: () => formDialog(t('addUser'), [
-          field(t('name'), input('name', { required: true, autocomplete: 'off' })),
-          field(t('username'), input('username', { required: true, autocomplete: 'off' })),
-          field(t('tempPassword'), input('password', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
-          field(t('role'), h('select', { name: 'role' }, ['tech', 'admin'].map((r) => h('option', { value: r }, t(`role_${r}`)))), t('roleHelp')),
-        ], { onSubmit: async (v) => { await api('POST', 'users', v); teamView(); } }),
+        onclick: () => {
+          const role = roleFields(homes);
+          formDialog(t('addUser'), [
+            field(t('name'), input('name', { required: true, autocomplete: 'off' })),
+            field(t('username'), input('username', { required: true, autocomplete: 'off' })),
+            field(t('tempPassword'), input('password', { type: 'password', required: true, minlength: 10, autocomplete: 'new-password' })),
+            role.fields,
+          ], { onSubmit: async (v) => { await api('POST', 'users', { ...v, ...role.value() }); teamView(); } });
+        },
       }, icon('add'), t('addUser'))),
     h('ul', { class: 'log' }, userRows));
 
@@ -871,10 +851,6 @@ function sessionsCard(sessions) {
 
 // ---------------------------------------------------------------- settings
 
-function check(name, label, checked) {
-  return h('label', { class: 'check' }, h('input', { type: 'checkbox', name, checked }), h('span', {}, label));
-}
-
 async function settingsView() {
   shell('settings', h('p', { class: 'muted' }, t('loading')));
   let st;
@@ -930,6 +906,10 @@ async function settingsView() {
           h('div', { class: 'two' },
             field(t('quietFrom'), num('quietFrom', a.quietFrom, 0, 23)),
             field(t('quietTo'), num('quietTo', a.quietTo, 0, 23)))),
+        h('section', { class: 'card stack' },
+          h('h2', {}, t('navTickets')),
+          check('autoTickets', t('autoTickets'), st.autoTickets),
+          h('p', { class: 'muted small' }, t('autoTicketsHint'))),
         h('section', { class: 'card stack' },
           h('h2', {}, t('rotationTitle')),
           h('p', { class: 'muted small' }, t('rotationHint')),

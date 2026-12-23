@@ -8,6 +8,10 @@
 - Centar: prijava u dva koraka (TOTP) sa rezervnim kodovima, obavezna za administratore (po izboru za sve); administrator može poništiti drugome.
 - Centar: stranice „Moj nalog” i „Podešavanja”.
 - Centar: šifrovane dnevne rezervne kopije sa vraćanjem (`hub restore`), spisak prijavljenih pregledača sa odjavom, `/healthz`, provera zdravlja u Dockeru i `OSH_HUB_PING_URL` za spoljni nadzor.
+- Centar: serviser može da vidi samo dodeljene kuće, pojedinačno ili po regionu.
+- Centar: prijave kvarova sa rokovima iz ugovora; kad kuća padne, prijava se otvara sama. Uz to istorija dostupnosti po danima i mesecima, i u mesečnom izveštaju.
+- Centar: portal za klijenta (stanje kuće, ugovor, izveštaj, prijava kvara, odobravanje radnji na daljinu), po želji na posebnom portu bez dela za zaposlene.
+- Centar: `tool/demo.dart` pokreće centar sa izmišljenim kućama, za razgledanje.
 - Kiosk: zvuk uz kritičan alarm (ponavlja se dok neko ne potvrdi), crvena traka dok opasnost traje i podsetnik posle 10 minuta.
 - Kiosk: ekran mirovanja pokazuje kad nema veze sa serverom i od kada su podaci.
 - Zaključana aplikacija se više ne vidi u spisku skorašnjih aplikacija.

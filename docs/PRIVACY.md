@@ -39,13 +39,17 @@ Samo ako vaš instalater koristi centar (`hub/`), on sa svog servera čita vaš 
 | Šta se čuva kod instalatera | Šta se ne čuva |
 |---|---|
 | Nazivi uređaja koji ne rade i baterija pri kraju, vreme poslednjeg backup-a, nazivi ažuriranja na čekanju, verzija Home Assistanta | Stanja svetala, grejanja, brava i alarma, kamere, prisutnost, istorija |
-| Ugovor o održavanju, uplate, dnevnik servisa | Vaše lozinke |
+| Kada se kuća nije javljala (400 dana) | |
+| Ugovor o održavanju, uplate, dnevnik servisa | Lozinka vašeg Home Assistanta |
+| Ako dobijete pristup klijentskim stranicama: ime, mejl, vreme poslednje prijave, IP adresa i pregledač dok ste prijavljeni, vaše prijave kvara i odobrenja | Lozinka za te stranice (čuva se samo njen PBKDF2 heš) |
 
 Ako instalater uključi upozorenja dežurnom, kad vaša kuća ne odgovara njegov server šalje dežurnom serviseru naziv kuće, vaše ime i šta ne radi: mejlom preko SMTP servera firme ili, ako ga firma koristi, Telegramom (tada poruka prolazi kroz Telegramove servere).
 
+Na isti način serviser dobija i kvar koji prijavite, sa tekstom prijave. Vama na mejl stižu odgovori i zahtevi za odobrenje.
+
 Centar po izboru instalatera pravi rezervne kopije svih ovih podataka. Uvek su šifrovane lozinkom koju zna samo on.
 
-Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu, i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Ovo treba da stoji u ugovoru o održavanju.
+Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu (ako je tako ugovoreno, tek kad ih odobrite), i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Ovo treba da stoji u ugovoru o održavanju.
 
 ## Dozvole na Androidu
 

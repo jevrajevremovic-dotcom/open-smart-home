@@ -3,6 +3,7 @@ library;
 
 export 'src/alerts.dart';
 export 'src/backup.dart';
+export 'src/desk.dart';
 export 'src/health.dart';
 export 'src/home_assistant.dart';
 export 'src/limiter.dart';

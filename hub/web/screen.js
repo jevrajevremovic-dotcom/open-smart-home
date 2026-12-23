@@ -45,6 +45,7 @@ function render() {
   const needing = homes.filter((x) => levelOf(x) !== 'ok' || x.overdue);
   const fine = homes.filter((x) => levelOf(x) === 'ok' && !x.overdue);
   const overdue = homes.filter((x) => x.overdue).length;
+  const late = homes.reduce((n, x) => n + x.tickets.late, 0);
   const pollAge = data.lastPoll ? Date.now() - new Date(data.lastPoll) : 0;
   const stale = failing || data.offlineSince || pollAge > Math.max(3 * data.pollSeconds * 1000, 10 * 60000);
 
@@ -52,6 +53,7 @@ function render() {
     count('down') ? h('span', { class: 'count down' }, icon('down'), `${levelText('down')}: ${count('down')}`) : null,
     count('attention') ? h('span', { class: 'count attention' }, icon('attention'), `${levelText('attention')}: ${count('attention')}`) : null,
     h('span', { class: 'count ok' }, icon('ok'), `${levelText('ok')}: ${count('ok')}`),
+    late ? h('span', { class: 'count down' }, icon('build'), t('screenLate', { n: late })) : null,
     overdue ? h('span', { class: 'count money' }, icon('money'), t('summaryOverdue', { n: overdue })) : null);
 
   let body;

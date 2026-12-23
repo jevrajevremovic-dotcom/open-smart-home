@@ -290,15 +290,16 @@ function osveziObavestenja() {
   c.closest("a").setAttribute("aria-label", n ? `Obaveštenja – ${n} ${n === 1 ? "novo" : "nova"}` : "Obaveštenja");
 }
 
-RUTE.trazim = () => {
+RUTE.trazim = (_, params) => {
+  const pp = { pojam: params?.get("pojam") || "", kat: novaKategorija(params?.get("kat") || ""), max: params?.get("maxCena") || "" }; // iz prazne pretrage
   const lista = potrage();
   const html = `<section class="section">
     <div class="cene-head"><div><span class="eyebrow">${ikona("bell", "sm")} Obaveštenja</span><h1>Tražim</h1>
       <p class="muted">Upiši šta tražiš i do koje cene. Javićemo ti kada se pojavi oglas ili cena u prodavnici padne ispod granice.</p></div></div>
     <form class="form-card add-shelf" id="potragaForm">
-      <label class="field"><span>Šta tražiš</span><input name="pojam" required maxlength="60" placeholder="Charizard, Zagor, LEGO Ideas…"></label>
-      <label class="field"><span>Kategorija</span><select name="kat"><option value="">Sve</option>${KATEGORIJE.map((x) => `<option value="${x.id}">${x.naziv}</option>`).join("")}</select></label>
-      <label class="field"><span>Najviše (RSD)</span><input name="maxCena" type="number" min="0" step="100" inputmode="numeric" placeholder="bez granice"></label>
+      <label class="field"><span>Šta tražiš</span><input name="pojam" required maxlength="60" value="${esc(pp.pojam)}" placeholder="Charizard, Zagor, LEGO Ideas…"></label>
+      <label class="field"><span>Kategorija</span><select name="kat"><option value="">Sve</option>${KATEGORIJE.map((x) => `<option value="${x.id}" ${pp.kat === x.id ? "selected" : ""}>${x.naziv}</option>`).join("")}</select></label>
+      <label class="field"><span>Najviše (RSD)</span><input name="maxCena" type="number" min="0" step="1" value="${esc(pp.max)}" inputmode="numeric" placeholder="bez granice"></label>
       ${CENE_UKLJUCENE ? `<label class="field check-inline"><input type="checkbox" name="prodavnice" checked> Uključi i prodavnice</label>` : ""}
       <label class="field check-inline"><input type="checkbox" name="javno"> Prikaži u „Šta drugi traže“</label>
       <button class="btn btn-primary" type="submit">${ikona("bell")}Sačuvaj potragu</button>
@@ -332,12 +333,16 @@ document.addEventListener("submit", (e) => {
   if (e.target.id !== "potragaForm") return;
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
+  if (SERVER && !SERVER.korisnik) { // potraga čeka u adresi dok se gost ne prijavi
+    history.replaceState(null, "", "/trazim?" + new URLSearchParams({ pojam: d.pojam.trim(), kat: d.kat || "", maxCena: d.maxCena || "" }));
+    return traziPrijavu();
+  }
   const t = { id: "t" + Date.now(), pojam: d.pojam.trim(), kat: d.kat, maxCena: d.maxCena ? +d.maxCena : null, prodavnice: !!d.prodavnice, javno: !!d.javno, vidjeno: [] };
   t.vidjeno = pogociPotrage(t).kljucevi; // obaveštavamo samo o onome što se pojavi posle ovoga
   const n = t.vidjeno.length;
   store.set("potrage", [t, ...potrage()]);
   toast(n ? `Potraga sačuvana, ${n} trenutno odgovara` : "Potraga sačuvana. Javićemo kad se pojavi.", "bell");
-  ruta();
+  idiNa("/trazim", { zameni: true });
 });
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-potraga-del]");

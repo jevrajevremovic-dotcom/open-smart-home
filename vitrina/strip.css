@@ -133,7 +133,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 /* ===================== NASLOVNA ===================== */
 /* --vw: širina bez trake za skrolovanje (postavlja app.js), da traka preko cele širine ne beži levo kad pregledač prikazuje skrol */
 .puna { margin-left: calc(50% - 50 * var(--vw, 1vw)); margin-right: calc(50% - 50 * var(--vw, 1vw)); }
-.gs-crna { --bg: #0F0F0F; --surface: #1A1A1A; --surface-2: #242424; --ink: #FFFFFF; --muted: #A6A6A6; --line: #2E2E2E; --okvir: transparent; --primary: #FD4B22; --on-primary: #0F0F0F; --bid: #6FE0E9; background: #0F0F0F; color: #FFFFFF; }
+.gs-crna { --dugme: #1A8FAD; --dugme-tekst: #5CC3DA; --dugme-meko: rgba(14, 116, 144, .22); --dugme-okvir: #3A3A3A; --cijan: #6FE0E9; --bg: #0F0F0F; --surface: #1A1A1A; --surface-2: #242424; --ink: #FFFFFF; --muted: #A6A6A6; --line: #2E2E2E; --okvir: transparent; --primary: #FD4B22; --on-primary: #0F0F0F; --bid: #6FE0E9; background: #0F0F0F; color: #FFFFFF; }
 .gs-bela { --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #F3F3F1; --ink: #0F0F0F; --muted: #555555; --line: #E1E1DC; --okvir: #0F0F0F; --primary: #E8401A; --on-primary: #FFFFFF; --bid: #0E7C86; --cijan: #0E7C86; background: #FFFFFF; color: #0F0F0F; }
 .gs-nar { --bg: #FD4B22; --surface: #0F0F0F; --ink: #0F0F0F; --muted: #2A0F06; --line: #0F0F0F; --okvir: #0F0F0F; --primary: #0F0F0F; --on-primary: #FD4B22; --bid: #0F0F0F; --cijan: #0F0F0F; background: #FD4B22; color: #0F0F0F; }
 .gs-nar .card .art { outline-color: #0F0F0F; }
@@ -170,7 +170,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .gs-nasl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gs-nasl i { position: relative; align-self: flex-start; background: #0F0F0F; color: #FFFFFF; font: normal 700 11px var(--font-b); letter-spacing: .06em; padding: 3px 7px; text-transform: uppercase; }
 .gs-nasl b { position: relative; font: 900 38px/.9 var(--font-d); text-transform: uppercase; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.gs-nasl.slika b { background: #0F0F0F; color: #FFFFFF; align-self: flex-start; padding: 4px 8px; font-size: 24px; }
+.gs-nasl.slika b { background: #0F0F0F; color: #FFFFFF; align-self: flex-start; padding: 0 8px; border-block: 4px solid #0F0F0F; font-size: 24px; } /* okvir umesto razmaka: četvrti red ne viri ispod trećeg */
 .gs-nasl .ico { position: absolute; right: 12px; top: 40px; width: 40%; height: auto; opacity: .25; }
 .gs-nasl.n1 { left: 4%; top: 40px; width: 46%; height: 330px; --r: -7deg; }
 .gs-nasl.n2 { left: 44%; top: 0; width: 44%; height: 300px; --r: 5deg; }
@@ -605,8 +605,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 @media (max-width: 560px) { .nalog-precice { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .nalog-precice a { padding: 12px 10px; column-gap: 8px; } .nalog-precice b { font-size: 16px; } }
 
 /* datum izmene oglasa i vrsta stripa */
-.izmenjeno { display: inline-flex; align-items: center; gap: 4px; color: var(--cijan, var(--primary)); font-weight: 600; }
-:root[data-theme="light"] .izmenjeno { color: #0E7C86; }
+.izmenjeno { display: inline-flex; align-items: center; gap: 4px; }
 .eyebrow a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* kontakt prodavca (ime, telefon, Viber, WhatsApp) */
@@ -894,7 +893,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
 .f-mod-traka { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 8px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, transparent); border: 1.5px dashed var(--primary); font-size: 13px; }
 .f-mod-traka > .ico { color: var(--primary); }
 /* zaglavlje sa dugmetom Forum (i ikonicom administracije): „Dodaj oglas“ ostaje samo „+“ dok nema mesta za natpis */
-@media (max-width: 1320px) { #addBtn .lbl { display: none; } #addBtn { width: 44px; padding: 0; } }
+@media (max-width: 1100px) { #addBtn .lbl { display: none; } #addBtn { width: 44px; padding: 0; } }
 
 /* ---------------------------------------------------------------- telefoni i preklopni telefoni */
 /* profil: dugačko korisničko ime se prelama umesto da gura stranu; na uskom ekranu karta ide iznad imena */
@@ -1346,7 +1345,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--primary)
   .ot-vise > summary::-webkit-details-marker { display: none; }
   .ot-meni { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 210px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; }
   body.ima-traku #app { padding-bottom: 76px; }
+  /* slika je najviše 46% visine ekrana; okvir i papir iza nje prate istu širinu (bitno na položenom telefonu) */
   .detail .gallery .gal-main, .detail .gallery .art { max-height: 46vh; }
+  .detail .gallery.izlog { width: 100%; max-width: calc(46vh * 4 / 3 + 32px); margin-inline: auto; }
+  .gallery.izlog::before, .gallery.izlog.vise::after { max-height: 46vh; }
+  .detail .u-traci { display: none; }
+  .detail .row:not(:has(> :not(.u-traci))) { display: none; }
 }
 
 /* Filteri na telefonu: prozor odozdo, sa zatvaranjem i brojem rezultata */
@@ -1378,10 +1382,10 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
 .link { color: var(--dugme-tekst); }
 :root[data-theme="light"] .eyebrow { color: #B93A17; }
 @media (max-width: 760px) {
-  .badge { font-size: 11px; padding: 2px 6px; }
+  .badge { font-size: 12px; padding: 2px 6px; }
   .cat small { font-size: 12px; }
-  .event .ev-tags .badge, .event .ev-date span { font-size: 11.5px; }
-  .f-tema-broj span { font-size: 11px; }
+  .event .ev-tags .badge, .event .ev-date span { font-size: 12px; }
+  .f-tema-broj span { font-size: 12px; }
   .f-kat small { font-size: 13px; }
   .heart, .card .heart { width: 44px; height: 44px; }
   .search .btn-sm, .search .btn { min-height: 44px; }
@@ -1411,7 +1415,7 @@ input::placeholder, textarea::placeholder { color: #8F8F8F; opacity: 1; }
 .gs-bela .btn-primary { background: #0E7490; color: #FFFFFF; border-color: #0E7490; }
 .section-head a { color: var(--dugme-tekst); }
 .gs-nar .section-head a { color: #0F0F0F; }
-@media (max-width: 760px) { .eyebrow { font-size: 11.5px; } }
+@media (max-width: 760px) { .eyebrow { font-size: 12px; } }
 
 /* Profilna slika: ista kutija kao slovo, slika popuni ceo kvadrat */
 .ima-sliku { padding: 0 !important; overflow: hidden; }
@@ -1669,3 +1673,60 @@ input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 var(--dugme); 
 /* Broj na ikonici u zaglavlju: značka u gornjem desnom uglu ikonice, nikad ispod natpisa */
 .top .icon-link .count { position: absolute; top: 2px; right: auto; left: calc(50% + 3px); min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; line-height: 1; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 @media (min-width: 761px) { .top .nav .icon-link:has(.nav-natpis) .count { top: -6px; right: auto; left: calc(50% + 5px); } }
+
+/* ===================== Ispravke posle četvrtog pregleda (dec 2026) ===================== */
+/* Kontrast u svetloj temi */
+:root[data-theme="light"] .gs-crna .eyebrow { color: #6FE0E9; }
+:root[data-theme="light"] .pr-proveren { color: #0F7A40; }
+:root[data-theme="light"] :where(.avatar, .mini-avatar) { background-color: #C2361A; }
+:root[data-theme="light"] .seller-card .avatar { background-color: #0F0F0F; }
+
+/* Prijava: zašto je potrebna */
+.au-razlog { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border: 1.5px solid var(--dugme-okvir); border-radius: 10px; background: var(--dugme-meko); font-size: 15px; line-height: 1.4; }
+.au-razlog .ico { flex: none; margin-top: 2px; color: var(--dugme-tekst); }
+.field .au-red { align-items: center; }
+.au-zaboravio { min-height: 44px; padding: 0 2px; margin: -11px 0; font-size: 14px; }
+
+/* Greška uz polje */
+[aria-invalid="true"] { border-color: var(--danger) !important; }
+.polje-greska { display: flex; margin: 8px 0 0; font-weight: 600; }
+#nfGreska { margin: 0 0 10px; font-size: 15px; font-weight: 600; text-align: left; }
+
+/* Prazna pretraga, „Prikaži još“, skraćen paket */
+.prazno-radnje { justify-content: center; }
+.jos-oglasa { display: flex; width: fit-content; min-width: 240px; margin: 28px auto 0; }
+.bundle-list.skraceno > li:nth-child(n+6) { display: none; }
+[data-ceo-paket] { margin-top: 10px; width: 100%; }
+
+/* Serijali na telefonu (pločica je iza „Sve kategorije“) i tema u podnožju */
+.cats-serijali { display: none; }
+@media (max-width: 560px) { .gs-pocetna .cats:not(.otvoreno) ~ .cats-serijali { display: flex; width: 100%; margin-top: 10px; } }
+.nl-meni [data-tema] .ico { color: var(--muted); }
+
+/* Oglas na telefonu: zaglavlje se skloni pri skrolovanju naniže; isečeno, pa strana ne skače */
+@media (max-width: 760px) {
+  .top { transition: clip-path .2s var(--ease); clip-path: inset(0); }
+  body.zaglavlje-gore .top:not(:focus-within) { clip-path: inset(0 0 calc(100% - var(--linija, 0px)) 0); }
+}
+@media (prefers-reduced-motion: reduce) { .top { transition: none; } }
+@media (max-width: 360px) { .pomoc-linija { padding: 8px 6px; gap: 6px; font-size: 13px; white-space: nowrap; } .pomoc-linija .srce-flaster { width: 18px; } }
+
+/* Opis prodavca je prvi u okviru, pa tek onda podaci */
+.panel.papir > .opis-oglasa { margin: 0 0 14px; padding: 0; border: 0; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* Dodirne mete od 44px na telefonu */
+.fs-glava .f-reset-mali { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+@media (max-width: 760px) {
+  .bottom-nav a { font-size: 12px; }
+  .detail .btn, .section-head > a { min-height: 44px; }
+  .section-head > a { display: inline-flex; align-items: center; }
+  .chip, .btn-sm-o, .event .ev-actions .btn, .foot-links a, .foot .foot-btn, .list-tools .btn, .list-tools select, .active-filters a, .report-btn, .kontakt-dugmad .btn-sm-o { min-height: 44px; }
+  .event h3 a { display: flex; align-items: center; min-height: 44px; }
+  .bedzevi-mali { min-width: 44px; min-height: 44px; align-items: center; margin-block: -10px; }
+  .crumbs { gap: 0 6px; padding: 6px 0 2px; align-items: center; }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+  .detail .eyebrow { gap: 0 6px; margin-bottom: 0; }
+  .detail .eyebrow a { display: inline-flex; align-items: center; min-height: 36px; }
+  .prodavac-red + .panel { margin-top: 14px; }
+}
+@media (min-width: 360px) and (max-width: 760px) { .top .icon-link { min-width: 44px; } }

@@ -12,6 +12,7 @@ function idiNa(adresa, { zameni = false } = {}) {
   let a = String(adresa);
   if (a.startsWith("#/")) a = a.slice(1);
   if (a === trenutna()) return posleNavigacije(false);
+  if (history.state?.brzi) zameni = true; // iz brzog pregleda: njegov korak u istoriji postaje nova strana
   history[zameni ? "replaceState" : "pushState"](null, "", a);
   posleNavigacije(true);
 }
@@ -22,7 +23,13 @@ function posleNavigacije(naVrh) {
   document.getElementById("app").focus({ preventScroll: true });
 }
 
-window.addEventListener("popstate", () => posleNavigacije(false));
+let PRESKOCI_POPSTATE = false;
+window.addEventListener("popstate", () => {
+  if (PRESKOCI_POPSTATE) { PRESKOCI_POPSTATE = false; return; }
+  const m = document.getElementById("modal"), brzi = BRZI_PREGLED && !m.hidden;
+  zatvoriModal();
+  if (!brzi) posleNavigacije(false);
+});
 
 // Linkovi unutar sajta se otvaraju bez ponovnog učitavanja strane
 document.addEventListener("click", (e) => {

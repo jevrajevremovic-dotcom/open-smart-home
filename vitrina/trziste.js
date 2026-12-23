@@ -190,7 +190,7 @@ document.addEventListener("click", (e) => {
   const o = nadjiOglas(b.dataset.novaCena);
   prikaziModal(`<form class="modal-box" id="cenaForm" data-id="${o.id}" role="dialog" aria-modal="true" aria-labelledby="cenaNaslov">
     <h3 id="cenaNaslov">Promeni cenu</h3><p class="muted small">${esc(o.naslov)} · sada ${rsd(o.cena)}</p>
-    <label class="field"><span>Nova cena (RSD)</span><input name="cena" type="number" min="100" step="100" required inputmode="numeric" value="${o.cena}"></label>
+    <label class="field"><span>Nova cena (RSD)</span><input name="cena" type="number" min="10" step="1" required inputmode="numeric" value="${o.cena}"></label>
     <p class="small muted">Ako spustiš cenu, stara ostaje precrtana, a ${pratiTekst(brojPratilaca(o)).replace(" ovaj oglas", "")} dobija obaveštenje.</p>
     <div class="row"><button type="button" class="btn btn-ghost" data-close>Otkaži</button><button class="btn btn-primary" type="submit">Sačuvaj cenu</button></div></form>`);
 });
@@ -198,7 +198,8 @@ document.addEventListener("click", (e) => {
 /* ---------- 6. ponude za nižu cenu ---------- */
 const paketPopust = (p, n) => (p?.paketPopust && n >= p.paketPopust.od ? p.paketPopust.pct : 0);
 const prihvataPonude = (o) => !o.licitacija && o.ponude !== false && (!o.status || o.status === "active") && o.prodavac !== ja() && !rezervisanZaDrugog(o);
-const zaokruzi = (n) => Math.max(50, Math.round(n / 50) * 50);
+// Jeftini predmeti (ispod 500 RSD) se zaokružuju na 5, ostali na 50
+const zaokruzi = (n) => (n < 500 ? Math.max(5, Math.round(n / 5) * 5) : Math.round(n / 50) * 50);
 
 function otvoriPonudu(oglasi) {
   const zbir = oglasi.reduce((a, o) => a + o.cena, 0), p = prodavac(oglasi[0]), pct = paketPopust(p, oglasi.length);
@@ -218,7 +219,7 @@ document.addEventListener("click", (e) => {
   const q = e.target.closest("[data-ponuda-iznos]");
   if (q) { q.form.iznos.value = q.dataset.ponudaIznos; return; }
   const b = e.target.closest("[data-ponuda]");
-  if (b) { if (trebaPrijava()) return; return otvoriPonudu([nadjiOglas(b.dataset.ponuda)]); }
+  if (b) { if (trebaPrijava()) return zapamtiRadnju(`[data-ponuda="${b.dataset.ponuda}"]`); return otvoriPonudu([nadjiOglas(b.dataset.ponuda)]); }
   const pk = e.target.closest("[data-ponuda-paket]");
   if (pk) { if (trebaPrijava()) return; return otvoriPonudu(korpaZa(pk.dataset.ponudaPaket)); }
   const k = e.target.closest("[data-korpa]");

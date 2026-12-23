@@ -107,17 +107,23 @@ function istorijaProdaja(o) {
 function stavkePaketaHtml(o) {
   if (!o.stavke?.length) return "";
   const zbir = o.stavke.reduce((a, s) => a + (+s.cena || 0), 0), poDelovima = o.stavke.some((s) => +s.cena > 0);
-  return `<div class="panel"><span class="eyebrow">${ikona("package", "sm")} ${poDelovima ? "Paket se prodaje i po delovima" : `U paketu: ${o.stavke.length} predmeta`}</span>
-    <ul class="bundle-list">${o.stavke.map((s, i) => `<li><span>${esc(s.naziv)}${s.stanje ? ` <span class="badge st-${stanjeInfo(s.stanje).k} b-stanje-mini">${esc(s.stanje === "Novo neotvoreno" ? "Novo" : s.stanje)}</span>` : ""}</span>${+s.cena ? `<b class="num">${rsd(s.cena)}</b>` : ""}
+  return `<div class="panel"><span class="eyebrow">${ikona("package", "sm")} ${poDelovima ? "Paket se prodaje i po delovima" : `U paketu: ${o.stavke.length} ${oblik(o.stavke.length, "predmet", "predmeta", "predmeta")}`}</span>
+    <ul class="bundle-list ${o.stavke.length > 6 ? "skraceno" : ""}">${o.stavke.map((s, i) => `<li><span>${esc(s.naziv)}${s.stanje ? ` <span class="badge st-${stanjeInfo(s.stanje).k} b-stanje-mini">${esc(s.stanje === "Novo neotvoreno" ? "Novo" : s.stanje)}</span>` : ""}</span>${+s.cena ? `<b class="num">${rsd(s.cena)}</b>` : ""}
       ${o.prodavac !== ja() && +s.cena ? `<button type="button" class="btn-sm-o" data-deo="${i}">Hoću ovo</button>` : ""}</li>`).join("")}</ul>
+    ${o.stavke.length > 6 ? `<button type="button" class="btn btn-sm-o" data-ceo-paket>Prikaži svih ${o.stavke.length} ${oblik(o.stavke.length, "predmet", "predmeta", "predmeta")}</button>` : ""}
     ${zbir > trenutnaCena(o) ? `<p class="small muted" style="margin-top:8px">Pojedinačno ukupno ${rsd(zbir)}: ceo paket je jeftiniji ${rsd(zbir - trenutnaCena(o))}.</p>` : ""}</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-deo]");
-  if (!b || trebaPrijava()) return;
+  if (!b) return;
+  if (trebaPrijava()) return zapamtiRadnju(`[data-deo="${b.dataset.deo}"]`);
   const o = nadjiOglas(trenutna().split("?")[0].split("/")[2]), s = o.stavke[+b.dataset.deo];
   otvoriModal("Poruka prodavcu", `Zdravo, zanima me samo „${s.naziv}” za ${rsd(s.cena)}. Da li je još dostupno?`, "Poruka je poslata prodavcu.");
   document.getElementById("modalForm").dataset.oglas = o.id;
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ceo-paket]");
+  if (b) { b.previousElementSibling.classList.remove("skraceno"); b.remove(); }
 });
 // Nova forma oglasa: predmeti u paketu (naziv, stanje i cena koja nije obavezna)
 function redStavke(naziv = "") {
@@ -125,7 +131,7 @@ function redStavke(naziv = "") {
   li.className = "nf-predmet";
   li.innerHTML = `<input name="stavka_naziv" maxlength="80" placeholder="Naziv predmeta" aria-label="Naziv predmeta" value="${esc(naziv)}">
     <select name="stavka_stanje" aria-label="Stanje predmeta">${STANJA.map((st) => `<option ${st === "Korišćeno" ? "selected" : ""}>${st}</option>`).join("")}</select>
-    <input name="stavka_cena" type="number" min="0" step="50" placeholder="RSD" inputmode="numeric" aria-label="Cena predmeta (nije obavezno)">
+    <input name="stavka_cena" type="number" min="0" step="1" placeholder="RSD" inputmode="numeric" aria-label="Cena predmeta (nije obavezno)">
     <button type="button" class="btn nf-ukloni" data-stavka-ukloni aria-label="Ukloni predmet">${ikona("close", "sm")}</button>`;
   document.getElementById("stavkeLista").append(li);
 }
@@ -182,26 +188,43 @@ document.addEventListener("paste", (e) => {
   e.preventDefault();
   dodajSpisak(t, e.target.form);
 });
-// Nacrt oglasa: čuva se dok se kuca (bez fotografija), nudi se pri sledećem otvaranju forme
+// Nacrt oglasa: čuva se dok se kuca (sa fotografijama), nudi se pri sledećem otvaranju forme
 const NACRT_KLJUC = "vitrina.nacrtOglasa";
 function procitajNacrt() { try { const n = JSON.parse(localStorage.getItem(NACRT_KLJUC)); return n && Date.now() - n.kada < 30 * 864e5 ? n : null; } catch { return null; } }
-function obrisiNacrt() { try { localStorage.removeItem(NACRT_KLJUC); } catch { /* nema skladišta */ } }
+function obrisiNacrt() { clearTimeout(nacrtTajmer); slikeNacrta("delete"); try { localStorage.removeItem(NACRT_KLJUC); } catch { /* nema skladišta */ } }
+// Fotografije nacrta su prevelike za localStorage, pa idu u IndexedDB (jedan zapis, samo u ovom pregledaču)
+function slikeNacrta(radnja, vrednost) {
+  return new Promise((ok) => {
+    try {
+      const z = indexedDB.open("vitrina-nacrt", 1);
+      z.onupgradeneeded = () => z.result.createObjectStore("slike");
+      z.onerror = () => ok([]);
+      z.onsuccess = () => {
+        const t = z.result.transaction("slike", radnja === "get" ? "readonly" : "readwrite"), s = t.objectStore("slike");
+        const r = radnja === "get" ? s.get("oglas") : radnja === "put" ? s.put(vrednost, "oglas") : s.delete("oglas");
+        t.oncomplete = () => { z.result.close(); ok(r.result || []); }; t.onerror = t.onabort = () => { z.result.close(); ok([]); };
+      };
+    } catch { ok([]); }
+  });
+}
 let nacrtTajmer = null;
 function sacuvajNacrt(f) {
   clearTimeout(nacrtTajmer);
-  nacrtTajmer = setTimeout(() => {
-    if (!f.isConnected || document.getElementById("nfNacrt")) return; // ponuđen stari nacrt: ne pregazi ga dok korisnik ne izabere
-    const polja = {};
-    for (const el of f.elements) {
-      if (!el.name || el.type === "file" || el.type === "hidden" || el.name.startsWith("stavka_")) continue;
-      if (el.type === "checkbox") (polja[el.name] ||= []).push(...(el.checked ? [el.value] : []));
-      else if (el.type === "radio") { if (el.checked) polja[el.name] = el.value; }
-      else polja[el.name] = el.value;
-    }
-    const stavke = [...f.querySelectorAll(".nf-predmet")].map((r) => [r.querySelector("[name=stavka_naziv]").value, r.querySelector("[name=stavka_stanje]").value, r.querySelector("[name=stavka_cena]").value]);
-    if (!(polja.naslov || "").trim() && !(polja.opis || "").trim() && !stavke.length) return;
-    try { localStorage.setItem(NACRT_KLJUC, JSON.stringify({ kada: Date.now(), naslov: (polja.naslov || "").trim(), polja, stavke })); } catch { /* pun ili blokiran */ }
-  }, 600);
+  nacrtTajmer = setTimeout(() => upisiNacrt(f), 600);
+}
+function upisiNacrt(f) {
+  if (!f.isConnected || document.getElementById("nfNacrt")) return; // ponuđen stari nacrt: ne pregazi ga dok korisnik ne izabere
+  const polja = {};
+  for (const el of f.elements) {
+    if (!el.name || el.type === "file" || el.type === "hidden" || el.name.startsWith("stavka_")) continue;
+    if (el.type === "checkbox") (polja[el.name] ||= []).push(...(el.checked ? [el.value] : []));
+    else if (el.type === "radio") { if (el.checked) polja[el.name] = el.value; }
+    else polja[el.name] = el.value;
+  }
+  const stavke = [...f.querySelectorAll(".nf-predmet")].map((r) => [r.querySelector("[name=stavka_naziv]").value, r.querySelector("[name=stavka_stanje]").value, r.querySelector("[name=stavka_cena]").value]);
+  if (!(polja.naslov || "").trim() && !(polja.opis || "").trim() && !stavke.length && !SLIKE_FORMA.length) return;
+  slikeNacrta("put", [...SLIKE_FORMA]);
+  try { localStorage.setItem(NACRT_KLJUC, JSON.stringify({ kada: Date.now(), naslov: (polja.naslov || "").trim(), polja, stavke })); } catch { /* pun ili blokiran */ }
 }
 function vratiNacrt(f, n) {
   const p = n.polja || {};
@@ -224,7 +247,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const f = document.getElementById("addForm"), n = procitajNacrt();
   document.getElementById("nfNacrt")?.remove();
-  if (b.dataset.nacrt === "nastavi" && f && n) { vratiNacrt(f, n); toast("Nacrt je vraćen. Fotografije dodaj ponovo.", "check"); }
+  if (b.dataset.nacrt === "nastavi" && f && n) { vratiNacrt(f, n); slikeNacrta("get").then((s) => { if (Array.isArray(s) && s.length && f.isConnected && !SLIKE_FORMA.length) { SLIKE_FORMA = s; crtajSlikeForme(); } toast("Nacrt je vraćen", "check"); }); }
   else obrisiNacrt();
   nfOsvezi(f);
 });
@@ -304,6 +327,7 @@ document.addEventListener("click", (e) => {
   if (!o) return;
   e.preventDefault(); e.stopPropagation();
   const p = prodavac(o), k = kat(o.kat);
+  history.pushState({ brzi: 1 }, "", trenutna());
   prikaziModal(`<div class="modal-box quick" role="dialog" aria-modal="true" aria-labelledby="qvNaslov">
     <button type="button" class="qv-close" data-close aria-label="Zatvori">${ikona("close")}</button>
     <div class="qv-art">${bedževi(o)}${art(o)}</div>
@@ -313,8 +337,9 @@ document.addEventListener("click", (e) => {
       <p class="muted small">${esc(o.stanje)} · ${esc(grad(o))} · @${esc(p.ime)} ${ocenaHtml(p)}</p>
       <div class="meta">${dostavaHtml(o)}</div>
       ${o.opis ? `<p class="qv-opis">${esc(o.opis)}</p>` : ""}
-      <div class="row" style="margin-top:14px"><a class="btn btn-primary" href="${urlOglasa(o)}" data-close>${ikona("arrow")}Ceo oglas</a>${srceDugme(o)}</div>
+      <div class="row" style="margin-top:14px">${!o.licitacija && o.prodavac !== ja() && (!o.status || o.status === "active") ? `<button type="button" class="btn btn-primary" data-msg="${o.id}">${ikona("message")}Pošalji poruku</button><a class="btn" href="${urlOglasa(o)}" data-close>Ceo oglas</a>` : `<a class="btn btn-primary" href="${urlOglasa(o)}" data-close>${ikona("arrow")}Ceo oglas</a>`}${srceDugme(o)}</div>
     </div></div>`, "modal-quick");
+  BRZI_PREGLED = true;
 }, true);
 const srceDugme = (o) => { const on = zelje().includes(o.id); return `<button class="btn" data-wish="${o.id}" aria-pressed="${on}">${ikona("heart")}${on ? "Sačuvano" : "Sačuvaj"}</button>`; };
 
@@ -335,10 +360,11 @@ const TEME = ["auto", "light", "dark"], NAZIV_TEME = { auto: "Tema: automatski",
 function primeniTemu(t) {
   if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const b = document.getElementById("temaDugme");
+  document.querySelectorAll("[data-tema-naziv]").forEach((x) => (x.textContent = NAZIV_TEME[t]));
   if (b) { b.innerHTML = ikona(t === "dark" ? "moon" : t === "light" ? "sun" : "contrast"); b.setAttribute("aria-label", NAZIV_TEME[t]); b.title = NAZIV_TEME[t]; }
 }
 document.addEventListener("click", (e) => {
-  if (!e.target.closest("#temaDugme")) return;
+  if (!e.target.closest("#temaDugme, [data-tema]")) return;
   const sada = store.get("izgled", "auto"), nova = TEME[(TEME.indexOf(sada) + 1) % TEME.length];
   store.set("izgled", nova); primeniTemu(nova); toast(NAZIV_TEME[nova], "palette");
 });

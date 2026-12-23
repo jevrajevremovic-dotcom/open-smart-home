@@ -803,7 +803,22 @@ function porukaGreske(e) {
   if (/Password should be/i.test(m)) return "Lozinka mora imati bar 6 znakova.";
   if (/Failed to fetch|NetworkError/i.test(m)) return "Server nije dostupan. Proveri internet vezu.";
   if (/captcha/i.test(m)) return "Provera da nisi robot nije prošla. Sačekaj da se kvadratić iznad dugmeta označi (ili klikni na njega) i pokušaj ponovo.";
+  if (/rate limit|too many requests/i.test(m)) return "Previše pokušaja za kratko vreme. Sačekaj minut i probaj ponovo.";
+  if (/Email not confirmed/i.test(m)) return "E-mail još nije potvrđen. Klikni na link koji smo ti poslali.";
+  // tehničke poruke servera na engleskom; naše poruke iz baze su već na srpskom
+  if (/violates|duplicate key|null value|invalid input|does not exist|permission denied|timeout|JWT|unexpected|schema cache|Bad Request|Internal Server/i.test(m)) { console.error(e); return "Nešto nije u redu na serveru. Pokušaj ponovo za koji minut."; }
   return m;
+}
+
+// Posle prijave se započeta radnja (poruka, ponuda, razmena) sama ponovo otvara na istom oglasu.
+// Zove se posle trebaPrijava(), pa je oglas već u adresi prijave (?posle=)
+function zapamtiRadnju(sel) { try { sessionStorage.setItem("gs.radnja", JSON.stringify({ sel, oglas: String(idOglasa((new URLSearchParams(location.search).get("posle") || "").split("/")[2])), kada: Date.now() })); } catch { /* bez nastavka */ } }
+function nastaviRadnju(idO) {
+  if (!SERVER?.korisnik) return;
+  let r; try { r = JSON.parse(sessionStorage.getItem("gs.radnja")); } catch { return; }
+  if (!r || r.oglas !== String(idO)) return;
+  try { sessionStorage.removeItem("gs.radnja"); } catch { /* ništa */ }
+  if (Date.now() - r.kada < 30 * 6e4) document.querySelector(r.sel)?.click();
 }
 
 function traziPrijavu() {

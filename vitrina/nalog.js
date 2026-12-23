@@ -9,18 +9,20 @@ RUTE.prijava = (_, params) => {
   const registracija = params.get("r") === "1", pp = encodeURIComponent(posle);
   const lozinka = (ime, auto) => `<div class="au-lozinka"><input name="password" id="${ime}" type="password" required minlength="6" autocomplete="${auto}" ${auto === "new-password" ? 'placeholder="bar 6 znakova"' : ""}><button type="button" data-prikazi-lozinku="${ime}">Prikaži</button></div>`;
   return { naslov: registracija ? "Napravi nalog" : "Prijava", html: `<section class="form au">
+    <h1 class="sr">${registracija ? "Napravi nalog" : "Prijava"}</h1>
     <div class="au-raspored">
       <div class="au-kartica">
         <nav class="au-tabovi" aria-label="Prijava ili novi nalog">
           <a href="/prijava?posle=${pp}" ${registracija ? "" : 'aria-current="page"'}>Prijavi se</a>
           <a href="/prijava?r=1&posle=${pp}" ${registracija ? 'aria-current="page"' : ""}>Novi nalog</a></nav>
         <form class="au-telo" id="authForm" data-r="${registracija ? 1 : 0}" data-posle="${esc(posle)}" data-korak="1" novalidate>
+          ${razlogPrijave(posle) ? `<p class="au-razlog">${ikona("user", "sm")}<span>${razlogPrijave(posle)}</span></p>` : ""}
           <div class="au-google" id="googleMesto" hidden><button type="button" class="btn btn-block au-google-dugme" data-google>${GOOGLE_LOGO}Nastavi sa Google-om</button><div class="au-ili">ili ${registracija ? "napravi nalog e-mailom" : "e-mailom i lozinkom"}</div></div>
         ${registracija ? `
           <div class="au-koraci" aria-hidden="true"><span class="on">1. Nalog</span><span data-korak-oznaka="2">2. O tebi</span></div>
           <div class="au-korak" data-korak-deo="1">
             <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
-            <label class="field"><span>Lozinka</span>${lozinka("authLozinka", "new-password")}</label>
+            <div class="field"><span><label for="authLozinka">Lozinka</label></span>${lozinka("authLozinka", "new-password")}</div>
             <label class="field"><span>Korisničko ime</span><input name="username" required pattern="[a-z0-9_]{3,24}" maxlength="24" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="zagor_fan">
               <span class="help"><b class="au-ime-status" id="imeStatus" aria-live="polite"></b>Mala slova, brojevi i donja crta. Ovo ime vide svi.</span></label>
             <button class="btn btn-primary btn-block" type="button" data-au-dalje>Dalje ${ikona("arrow", "sm")}</button>
@@ -28,7 +30,7 @@ RUTE.prijava = (_, params) => {
           <div class="au-korak" data-korak-deo="2">
             <p class="small muted">Ime i telefon su privatni. Biraš šta drugi vide, a sve možeš da promeniš kasnije u nalogu.</p>
             <div class="two au-dva"><label class="field"><span>Ime i prezime</span><input name="full_name" required maxlength="80" autocomplete="name" placeholder="Marko Marković"></label>
-              <label class="field"><span>Telefon</span><input name="phone" type="tel" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="064 123 4567"></label></div>
+              <label class="field"><span>Telefon <span class="muted small">(nije obavezno)</span></span><input name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="064 123 4567"></label></div>
             <label class="field"><span>Grad</span><select name="city"><option value="">Nije izabran</option>${GRADOVI.map((g) => `<option>${g}</option>`).join("")}</select></label>
             <label class="nf-prekidac"><input type="checkbox" name="show_name"><span><b>Prikaži ime i prezime</b><small>Na profilu i oglasima</small></span></label>
             <label class="nf-prekidac"><input type="checkbox" name="show_phone"><span><b>Prikaži telefon</b><small>Samo prijavljenim korisnicima, sa dugmadima za Viber i WhatsApp</small></span></label>
@@ -37,7 +39,7 @@ RUTE.prijava = (_, params) => {
             <div class="two au-dva"><button class="btn btn-ghost" type="button" data-au-nazad>${ikona("left", "sm")}Nazad</button><button class="btn btn-primary" type="submit">Napravi nalog</button></div>
           </div>` : `
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="ime@primer.rs"></label>
-          <label class="field"><span class="au-red">Lozinka <button type="button" class="au-zaboravio" data-zaboravio>Zaboravio si lozinku?</button></span>${lozinka("authLozinka", "current-password")}</label>
+          <div class="field"><span class="au-red"><label for="authLozinka">Lozinka</label><button type="button" class="au-zaboravio" data-zaboravio>Zaboravio si lozinku?</button></span>${lozinka("authLozinka", "current-password")}</div>
           ${turnstileHtml()}
           <button class="btn btn-primary btn-block" type="submit">Prijavi se</button>
           <div class="au-ili">ili</div>
@@ -55,12 +57,15 @@ RUTE.prijava = (_, params) => {
         </ul></aside>
     </div></section>`, posle: () => { pokreniTurnstile(); SERVER.googleUkljucen().then((da) => { const m = document.getElementById("googleMesto"); if (m) m.hidden = !da; }); } };
 };
+// Zašto ga je sajt poslao na prijavu (po strani na koju se vraća)
+const razlogPrijave = (posle) => ([[/^\/oglas\//, "Prijavi se da pišeš prodavcu ili pošalješ ponudu. Vraćamo te na isti oglas."], [/^\/dodaj/, "Prijavi se da objaviš oglas. Nacrt te čeka."],
+  [/^\/trazim/, "Prijavi se da sačuvaš potragu. Javićemo ti čim se pojavi to što tražiš."], [/^\/forum/, "Prijavi se da pišeš na forumu."], [/^\/dogadja/, "Prijavi se da označiš da dolaziš."]].find(([re]) => re.test(posle)) || [])[1] || "";
 const GOOGLE_LOGO = `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-google]");
   if (!b || !SERVER) return;
   b.disabled = true;
-  try { await SERVER.prijavaGoogle("/"); } // posle Google prijave: početna (novi nalog prvo bira korisničko ime)
+  try { await SERVER.prijavaGoogle(document.getElementById("authForm")?.dataset.posle || "/"); } // na početnu, ili nazad na oglas ako je prijava krenula odatle
   catch (err) { b.disabled = false; const m = document.getElementById("authMsg"); if (m) { m.className = "form-msg"; m.textContent = porukaGreske(err); } }
 });
 
@@ -118,8 +123,8 @@ function nalogStrana(k, t) {
   if (!NALOG_ODELJCI.some(([, l]) => l.some(([id]) => id === t))) t = "pregled";
   const p = PRODAVCI[k.ime] || {}, moji = sviOglasi().filter((o) => o.prodavac === k.ime);
   const cekaBroj = (SERVER.neprocitano || 0) + (SERVER.obavNeprocitano || 0);
-  const meni = NALOG_ODELJCI.map(([naslov, l]) => `<p class="nl-grupa">${naslov}</p>${l.map(([id, ik, tekst]) => `<a href="/nalog?t=${id}" ${id === t ? 'aria-current="page"' : ""}>${ikona(ik)}${tekst}${id === "pregled" && cekaBroj ? `<span class="nl-broj">${cekaBroj}</span>` : ""}</a>`).join("")}`).join("")
-    + `<button type="button" class="nl-odjava" data-odjava>${ikona("arrow")}Odjavi se</button>`;
+  const meni = NALOG_ODELJCI.map(([naslov, l]) => `<p class="nl-grupa">${naslov}</p>${l.map(([id, ik, tekst]) => `<a href="/nalog?t=${id}" ${id === t ? 'aria-current="page"' : ""}>${ikona(ik)}${tekst}${id === "pregled" && cekaBroj ? `<span class="nl-broj">${cekaBroj}</span>` : ""}</a>`).join("")}${naslov === "Moje" ? `<a href="/zelje">${ikona("heart")}Lista želja</a><a href="/trazim">${ikona("bell")}Tražim</a>` : ""}`).join("")
+    + `<button type="button" data-tema>${ikona("contrast")}<span data-tema-naziv>${NAZIV_TEME[store.get("izgled", "auto")]}</span></button><button type="button" class="nl-odjava" data-odjava>${ikona("arrow")}Odjavi se</button>`;
   const glava = `<section class="nl-glava" aria-label="Tvoj nalog">
       ${k.avatar ? `<span class="nl-avatar ima-sliku" aria-hidden="true"><img src="${esc(k.avatar)}" alt=""></span>` : `<span class="nl-avatar" aria-hidden="true">${esc((k.ime || "?")[0].toUpperCase())}</span>`}
       <div class="nl-ime"><span class="eyebrow">${ikona("user", "sm")} Moj nalog</span><h1>@${esc(k.ime)}</h1>
@@ -302,14 +307,15 @@ document.addEventListener("submit", async (e) => {
     f.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
     if (f.dataset.r === "1" && !/^[a-z0-9_]{3,24}$/.test(d.username || "")) return greska("username", "Korisničko ime: 3–24 znaka, samo mala slova (bez č, ć, š, ž, đ), brojevi i donja crta.");
     if (f.dataset.r === "1" && (d.full_name || "").trim().length < 2) return greska("full_name", "Upiši ime i prezime.");
-    if (f.dataset.r === "1" && !TELEFON_RE.test((d.phone || "").trim())) return greska("phone", "Upiši broj telefona, na primer 064 123 4567.");
+    if (f.dataset.r === "1" && (d.phone || "").trim() && !TELEFON_RE.test(d.phone.trim())) return greska("phone", "Broj telefona nije ispravan (npr. 064 123 4567).");
+    if (f.dataset.r === "1" && d.show_phone && !(d.phone || "").trim()) return greska("phone", "Upiši broj telefona da bi mogao da ga prikažeš.");
     if (!f.email.checkValidity()) return greska("email", "Upiši ispravnu e-mail adresu.");
     if ((d.password || "").length < 6) return greska("password", "Lozinka mora imati bar 6 znakova.");
     const dugme = f.querySelector("[type=submit]"); dugme.disabled = true; msg.textContent = "";
     try {
       if (f.dataset.r === "1") {
         if (PRODAVCI[d.username]) throw new Error("To korisničko ime je zauzeto.");
-        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null, full_name: d.full_name.trim(), phone: d.phone.trim(), show_name: !!d.show_name, show_phone: !!d.show_phone }, emailRedirectTo: location.origin + location.pathname, captchaToken: await captchaToken() } });
+        const { data, error } = await SERVER.sb.auth.signUp({ email: d.email, password: d.password, options: { data: { username: d.username, city: d.city || null, full_name: d.full_name.trim(), phone: (d.phone || "").trim() || null, show_name: !!d.show_name, show_phone: !!d.show_phone }, emailRedirectTo: location.origin + location.pathname, captchaToken: await captchaToken() } });
         if (error) throw error;
         if (!data.session) { msg.className = "form-msg ok"; msg.textContent = "Poslali smo ti e-mail. Klikni na link da potvrdiš nalog."; dugme.disabled = false; return; }
       } else {

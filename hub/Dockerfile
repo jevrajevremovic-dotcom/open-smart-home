@@ -1,5 +1,5 @@
 # Open Smart Home hub: one small native binary plus the web pages.
-FROM dart:3.13.5 AS build
+FROM dart:3.14.3 AS build
 WORKDIR /src
 COPY pubspec.yaml pubspec.lock ./
 RUN dart pub get

@@ -108,7 +108,7 @@ class KioskPeopleController extends Notifier<Map<String, KioskPerson>> {
   Future<bool> setPin(String personId, String pin) async {
     if (!PinHasher.validPin.hasMatch(pin)) return false;
     final salt = PinHasher.newSalt();
-    final hash = PinHasher.hash(pin, salt);
+    final hash = await PinHasher.hashAsync(pin, salt);
     await _change(personId, (p) => p.copyWith(pinHash: hash, pinSalt: salt));
     return true;
   }
@@ -129,14 +129,15 @@ class KioskPeopleController extends Notifier<Map<String, KioskPerson>> {
   );
 
   /// The member whose PIN this is, if any.
-  String? personWithPin(String pin) {
-    for (final e in state.entries) {
-      final p = e.value;
-      if (p.hasPin && PinHasher.verify(pin, p.pinSalt!, p.pinHash!)) {
-        return e.key;
-      }
-    }
-    return null;
+  Future<String?> personWithPin(String pin) async {
+    final people = [
+      for (final e in state.entries)
+        if (e.value.hasPin) e,
+    ];
+    final i = await PinHasher.match(pin, [
+      for (final e in people) (e.value.pinSalt!, e.value.pinHash!),
+    ]);
+    return i < 0 ? null : people[i].key;
   }
 }
 

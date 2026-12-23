@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../kiosk/presentation/pin_dialog.dart' show pinError;
 import '../application/restricted_mode.dart';
 
 /// Covers the whole app once a guest's time is up; only the PIN of the
@@ -56,11 +57,12 @@ class _ExpiredState extends ConsumerState<_Expired> {
 
   Future<void> _submit() async {
     final l10n = context.l10n;
-    final ok = await ref
-        .read(restrictedModeProvider.notifier)
-        .disable(_pin.text);
+    final mode = ref.read(restrictedModeProvider.notifier);
+    final check = await mode.disable(_pin.text);
+    if (!mounted) return;
     _pin.clear();
-    if (!ok && mounted) setState(() => _error = l10n.kioskWrongPin);
+    final error = pinError(l10n, check, mode.remainingLockout);
+    if (error != null) setState(() => _error = error);
   }
 
   @override

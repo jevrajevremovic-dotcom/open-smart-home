@@ -14,6 +14,23 @@ abstract class AlertChannel {
   String get name;
   bool reaches(User user);
   Future<void> send(User user, String subject, String text);
+
+  /// Whether its server answers at all (nothing is sent).
+  Future<bool> reachable();
+}
+
+Future<bool> _connects(String host, int port) async {
+  try {
+    final socket = await Socket.connect(
+      host,
+      port,
+      timeout: const Duration(seconds: 8),
+    );
+    socket.destroy();
+    return true;
+  } on Object {
+    return false;
+  }
 }
 
 /// E-mail through the firm's own SMTP server. STARTTLS is required on
@@ -29,6 +46,9 @@ class EmailChannel implements AlertChannel {
 
   @override
   bool reaches(User user) => user.email.contains('@');
+
+  @override
+  Future<bool> reachable() => _connects(settings.smtpHost, settings.smtpPort);
 
   @override
   Future<void> send(User user, String subject, String text) async {
@@ -61,6 +81,9 @@ class TelegramChannel implements AlertChannel {
 
   @override
   bool reaches(User user) => RegExp(r'^-?\d{3,}$').hasMatch(user.telegram);
+
+  @override
+  Future<bool> reachable() => _connects('api.telegram.org', 443);
 
   @override
   Future<void> send(User user, String subject, String text) async {
@@ -239,11 +262,12 @@ class AlertEngine {
     ];
     if (people.isEmpty) return null;
     final start = settings.rotationStart ?? DateTime(2026);
-    final days = DateTime(
+    // In UTC, where every day has 24 hours (summer time).
+    final days = DateTime.utc(
       now.year,
       now.month,
       now.day,
-    ).difference(DateTime(start.year, start.month, start.day)).inDays;
+    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
     final turn =
         (days < 0 ? 0 : days) ~/
         (settings.rotationDays < 1 ? 1 : settings.rotationDays);
@@ -259,8 +283,17 @@ class AlertEngine {
       ? null
       : '${baseUrl!.replaceAll(RegExp(r'/+$'), '')}/#/kuca/${home.id}';
 
-  /// Sends to [users] on every channel that reaches them; who got it is
-  /// written into the activity record (never the message's secrets).
+  /// Whether any channel's server answers; `null` without channels.
+  Future<bool?> anyReachable() async {
+    final list = await channels();
+    if (list.isEmpty) return null;
+    final answers = await Future.wait(list.map((c) => c.reachable()));
+    return answers.contains(true);
+  }
+
+  /// Sends to [users] on every channel that reaches them, all at once; who
+  /// got it is written into the activity record (never the message's
+  /// secrets).
   Future<List<String>> notify(
     Iterable<User> users,
     String subject,
@@ -269,29 +302,86 @@ class AlertEngine {
   }) async {
     final reached = <String>[];
     final list = await channels();
-    for (final u in {for (final u in users) u.id: u}.values) {
-      var any = false;
-      for (final c in list.where((c) => c.reaches(u))) {
-        try {
-          await c.send(u, subject, text);
-          any = true;
-          store.log('system', 'alert.sent', target, '${u.name} · ${c.name}');
-        } on Object catch (e) {
-          store.log(
-            'system',
-            'alert.failed',
-            target,
-            '${u.name} · ${c.name} · ${e.runtimeType}',
-          );
-        }
-      }
-      if (any) reached.add(u.id);
-      if (!list.any((c) => c.reaches(u))) {
+    Future<void> tell(User u) async {
+      final ways = list.where((c) => c.reaches(u)).toList();
+      if (ways.isEmpty) {
         store.log('system', 'alert.unreachable', target, u.name);
+        return;
       }
+      final sent = await Future.wait(
+        ways.map((c) async {
+          try {
+            await c.send(u, subject, text);
+            store.log('system', 'alert.sent', target, '${u.name} · ${c.name}');
+            return true;
+          } on Object catch (e) {
+            store.log(
+              'system',
+              'alert.failed',
+              target,
+              '${u.name} · ${c.name} · ${e.runtimeType}',
+            );
+            return false;
+          }
+        }),
+      );
+      if (sent.contains(true)) reached.add(u.id);
     }
+
+    await Future.wait({for (final u in users) u.id: u}.values.map(tell));
     return reached;
   }
+
+  /// Minutes until an alert that reached nobody is sent again.
+  static const _retryMinutes = [1, 2, 5, 10, 15, 30, 60];
+
+  Future<void> _tell(
+    Alert alert,
+    Iterable<User> users,
+    Home home,
+    HomeHealth? h,
+    DateTime now,
+  ) async {
+    Future<List<String>> send(Iterable<User> to) => notify(
+      to,
+      texts.subject(home, alert.kind, escalated: alert.escalated),
+      texts.body(home, alert, h, _link(home)),
+      target: home.id,
+    );
+    final to = {for (final u in users) u.id: u}.values.toList();
+    if (to.isEmpty) {
+      alert.retryAt = null;
+      return;
+    }
+    var reached = await send(to);
+    if (reached.isEmpty) {
+      // Better an administrator than nobody.
+      reached = await send(_admins.where((a) => !to.contains(a)));
+    }
+    if (reached.isNotEmpty) {
+      alert
+        ..notified.addAll(reached.where((id) => !alert.notified.contains(id)))
+        ..retryAt = null;
+      return;
+    }
+    final wait =
+        _retryMinutes[alert.tries < _retryMinutes.length
+            ? alert.tries
+            : _retryMinutes.length - 1];
+    alert
+      ..tries += 1
+      ..retryAt = now.add(Duration(minutes: wait));
+  }
+
+  List<User> _firstTold(DateTime now) => switch (onCall(now)) {
+    final who? => [who],
+    null => _admins,
+  };
+
+  List<User> _escalatedTold(Alert alert, DateTime now) => [
+    for (final u in [?onCall(now, offset: 1), ..._admins])
+      if (!alert.notified.contains(u.id)) u,
+  ];
 
   bool _running = false;
 
@@ -371,25 +461,30 @@ class AlertEngine {
           }
           continue;
         }
+        // Nobody got it (no internet, the mail server down): once more.
+        if (alert.ackBy == null &&
+            alert.retryAt != null &&
+            !waits &&
+            !now.isBefore(alert.retryAt!)) {
+          await _tell(
+            alert,
+            alert.escalated ? _escalatedTold(alert, now) : _firstTold(now),
+            home,
+            h,
+            now,
+          );
+          changed = true;
+        }
         // Not taken over: the next on call and the administrators.
         if (alert.ackBy == null &&
             !alert.escalated &&
             !waits &&
             now.difference(alert.notifiedAt!) >=
                 Duration(minutes: s.escalateMinutes)) {
-          alert.escalated = true;
-          final next = onCall(now, offset: 1);
-          final to = [
-            ?next,
-            ..._admins,
-          ].where((u) => !alert.notified.contains(u.id));
-          final reached = await notify(
-            to,
-            texts.subject(home, alert.kind, escalated: true),
-            texts.body(home, alert, h, _link(home)),
-            target: home.id,
-          );
-          alert.notified.addAll(reached);
+          alert
+            ..escalated = true
+            ..tries = 0;
+          await _tell(alert, _escalatedTold(alert, now), home, h, now);
           store.log('system', 'alert.escalated', home.id, home.name);
           changed = true;
         }
@@ -413,14 +508,7 @@ class AlertEngine {
     DateTime now,
   ) async {
     alert.notifiedAt = now;
-    final who = onCall(now);
-    final reached = await notify(
-      who == null ? _admins : [who],
-      texts.subject(home, alert.kind),
-      texts.body(home, alert, h, _link(home)),
-      target: home.id,
-    );
-    alert.notified.addAll(reached);
+    await _tell(alert, _firstTold(now), home, h, now);
     store.log(
       'system',
       'alert.open',

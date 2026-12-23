@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/localization/l10n.dart';
 import '../../kiosk/application/kiosk_controller.dart';
 import '../application/app_lock.dart';
+import '../data/recents_privacy.dart';
 
 /// Covers the whole app while it is locked. Kiosk mode has its own PIN
 /// and is never locked this way.
@@ -18,6 +19,16 @@ class AppLockGate extends ConsumerStatefulWidget {
 
 class _AppLockGateState extends ConsumerState<AppLockGate> {
   bool _prompting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(
+      appLockSettingsProvider.select((s) => s.lockApp),
+      (_, on) => ref.read(recentsPrivacyProvider).hide(on: on),
+      fireImmediately: true,
+    );
+  }
 
   Future<void> _unlock() async {
     if (_prompting) return;

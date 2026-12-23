@@ -11,6 +11,7 @@ import '../../calendar/application/calendar_providers.dart';
 import '../../dashboard/application/home_sentence.dart';
 import '../../dashboard/application/home_summaries.dart';
 import '../../devices/application/device_providers.dart';
+import '../../devices/data/home_state_repository.dart' show SyncStatus;
 import '../../devices/domain/capability.dart';
 import '../../devices/domain/device_kind.dart';
 import '../../devices/domain/device_command.dart';
@@ -151,9 +152,12 @@ class _PhotoFrameState extends ConsumerState<_PhotoFrame> {
     final now = ref.watch(kioskNowProvider);
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final temp = ref.watch(
-      homeWeatherProvider.select((w) => w?.now.temperature),
+    final stale = ref.watch(
+      homeSnapshotProvider.select((s) => s.status == SyncStatus.stale),
     );
+    final temp = stale
+        ? null
+        : ref.watch(homeWeatherProvider.select((w) => w?.now.temperature));
     const shadow = [Shadow(blurRadius: 12, color: Colors.black87)];
     return ColoredBox(
       key: const Key('aodPhotoFrame'),
@@ -297,6 +301,40 @@ class _Clock extends ConsumerWidget {
   }
 }
 
+/// Old readings must not look current: without a connection [child] makes
+/// way for a note that says since when.
+class _OfflineOr extends ConsumerWidget {
+  const _OfflineOr({required this.child, this.note = true});
+
+  final Widget child;
+
+  /// `false`: just hidden (the note is elsewhere on the screen).
+  final bool note;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (status, since) = ref.watch(
+      homeSnapshotProvider.select((s) => (s.status, s.lastSyncedAt)),
+    );
+    if (status != SyncStatus.stale || since == null) return child;
+    if (!note) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Row(
+      key: const Key('aodOffline'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.cloud_off_outlined, color: _dim, size: 28),
+        const SizedBox(width: 12),
+        Text(
+          l10n.kioskOffline(formatDateTime(l10n.localeName, since)),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(color: _dim, fontWeight: FontWeight.w300),
+        ),
+      ],
+    );
+  }
+}
+
 class _Weather extends ConsumerWidget {
   const _Weather({this.withRange = false});
 
@@ -401,7 +439,7 @@ class _QuietHour extends ConsumerWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerRight,
-                          child: _Weather(),
+                          child: _OfflineOr(child: _Weather()),
                         ),
                       ),
                     ],
@@ -429,7 +467,7 @@ class _QuietHour extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const _OnNow(),
+                  const _OfflineOr(note: false, child: _OnNow()),
                   const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -787,7 +825,7 @@ class _Morning extends ConsumerWidget {
               const SizedBox(height: 4),
               const _Clock(start: true),
               const SizedBox(height: 20),
-              const _Weather(withRange: true),
+              const _OfflineOr(child: _Weather(withRange: true)),
             ],
           ),
           const SizedBox.square(dimension: 72),

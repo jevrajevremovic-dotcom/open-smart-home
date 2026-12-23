@@ -98,6 +98,11 @@ class FakeKioskPlatform implements KioskPlatform {
   /// `null` = system brightness.
   double? brightness;
 
+  int alarmTones = 0;
+
+  @override
+  Future<void> alarmTone() async => alarmTones++;
+
   @override
   Future<void> setBrightness(double? level) async => brightness = level;
 }

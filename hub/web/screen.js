@@ -46,7 +46,7 @@ function render() {
   const fine = homes.filter((x) => levelOf(x) === 'ok' && !x.overdue);
   const overdue = homes.filter((x) => x.overdue).length;
   const pollAge = data.lastPoll ? Date.now() - new Date(data.lastPoll) : 0;
-  const stale = failing || pollAge > Math.max(3 * data.pollSeconds * 1000, 10 * 60000);
+  const stale = failing || data.offlineSince || pollAge > Math.max(3 * data.pollSeconds * 1000, 10 * 60000);
 
   const counts = h('div', { class: 'wall-counts' },
     count('down') ? h('span', { class: 'count down' }, icon('down'), `${levelText('down')}: ${count('down')}`) : null,
@@ -91,7 +91,9 @@ function render() {
     h('header', { class: 'wall-head' },
       h('div', { class: 'stack' }, h('div', { class: 'hub' }, data.hub), counts),
       clock()),
-    stale ? h('div', { class: 'wall-stale', role: 'alert' }, t('screenStale', { time: fmtDateTime(lastOk) })) : null,
+    stale ? h('div', { class: 'wall-stale', role: 'alert' }, data.offlineSince && !failing
+      ? t('hubOffline', { time: fmtDateTime(data.offlineSince) })
+      : t('screenStale', { time: fmtDateTime(lastOk) })) : null,
     body),
     fullscreenButton());
   fit();

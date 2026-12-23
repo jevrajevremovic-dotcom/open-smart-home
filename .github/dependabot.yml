@@ -1,0 +1,23 @@
+# Weekly proposals for newer versions, and at once for known holes.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /app
+    schedule: {interval: weekly}
+    groups:
+      app: {patterns: ["*"], update-types: [minor, patch]}
+    ignore:
+      # 23 needs Android SDK 37 (and a newer Android Gradle plugin).
+      - dependency-name: flutter_local_notifications
+        versions: [">=23"]
+  - package-ecosystem: pub
+    directory: /hub
+    schedule: {interval: weekly}
+    groups:
+      hub: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: docker
+    directory: /hub
+    schedule: {interval: weekly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}

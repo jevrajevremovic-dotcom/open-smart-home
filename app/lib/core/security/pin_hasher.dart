@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 /// PBKDF2-HMAC-SHA256 for the local kiosk exit PIN.
 ///
@@ -10,6 +11,10 @@ import 'package:crypto/crypto.dart';
 /// server credential), but it is still never stored in clear text.
 abstract final class PinHasher {
   static const int iterations = 20000;
+
+  /// Off in widget tests, whose clock does not wait for another isolate.
+  @visibleForTesting
+  static bool inBackground = true;
 
   static final RegExp validPin = RegExp(r'^[0-9]{4,8}$');
 
@@ -37,6 +42,24 @@ abstract final class PinHasher {
     }
     return diff == 0;
   }
+
+  /// [hash] off the UI thread: the screen does not freeze meanwhile.
+  static Future<String> hashAsync(String pin, String salt) async =>
+      inBackground ? compute(_hashJob, (pin, salt)) : hash(pin, salt);
+
+  /// The first of [entries] (salt, hash) that [pin] opens, or -1. Every
+  /// entry is computed in the background.
+  static Future<int> match(String pin, List<(String, String)> entries) async =>
+      entries.isEmpty
+      ? -1
+      : inBackground
+      ? compute(_matchJob, (pin, entries))
+      : _matchJob((pin, entries));
+
+  static String _hashJob((String, String) job) => hash(job.$1, job.$2);
+
+  static int _matchJob((String, List<(String, String)>) job) =>
+      job.$2.indexWhere((e) => verify(job.$1, e.$1, e.$2));
 
   static Uint8List _pbkdf2(
     List<int> password,

@@ -32,6 +32,7 @@ class KioskSettings {
     this.approachWake = ApproachWake.off,
     this.approachSensorId,
     this.alertOverlay = true,
+    this.alertSound = true,
     this.greetPeople = true,
     this.quickControls = const [],
     this.homeCards = HomeCard.values,
@@ -97,6 +98,7 @@ class KioskSettings {
           for (final k in list.take(24))
             if (k is String) k,
       ],
+      alertSound: json['alertSound'] != false,
       openAlertMinutes: json['openAlertMinutes'] is int
           ? json['openAlertMinutes']! as int
           : d.openAlertMinutes,
@@ -199,6 +201,9 @@ class KioskSettings {
   /// the whole kiosk screen until acknowledged.
   final bool alertOverlay;
 
+  /// A tone and the spoken warning repeat until someone confirms.
+  final bool alertSound;
+
   /// Says hello (and shows their messages) when a person comes home.
   final bool greetPeople;
 
@@ -294,7 +299,13 @@ class KioskSettings {
   }
 
   /// Brightness the kiosk asks for; `null` = leave it to the system.
-  double? brightnessAt(DateTime now, {required bool dimmed}) {
+  /// A waiting critical alert is always shown at full brightness.
+  double? brightnessAt(
+    DateTime now, {
+    required bool dimmed,
+    bool alarming = false,
+  }) {
+    if (alarming) return 1;
     if (dimmed && darkScreensaver) {
       return nightBrightness && isNight(now) && nightLevel < aodBrightness
           ? nightLevel
@@ -339,6 +350,7 @@ class KioskSettings {
     ApproachWake? approachWake,
     String? approachSensorId,
     bool? alertOverlay,
+    bool? alertSound,
     bool? greetPeople,
     List<String>? quickControls,
     List<HomeCard>? homeCards,
@@ -403,6 +415,7 @@ class KioskSettings {
     approachWake: approachWake ?? this.approachWake,
     approachSensorId: approachSensorId ?? this.approachSensorId,
     alertOverlay: alertOverlay ?? this.alertOverlay,
+    alertSound: alertSound ?? this.alertSound,
     greetPeople: greetPeople ?? this.greetPeople,
     quickControls: quickControls ?? this.quickControls,
     homeCards: homeCards ?? this.homeCards,
@@ -431,6 +444,7 @@ class KioskSettings {
     'approachWake': approachWake.name,
     'approachSensorId': approachSensorId,
     'alertOverlay': alertOverlay,
+    'alertSound': alertSound,
     'greetPeople': greetPeople,
     'quickControls': quickControls,
     'homeCards': [for (final c in homeCards) c.name],

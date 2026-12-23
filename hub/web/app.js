@@ -258,7 +258,9 @@ async function overviewView() {
     : h('div', { class: 'card empty' },
       h('h2', {}, t('noHomes')),
       h('p', { class: 'muted' }, me.role === 'admin' ? t('noHomesAdmin') : t('noHomesTech')));
-  shell('homes', head, onCall, openCard, body,
+  const offline = data.offlineSince ? h('p', { class: 'error', role: 'alert' },
+    t('hubOffline', { time: fmtDateTime(data.offlineSince) })) : null;
+  shell('homes', head, offline, onCall, openCard, body,
     h('p', { class: 'notice muted small spaced' }, t('privacyNote')));
   // Keeps itself fresh while open.
   refreshTimer = setInterval(() => {
@@ -564,6 +566,13 @@ async function teamView() {
             onConfirm: async () => { await api('PATCH', `users/${u.id}`, { resetTotp: true }); teamView(); },
           }),
         }, t('totpReset')) : null,
+        u.id === me.id || u.disabled ? null : h('button', {
+          class: 'btn text', type: 'button',
+          onclick: () => confirmDialog(t('signOutAll'), t('signOutAllBody', { name: u.name }), {
+            submit: t('signOutAll'), danger: true,
+            onConfirm: async () => { await api('PATCH', `users/${u.id}`, { signOut: true }); toast(t('saved')); },
+          }),
+        }, t('signOutAll')),
         u.id === me.id ? null : h('button', {
           class: `btn text${u.disabled ? '' : ' danger'}`, type: 'button',
           onclick: async () => {
@@ -753,7 +762,11 @@ function enrollView() {
 // ---------------------------------------------------------------- my account
 
 async function accountView() {
-  try { me = (await api('GET', 'me')).user; } catch (e) { return toast(errorText(e)); }
+  let sessions;
+  try {
+    me = (await api('GET', 'me')).user;
+    ({ sessions } = await api('GET', 'me/sessions'));
+  } catch (e) { return toast(errorText(e)); }
   const contactError = h('p', { class: 'error', role: 'alert' });
   const contact = h('form', { class: 'stack' },
     field(t('email'), input('email', { type: 'email', value: me.email, autocomplete: 'email', maxlength: 120 })),
@@ -822,7 +835,38 @@ async function accountView() {
             h('button', {
               class: 'btn text', type: 'button',
               onclick: () => { setLang(lang === 'sr' ? 'en' : 'sr'); accountView(); },
-            }, t('language')))))));
+            }, t('language')))),
+        sessionsCard(sessions))));
+}
+
+/// "Firefox, Windows" out of a browser's own description.
+function browserName(agent) {
+  const find = (list) => (list.find(([re]) => re.test(agent)) || [])[1];
+  const browser = find([[/Edg/, 'Edge'], [/OPR\//, 'Opera'], [/Firefox|FxiOS/, 'Firefox'],
+    [/SamsungBrowser/, 'Samsung Internet'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]);
+  const system = find([[/iPhone|iPad/, 'iOS'], [/Android/, 'Android'], [/Windows/, 'Windows'],
+    [/Mac OS/, 'macOS'], [/CrOS/, 'ChromeOS'], [/Linux/, 'Linux']]);
+  return [browser, system].filter(Boolean).join(', ') || t('sessionUnknown');
+}
+
+function sessionsCard(sessions) {
+  const end = async (path) => {
+    try { await api('DELETE', path); toast(t('saved')); accountView(); } catch (e) { toast(errorText(e)); }
+  };
+  return h('section', { class: 'card' },
+    h('h2', {}, t('sessionsTitle')),
+    h('p', { class: 'muted small' }, t('sessionsHint')),
+    h('ul', { class: 'log' }, sessions.map((s) => h('li', {},
+      h('div', { class: 'what' },
+        h('div', {}, browserName(s.agent), s.current ? h('span', { class: 'muted' }, ` (${t('sessionThis')})`) : null),
+        h('div', { class: 'muted small' }, [t('sessionUsed', { time: fmtDateTime(s.lastUsed) }), s.address].filter(Boolean).join(' · '))),
+      s.current ? null : h('button', {
+        class: 'btn text danger', type: 'button', 'aria-label': `${t('signOut')}: ${browserName(s.agent)}`,
+        onclick: () => end(`me/sessions/${s.id}`),
+      }, t('signOut'))))),
+    sessions.length > 1
+      ? h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => end('me/sessions') }, t('sessionsEnd')))
+      : null);
 }
 
 // ---------------------------------------------------------------- settings
@@ -835,8 +879,9 @@ async function settingsView() {
   shell('settings', h('p', { class: 'muted' }, t('loading')));
   let st;
   let users;
+  let backups;
   try {
-    [st, { users }] = await Promise.all([api('GET', 'settings'), api('GET', 'users')]);
+    [st, { users }, backups] = await Promise.all([api('GET', 'settings'), api('GET', 'users'), api('GET', 'backups')]);
   } catch (e) {
     return shell('settings', h('p', { class: 'error' }, errorText(e)));
   }
@@ -937,5 +982,41 @@ async function settingsView() {
       settingsView();
     } catch (e) { error.textContent = errorText(e); }
   });
-  shell('settings', h('div', { class: 'page-head' }, h('h1', {}, t('navSettings'))), form);
+  shell('settings', h('div', { class: 'page-head' }, h('h1', {}, t('navSettings'))), form, backupCard(backups));
+}
+
+// ---------------------------------------------------------------- backups
+
+function backupCard(b) {
+  const change = (off) => formDialog(t(off ? 'backupTurnOff' : 'backupPasswordTitle'), [
+    h('p', { class: 'muted' }, t(off ? 'backupOffHint' : 'backupPasswordHint')),
+    off ? null : field(t('backupPassword'), input('password', { type: 'password', required: true, minlength: 12, autocomplete: 'new-password' })),
+    field(t('accountPassword'), input('account', { type: 'password', required: true, autocomplete: 'current-password' })),
+  ], {
+    submit: t(off ? 'backupTurnOff' : 'save'), danger: off,
+    onSubmit: async (v) => {
+      await api('PUT', 'backups/password', { account: v.account, password: off ? '' : v.password });
+      toast(t('saved'));
+      settingsView();
+    },
+  });
+  return h('section', { class: 'card stack spaced' },
+    h('h2', {}, t('backupsTitle')),
+    h('p', { class: 'muted small' }, t('backupsHint', { n: b.kept })),
+    h('div', { class: 'row' },
+      h('button', { class: b.on ? 'btn' : 'btn primary', type: 'button', onclick: () => change(false) },
+        t(b.on ? 'backupChange' : 'backupTurnOn')),
+      b.on ? h('button', {
+        class: 'btn', type: 'button',
+        onclick: async (ev) => {
+          ev.currentTarget.disabled = true;
+          try { await api('POST', 'backups'); toast(t('backupMade')); settingsView(); } catch (e) { toast(errorText(e)); }
+        },
+      }, icon('backup'), t('backupNow')) : null,
+      b.on ? h('button', { class: 'btn text danger', type: 'button', onclick: () => change(true) }, t('backupTurnOff')) : null),
+    b.files.length
+      ? h('ul', { class: 'log' }, b.files.map((f) => h('li', {},
+        h('div', { class: 'what' }, f.name, h('div', { class: 'muted small' }, `${Math.max(1, Math.round(f.size / 1024))} KB`)),
+        h('a', { class: 'btn text', href: `/api/backups/${f.name}`, download: f.name }, t('download')))))
+      : h('p', { class: 'muted' }, t('backupsNone')));
 }

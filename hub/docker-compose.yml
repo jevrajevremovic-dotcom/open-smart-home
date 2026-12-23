@@ -8,8 +8,17 @@ services:
     environment:
       OSH_HUB_NAME: "Open Smart Home"   # your firm's name, shown on every screen
       OSH_HUB_POLL_SECONDS: "120"       # how often every home is read
+      TZ: "Europe/Belgrade"             # quiet hours and times in alerts
       # Behind https (e.g. `tailscale serve`): cookies only over https.
       OSH_HUB_SECURE_COOKIES: "true"
+      # Only the proxy reaches this port (see `ports`): take each browser's
+      # address from it, so wrong passwords count per address.
+      OSH_HUB_TRUST_PROXY: "true"
+      # Optional: a watcher that warns you when the hub itself stops
+      # (Uptime Kuma, healthchecks.io…). Only this address is asked for.
+      # OSH_HUB_PING_URL: "https://…"
+      # Optional: encrypted backups on another disk (mount it below).
+      # OSH_HUB_BACKUP_DIR: "/backup"
     # Only this machine; staff and screens come in through Tailscale (see README).
     ports:
       - "127.0.0.1:8180:8180"

@@ -227,7 +227,11 @@ class _KioskColumnsLayoutState extends ConsumerState<KioskColumnsLayout> {
                 children: [
                   const StaleDataBanner(),
                   const ConnectionProblemCard(),
-                  const CriticalAlertsBanner(),
+                  // The full-screen alerts keep a red bar of their own.
+                  if (!ref.watch(
+                    kioskSettingsProvider.select((s) => s.alertOverlay),
+                  ))
+                    const CriticalAlertsBanner(),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 260),

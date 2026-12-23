@@ -8,6 +8,16 @@ import '../../devices/application/device_providers.dart';
 import '../application/kiosk_controller.dart';
 import '../application/kiosk_people.dart';
 
+/// What the PIN field says after [check]; `null` when it was right.
+String? pinError(AppLocalizations l10n, PinCheck check, Duration? locked) =>
+    switch (check) {
+      PinCheck.accepted => null,
+      PinCheck.wrong => l10n.kioskWrongPin,
+      PinCheck.lockedOut => l10n.kioskLockedOut(
+        (locked ?? const Duration(seconds: 30)).inSeconds + 1,
+      ),
+    };
+
 /// Asks for the PIN and leaves kiosk mode when it matches. Without a
 /// configured PIN it exits immediately. Returns `true` on exit.
 Future<bool> showKioskExitDialog(BuildContext context, WidgetRef ref) async {
@@ -22,13 +32,11 @@ Future<bool> showKioskExitDialog(BuildContext context, WidgetRef ref) async {
       title: context.l10n.kioskEnterPin,
       onSubmit: (pin) async {
         final l10n = context.l10n;
-        return switch (await controller.tryExit(pin)) {
-          PinCheck.accepted => null,
-          PinCheck.wrong => l10n.kioskWrongPin,
-          PinCheck.lockedOut => l10n.kioskLockedOut(
-            controller.remainingLockout?.inSeconds ?? 30,
-          ),
-        };
+        return pinError(
+          l10n,
+          await controller.tryExit(pin),
+          controller.remainingLockout,
+        );
       },
     ),
   );
@@ -58,13 +66,7 @@ Future<bool> confirmKioskPin(BuildContext context, WidgetRef ref) async {
         if (person != null) {
           ref.read(kioskUserProvider.notifier).select(person);
         }
-        return switch (check) {
-          PinCheck.accepted => null,
-          PinCheck.wrong => l10n.kioskWrongPin,
-          PinCheck.lockedOut => l10n.kioskLockedOut(
-            controller.remainingLockout?.inSeconds ?? 30,
-          ),
-        };
+        return pinError(l10n, check, controller.remainingLockout);
       },
     ),
   );

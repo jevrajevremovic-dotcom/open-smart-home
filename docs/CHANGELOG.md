@@ -7,6 +7,21 @@
 - Centar: upozorenja dežurnom mejlom (SMTP firme) ili Telegramom kad se kuća ne javi, sa rasporedom dežurstava, prosleđivanjem sledećem i administratorima ako niko ne preuzme, tihim satima i „Preuzimam” (vidi se i na ekranu za zid).
 - Centar: prijava u dva koraka (TOTP) sa rezervnim kodovima, obavezna za administratore (po izboru za sve); administrator može poništiti drugome.
 - Centar: stranice „Moj nalog” i „Podešavanja”.
+- Centar: šifrovane dnevne rezervne kopije sa vraćanjem (`hub restore`), spisak prijavljenih pregledača sa odjavom, `/healthz`, provera zdravlja u Dockeru i `OSH_HUB_PING_URL` za spoljni nadzor.
+- Kiosk: zvuk uz kritičan alarm (ponavlja se dok neko ne potvrdi), crvena traka dok opasnost traje i podsetnik posle 10 minuta.
+- Kiosk: ekran mirovanja pokazuje kad nema veze sa serverom i od kada su podaci.
+- Zaključana aplikacija se više ne vidi u spisku skorašnjih aplikacija.
+
+### Ispravljeno
+
+- Kiosk: alarm je sada iznad svega (prozori, slika sa kamere, ekran mirovanja) i uvek je u punoj osvetljenosti; otvoreni prozori se zatvaraju kad panel pređe u mirovanje, a kamere tada staju.
+- PIN kioska, dece i gostiju: čekanje posle pogrešnih pokušaja preživi restart i produžava se.
+- Poslednje poznato stanje se čuva i u kući gde se nešto stalno menja (ranije se nije sačuvalo dok se ne zaustavi), a upis više ne koči ekran.
+- Centar: tihi sati i vremena u Docker-u su po vremenskoj zoni (`TZ`), a ne UTC.
+- Centar: upozorenje koje nije stiglo nikome šalje se ponovo.
+- Centar: kad firma sama ostane bez interneta, ne javlja da su sve kuće pale.
+- Centar: prijava više ne koči ostale korisnike, tuđe pogađanje lozinke ne zaključava vlasnika naloga, a spor mejl server ne usporava čitanje kuća.
+- Centar: prijava traje najviše 90 dana; pokušaji sa kodom su ograničeni svuda.
 
 ## [1.2.0] – 2026-12-21
 

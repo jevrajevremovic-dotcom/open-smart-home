@@ -54,12 +54,14 @@ class RestrictedActiveCard extends ConsumerWidget {
                 context: context,
                 builder: (_) => PinEntryDialog(
                   title: l10n.kioskEnterPin,
-                  onSubmit: (pin) async =>
-                      await ref
-                          .read(restrictedModeProvider.notifier)
-                          .disable(pin)
-                      ? null
-                      : l10n.kioskWrongPin,
+                  onSubmit: (pin) async {
+                    final mode = ref.read(restrictedModeProvider.notifier);
+                    return pinError(
+                      l10n,
+                      await mode.disable(pin),
+                      mode.remainingLockout,
+                    );
+                  },
                 ),
               ),
               icon: const Icon(Icons.lock_open),

@@ -8,6 +8,7 @@ import '../../../core/utils/value_list.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_kind.dart';
+import '../../kiosk/application/kiosk_controller.dart';
 
 /// Camera entities, sorted by name.
 final cameraIdsProvider = Provider<ValueList<String>>((ref) {
@@ -48,6 +49,9 @@ class CameraFeed extends Notifier<CameraFrame> {
   Timer? _timer;
   bool _disposed = false;
 
+  /// Stopped because the wall panel is idle (nobody sees the picture).
+  bool _paused = false;
+
   @override
   CameraFrame build() {
     _disposed = false;
@@ -55,12 +59,22 @@ class CameraFeed extends Notifier<CameraFrame> {
       _disposed = true;
       _timer?.cancel();
     });
+    ref.listen(kioskDimmedProvider, (_, dimmed) {
+      if (dimmed || !_paused) return;
+      _paused = false;
+      unawaited(_tick());
+    });
+    _paused = false;
     scheduleMicrotask(_tick);
     return const CameraFrame();
   }
 
   Future<void> _tick() async {
     if (_disposed) return;
+    if (ref.read(kioskDimmedProvider)) {
+      _paused = true;
+      return;
+    }
     final api = ref.read(homeAssistantApiProvider);
     var next = cameraRefreshInterval;
     if (api == null) {

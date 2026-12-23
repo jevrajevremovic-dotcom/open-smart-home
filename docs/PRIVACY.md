@@ -43,6 +43,8 @@ Samo ako vaš instalater koristi centar (`hub/`), on sa svog servera čita vaš 
 
 Ako instalater uključi upozorenja dežurnom, kad vaša kuća ne odgovara njegov server šalje dežurnom serviseru naziv kuće, vaše ime i šta ne radi: mejlom preko SMTP servera firme ili, ako ga firma koristi, Telegramom (tada poruka prolazi kroz Telegramove servere).
 
+Centar po izboru instalatera pravi rezervne kopije svih ovih podataka. Uvek su šifrovane lozinkom koju zna samo on.
+
 Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu, i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Ovo treba da stoji u ugovoru o održavanju.
 
 ## Dozvole na Androidu

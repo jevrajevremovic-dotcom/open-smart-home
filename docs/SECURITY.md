@@ -12,11 +12,13 @@ deo se podešava u HA i na mreži.
 | Prisluškivanje mreže | Javne adrese samo preko HTTPS (HTTP traži izričito upozorenje); nevažeći sertifikati se nikad ne prihvataju automatski — samopotpisani samo uz izričit otisak (pin). Tailscale se prepoznaje kao šifrovan tunel. |
 | Prijava | Preko HA-ove sopstvene stranice (OAuth2) — HA-ova dvofaktorska potvrda (TOTP) radi. |
 | Slučajno ili tuđe otključavanje | Brave, alarm, garaža/kapija traže potvrdu; opciono otisak prsta (Podešavanja → Bezbednost). **Na zidnom tabletu i PIN kioska.** |
-| Izgubljen telefon | Zaključavanje aplikacije otiskom/PIN-om uređaja (Podešavanja → Bezbednost). |
+| Izgubljen telefon | Zaključavanje aplikacije otiskom/PIN-om uređaja (Podešavanja → Bezbednost). Dok je uključeno, slika aplikacije se ne vidi u spisku skorašnjih aplikacija (na Androidu starijem od 13 zbog toga ne radi ni snimak ekrana). |
 | Deca i gosti | Ograničen režim: sakriva brave, alarm i Assist. |
 | Druge aplikacije na telefonu | Link iz widgeta pokreće samo scenu koja je na widgetu; HA oznaka koja ne dolazi sa prave NFC oznake (QR, veb, druga aplikacija) traži potvrdu. |
+| Pogađanje PIN-a (kiosk, deca, gosti) | Posle 5 grešaka čekanje od 30 s, pa 1, 5 i 15 minuta; restart aplikacije ga ne poništava. |
 | Zidni tablet | Kiosk sa PIN-om; na pripremljenom panelu („vlasnik uređaja”) kiosk se ne može napustiti. |
 | Lažno ažuriranje | APK mora da se poklopi sa SHA-256 iz izdanja, a Android prihvata samo APK potpisan istim ključem. |
+| Ranjive biblioteke | Dependabot prati biblioteke aplikacije i centra, Docker sliku i CI; radnje u CI-ju su vezane za tačan commit. |
 | Curenje podataka | Sve radi lokalno; svaki izlaz na internet (vreme, GitHub provera) je opcion i naveden. Javni repozitorijum ne sadrži tajne. |
 
 ## Šta treba podesiti (spisak)

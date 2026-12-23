@@ -6,19 +6,24 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
+import '../../../core/utils/value_list.dart';
 import '../../assist/application/voice_providers.dart';
 import '../../dashboard/application/home_summaries.dart';
 import '../../devices/application/device_providers.dart';
+import '../../devices/domain/device_kind.dart';
 import '../../devices/domain/smart_home_device.dart';
 import '../../devices/presentation/device_presentation.dart';
 import '../application/kiosk_controller.dart';
 
 /// Covers the whole kiosk when something needs attention now: smoke, CO,
-/// water, a triggered alarm, a jammed lock (red, also spoken), or a door
-/// or window open for too long (amber). "Got it" hides an alert until it
-/// clears and comes back.
+/// water, a triggered alarm, a jammed lock (red, with a tone and a spoken
+/// warning until confirmed), or a door or window open for too long
+/// (amber). "Got it" leaves a red bar until the danger clears; after
+/// [remindAfter] the alert comes back if it has not.
 class KioskAlertOverlay extends ConsumerStatefulWidget {
   const KioskAlertOverlay({super.key, required this.child});
+
+  static const remindAfter = Duration(minutes: 10);
 
   final Widget child;
 
@@ -27,12 +32,18 @@ class KioskAlertOverlay extends ConsumerStatefulWidget {
 }
 
 class _KioskAlertOverlayState extends ConsumerState<KioskAlertOverlay> {
-  /// Acknowledged alerts, until they clear.
-  final Set<String> _seen = {};
+  /// Acknowledged alerts and when, until they clear.
+  final Map<String, DateTime> _seen = {};
 
-  /// Critical alerts already spoken (once each time they start).
-  final Set<String> _spoken = {};
+  /// Alerts that already took over (and woke) the screen.
+  final Set<String> _announced = {};
   Timer? _tick;
+
+  /// Every [_soundEvery] while a critical alert waits.
+  Timer? _sound;
+  static const _soundEvery = Duration(seconds: 3);
+  int _soundStep = 0;
+  List<SmartHomeDevice> _waiting = const [];
 
   @override
   void initState() {
@@ -46,59 +57,88 @@ class _KioskAlertOverlayState extends ConsumerState<KioskAlertOverlay> {
   @override
   void dispose() {
     _tick?.cancel();
+    _sound?.cancel();
     super.dispose();
   }
 
-  List<(SmartHomeDevice, bool)> _alerts() {
+  /// Critical and open-too-long devices, seen or not.
+  (List<SmartHomeDevice>, List<SmartHomeDevice>) _active() {
     final settings = ref.watch(kioskSettingsProvider);
     if (!settings.alertOverlay || !ref.watch(kioskActiveProvider)) {
-      return const [];
+      return const ([], []);
     }
-    final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+    // Only the devices that matter here: other changes do not rebuild.
+    final candidates = ref.watch(
+      homeSnapshotProvider.select(
+        (s) => ValueList([
+          for (final d in s.devices.values)
+            if (!d.isAuxiliary && (isCriticalAlert(d) || isOpening(d))) d,
+        ]),
+      ),
+    );
     final now = DateTime.now();
     final limit = Duration(minutes: settings.openAlertMinutes);
-    final critical = <SmartHomeDevice>[];
-    final open = <SmartHomeDevice>[];
-    for (final d in devices.values) {
-      if (d.isAuxiliary) continue;
-      if (isCriticalAlert(d)) {
-        critical.add(d);
-      } else if (settings.openAlertMinutes > 0 &&
-          isOpening(d) &&
-          d.metadata.lastChanged != null &&
-          now.difference(d.metadata.lastChanged!) >= limit) {
-        open.add(d);
-      }
-    }
-    final active = {
-      for (final d in [...critical, ...open]) d.id,
-    };
-    // Cleared alerts may come back later.
-    _seen.retainWhere(active.contains);
-    _spoken.retainWhere(active.contains);
-    return [
-      for (final d in critical)
-        if (!_seen.contains(d.id)) (d, true),
-      for (final d in open)
-        if (!_seen.contains(d.id)) (d, false),
-    ];
+    return (
+      candidates.where(isCriticalAlert).toList(),
+      [
+        for (final d in candidates)
+          if (!isCriticalAlert(d) &&
+              settings.openAlertMinutes > 0 &&
+              d.metadata.lastChanged != null &&
+              now.difference(d.metadata.lastChanged!) >= limit)
+            d,
+      ],
+    );
   }
 
-  void _announce(List<(SmartHomeDevice, bool)> alerts) {
-    final fresh = [
-      for (final (d, critical) in alerts)
-        if (critical && !_spoken.contains(d.id)) d,
-    ];
+  /// After a frame: the critical alerts still waiting for someone.
+  void _sync(List<SmartHomeDevice> waiting, List<SmartHomeDevice> open) {
+    _waiting = waiting;
+    if (ref.read(kioskAlarmingProvider) != waiting.isNotEmpty) {
+      ref.read(kioskAlarmingProvider.notifier).set(waiting.isNotEmpty);
+    }
+    final fresh = waiting.where((d) => !_announced.contains(d.id)).toList();
+    if ([...fresh, ...open].any((d) => _announced.add(d.id))) _wake();
+    _announced.addAll(fresh.map((d) => d.id));
+    if (waiting.isEmpty) {
+      _sound?.cancel();
+      _sound = null;
+      return;
+    }
     if (fresh.isEmpty) return;
-    _spoken.addAll(fresh.map((d) => d.id));
-    // Seen from across the room: wake the screen.
+    // An open dialog would hide it.
+    dismissKioskPanels(context, ref);
+    FocusManager.instance.primaryFocus?.unfocus();
+    _say(fresh);
+    _sound?.cancel();
+    _sound = null;
+    _soundStep = 0;
+    if (ref.read(kioskSettingsProvider).alertSound) {
+      _sound = Timer.periodic(_soundEvery, (_) => _soundTick());
+    }
+  }
+
+  /// A round is 18 s: the spoken warning, a pause to hear it, four tones.
+  void _soundTick() {
+    if (!mounted) return;
+    _soundStep = (_soundStep + 1) % 6;
+    if (_soundStep == 0) return _say(_waiting);
+    if (_soundStep >= 2) {
+      unawaited(ref.read(kioskPlatformProvider).alarmTone());
+    }
+  }
+
+  void _wake() {
     if (ref.read(kioskDimmedProvider)) {
       ref.read(kioskDimmedProvider.notifier).set(false);
     }
+  }
+
+  void _say(List<SmartHomeDevice> devices) {
     final speech = ref.read(speechOutputProvider);
     if (!speech.supported) return;
     final l10n = context.l10n;
-    for (final d in fresh) {
+    for (final d in devices) {
       unawaited(
         speech
             .speak(
@@ -110,32 +150,116 @@ class _KioskAlertOverlayState extends ConsumerState<KioskAlertOverlay> {
     }
   }
 
+  void _confirm(String id) => setState(() => _seen[id] = DateTime.now());
+
   @override
   Widget build(BuildContext context) {
-    final alerts = _alerts();
-    if (alerts.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _announce(alerts);
-      });
-      if (alerts.any((a) => !a.$2) && ref.read(kioskDimmedProvider)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) ref.read(kioskDimmedProvider.notifier).set(false);
-        });
-      }
-    }
+    final (critical, open) = _active();
+    final now = DateTime.now();
+    final active = {
+      for (final d in [...critical, ...open]) d.id,
+    };
+    // Cleared alerts may come back later, and a danger that lasts returns
+    // (a jammed lock is no danger: its bar is enough).
+    _seen.removeWhere(
+      (id, at) =>
+          !active.contains(id) ||
+          (now.difference(at) >= KioskAlertOverlay.remindAfter &&
+              critical.any((d) => d.id == id && d.kind != DeviceKind.lock)),
+    );
+    _announced.removeWhere((id) => !active.contains(id));
+    final waiting = critical.where((d) => !_seen.containsKey(d.id)).toList();
+    final confirmed = critical.where((d) => _seen.containsKey(d.id)).toList();
+    _announced.removeAll(confirmed.map((d) => d.id));
+    final alerts = [
+      for (final d in waiting) (d, true),
+      for (final d in open)
+        if (!_seen.containsKey(d.id)) (d, false),
+    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _sync(waiting, [
+        for (final (d, critical) in alerts)
+          if (!critical) d,
+      ]);
+    });
     return Stack(
       children: [
-        widget.child,
+        Column(
+          children: [
+            if (confirmed.isNotEmpty) _DangerBar(devices: confirmed),
+            Expanded(
+              key: const ValueKey('kioskAlertChild'),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: confirmed.isNotEmpty,
+                child: widget.child,
+              ),
+            ),
+          ],
+        ),
         if (alerts.isNotEmpty)
           Positioned.fill(
             child: _AlertScreen(
               device: alerts.first.$1,
               critical: alerts.first.$2,
               more: alerts.length - 1,
-              onSeen: () => setState(() => _seen.add(alerts.first.$1.id)),
+              onSeen: () => _confirm(alerts.first.$1.id),
             ),
           ),
       ],
+    );
+  }
+}
+
+const _dangerRed = Color(0xFFB3261E);
+
+/// Someone confirmed the alert, but the danger is still there.
+class _DangerBar extends StatelessWidget {
+  const _DangerBar({required this.devices});
+
+  final List<SmartHomeDevice> devices;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final style = Theme.of(context).textTheme.titleMedium
+        ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700);
+    return Material(
+      key: const Key('kioskDangerBar'),
+      color: _dangerRed,
+      child: InkWell(
+        onTap: () => unawaited(
+          context.push(AppRoutes.device(devices.first.id, kiosk: true)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_rounded, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      [
+                        for (final d in devices)
+                          '${d.name}: ${DevicePresentation.status(l10n, d)}',
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -157,7 +281,7 @@ class _AlertScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final bg = critical ? const Color(0xFFB3261E) : const Color(0xFFB86E00);
+    final bg = critical ? _dangerRed : const Color(0xFFB86E00);
     final rooms = ref.watch(roomsProvider);
     final room = rooms
         .where((r) => r.id == device.roomId)

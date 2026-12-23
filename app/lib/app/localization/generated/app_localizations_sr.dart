@@ -3494,7 +3494,23 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get kioskAlertSettingHint =>
-      'Dim, ugljen-monoksid, curenje vode, aktiviran alarm ili zaglavljena brava prekrivaju ceo ekran i izgovore se, dok neko ne potvrdi.';
+      'Dim, ugljen-monoksid, curenje vode, aktiviran alarm ili zaglavljena brava prekrivaju ceo ekran dok neko ne potvrdi. Crvena traka ostaje dok opasnost ne prođe.';
+
+  @override
+  String get kioskAlertSound => 'Zvuk dok neko ne potvrdi';
+
+  @override
+  String get kioskAlertSoundHint =>
+      'Ponavljaju se alarmni ton i izgovoreno upozorenje. Posle 10 minuta upozorenje se vraća ako opasnost i dalje traje.';
+
+  @override
+  String get kioskNoPinWarning =>
+      'PIN nije postavljen: svako pored tableta može da izađe iz kiosk režima, otključa vrata i isključi alarm.';
+
+  @override
+  String kioskOffline(String time) {
+    return 'Nema veze · podaci od $time';
+  }
 
   @override
   String get kioskOpenAlert => 'Vrata ili prozor otvoreni duže od';

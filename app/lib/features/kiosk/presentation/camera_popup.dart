@@ -87,6 +87,8 @@ class _KioskCameraPopupState extends ConsumerState<KioskCameraPopup> {
 
   void _show(String triggerName) {
     final seconds = ref.read(kioskSettingsProvider).popupSeconds;
+    // Not while the camera already shows: its own "Open" asks in a dialog.
+    if (_triggerName == null) dismissKioskPanels(context, ref);
     widget.onShow();
     setState(() {
       _triggerName = triggerName;

@@ -192,6 +192,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       ShellRoute(
+        navigatorKey: ref.read(kioskNavigatorKeyProvider),
         builder: (context, state, child) =>
             KioskShell(location: state.matchedLocation, child: child),
         routes: [

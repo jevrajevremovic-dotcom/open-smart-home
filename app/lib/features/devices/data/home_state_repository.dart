@@ -90,8 +90,9 @@ class HomeSnapshot {
 ///
 /// Offline cache: on start the last saved snapshot (if any) is shown at
 /// once with status [SyncStatus.stale] and its original sync time, until
-/// live data replaces it. Live data is saved [saveDelay] after the last
-/// change and on [flush] (e.g. when the app goes to the background).
+/// live data replaces it. Live data is saved [saveDelay] after the first
+/// change, then at most every [saveEvery] (a busy home changes all the
+/// time), and on [flush] (e.g. when the app goes to the background).
 class HomeStateRepository {
   HomeStateRepository(
     this._ws, {
@@ -100,6 +101,7 @@ class HomeStateRepository {
     this._cache,
     this._serverId,
     this.saveDelay = const Duration(seconds: 3),
+    this.saveEvery = const Duration(minutes: 1),
     this.eventCoalescing = const Duration(milliseconds: 50),
   });
 
@@ -109,6 +111,7 @@ class HomeStateRepository {
   final SnapshotCache? _cache;
   final String? _serverId;
   final Duration saveDelay;
+  final Duration saveEvery;
 
   /// Maximum delay between a state event and its snapshot emission.
   final Duration eventCoalescing;
@@ -136,6 +139,7 @@ class HomeStateRepository {
   bool _dirty = false;
   bool _disposed = false;
   Timer? _saveTimer;
+  final _sinceSave = Stopwatch();
   Timer? _coalesceTimer;
 
   /// Devices changed by events but not yet emitted.
@@ -464,8 +468,15 @@ class HomeStateRepository {
   void _scheduleSave() {
     if (_cache == null || _serverId == null || _disposed) return;
     _dirty = true;
-    _saveTimer?.cancel();
-    _saveTimer = Timer(saveDelay, () => unawaited(_save()));
+    // Not restarted by every change: it would never run out.
+    if (_saveTimer?.isActive ?? false) return;
+    final rest = _sinceSave.isRunning
+        ? saveEvery - _sinceSave.elapsed
+        : Duration.zero;
+    _saveTimer = Timer(
+      rest > saveDelay ? rest : saveDelay,
+      () => unawaited(_save()),
+    );
   }
 
   Future<void> _save() async {
@@ -480,6 +491,9 @@ class HomeStateRepository {
       return;
     }
     _dirty = false;
+    _sinceSave
+      ..reset()
+      ..start();
     await cache.save(
       serverId,
       CachedHome(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,12 +36,17 @@ class _KioskShellState extends ConsumerState<KioskShell> {
   double? _brightness;
   bool _brightnessSet = false;
   bool _dimmed = false;
+
+  /// The idle timer ran out while someone was typing: one more round.
+  bool _typingGrace = false;
   late final KioskPlatform _platform = ref.read(kioskPlatformProvider);
   late final DeviceAdminPlatform _admin = ref.read(deviceAdminProvider);
 
   @override
   void initState() {
     super.initState();
+    // Dialogs lie outside this widget; touching them counts as well.
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     unawaited(_platform.enterFullscreen());
     // Installer-provisioned panels: the kiosk cannot be left at all.
     unawaited(_admin.lockTask(true));
@@ -59,7 +65,11 @@ class _KioskShellState extends ConsumerState<KioskShell> {
   void _applyBrightness() {
     final level = ref
         .read(kioskSettingsProvider)
-        .brightnessAt(DateTime.now(), dimmed: _dimmed);
+        .brightnessAt(
+          DateTime.now(),
+          dimmed: _dimmed,
+          alarming: ref.read(kioskAlarmingProvider),
+        );
     if (_brightnessSet && level == _brightness) return;
     _brightnessSet = true;
     _brightness = level;
@@ -68,6 +78,7 @@ class _KioskShellState extends ConsumerState<KioskShell> {
 
   @override
   void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     _clock?.cancel();
     if (_brightness != null) unawaited(_platform.setBrightness(null));
     _returnTimer?.cancel();
@@ -90,7 +101,14 @@ class _KioskShellState extends ConsumerState<KioskShell> {
     _applyBrightness();
   }
 
+  void _onPointer(PointerEvent event) {
+    // While idle, the idle screen decides what a tap does (it may be the
+    // night light rather than waking up).
+    if (event is PointerDownEvent && !_dimmed) _onInteraction();
+  }
+
   void _onInteraction() {
+    _typingGrace = false;
     if (_dimmed) _setDimmed(false);
     _restartTimers();
   }
@@ -107,7 +125,15 @@ class _KioskShellState extends ConsumerState<KioskShell> {
     }
     if (settings.dimAfter > Duration.zero) {
       _dimTimer = Timer(settings.dimAfter, () {
-        if (mounted) _setDimmed(true);
+        if (!mounted) return;
+        if (!_typingGrace && MediaQuery.viewInsetsOf(context).bottom > 0) {
+          _typingGrace = true;
+          return _restartTimers();
+        }
+        _typingGrace = false;
+        // A panel left open would lie over the idle screen.
+        dismissKioskPanels(context, ref);
+        _setDimmed(true);
       });
     }
   }
@@ -118,6 +144,7 @@ class _KioskShellState extends ConsumerState<KioskShell> {
     ref.listen(kioskDimmedProvider, (_, dimmed) {
       if (!dimmed && _dimmed) _onInteraction();
     });
+    ref.listen(kioskAlarmingProvider, (_, _) => _applyBrightness());
     ref.listen(kioskSettingsProvider, (_, next) {
       unawaited(_platform.keepScreenOn(next.keepScreenOn));
       _restartTimers();
@@ -131,43 +158,38 @@ class _KioskShellState extends ConsumerState<KioskShell> {
           context.go(AppRoutes.kiosk);
         }
       },
-      child: Listener(
-        behavior: HitTestBehavior.translucent,
-        // While idle, the idle screen decides what a tap does (it may be
-        // the night light rather than waking up).
-        onPointerDown: (_) => _dimmed ? null : _onInteraction(),
+      // An alarm covers everything, the doorbell's camera too.
+      child: KioskAlertOverlay(
         child: KioskCameraPopup(
           onShow: _onInteraction,
-          child: KioskAlertOverlay(
-            child: KioskGreeter(
-              child: KioskTimersLayer(
-                child: KioskApproachWaker(
-                  child: KioskWakeWordListener(
-                    child: Stack(
-                      children: [
-                        // Snow in December, confetti on a birthday: in the
-                        // sky behind the home overview's greeting only.
-                        widget.child,
-                        // The idle screen fades in slowly (the clock rises
-                        // a little); waking is immediate.
-                        if (_dimmed)
-                          Positioned.fill(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 700),
-                              curve: Curves.easeOut,
-                              builder: (_, t, child) => Opacity(
-                                opacity: t,
-                                child: Transform.scale(
-                                  scale: 0.98 + 0.02 * t,
-                                  child: child,
-                                ),
+          child: KioskGreeter(
+            child: KioskTimersLayer(
+              child: KioskApproachWaker(
+                child: KioskWakeWordListener(
+                  child: Stack(
+                    children: [
+                      // Snow in December, confetti on a birthday: in the
+                      // sky behind the home overview's greeting only.
+                      widget.child,
+                      // The idle screen fades in slowly (the clock rises
+                      // a little); waking is immediate.
+                      if (_dimmed)
+                        Positioned.fill(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 700),
+                            curve: Curves.easeOut,
+                            builder: (_, t, child) => Opacity(
+                              opacity: t,
+                              child: Transform.scale(
+                                scale: 0.98 + 0.02 * t,
+                                child: child,
                               ),
-                              child: KioskAmbient(onWake: _onInteraction),
                             ),
+                            child: KioskAmbient(onWake: _onInteraction),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),

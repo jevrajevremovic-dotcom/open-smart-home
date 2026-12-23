@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/security/pin_guard.dart';
 import '../../../core/security/pin_hasher.dart';
 import '../../../core/storage/app_preferences.dart';
 import '../../devices/domain/device_kind.dart';
@@ -134,13 +135,19 @@ class RestrictedController extends Notifier<RestrictedSettings> {
 
   /// Turns the mode on with a new PIN (stored only as a PBKDF2 hash); for
   /// a guest, maybe only [rooms] and only until [until].
-  Future<void> enable(String pin, {List<String>? rooms, DateTime? until}) {
+  Future<void> enable(
+    String pin, {
+    List<String>? rooms,
+    DateTime? until,
+  }) async {
     final salt = PinHasher.newSalt();
-    return _save(
+    final hash = await PinHasher.hashAsync(pin, salt);
+    await _guard.succeeded();
+    await _save(
       state.copyWith(
         enabled: true,
         pinSalt: salt,
-        pinHash: PinHasher.hash(pin, salt),
+        pinHash: hash,
         rooms: rooms,
         clearRooms: rooms == null,
         until: until,
@@ -149,20 +156,32 @@ class RestrictedController extends Notifier<RestrictedSettings> {
     );
   }
 
-  /// `true` and off when [pin] matches.
-  Future<bool> disable(String pin) async {
+  late final _guard = PinGuard(
+    ref.read(appPreferencesProvider),
+    'restricted.pinGuard',
+    DateTime.now,
+  );
+
+  Duration? get remainingLockout => _guard.remaining;
+
+  /// Off when [pin] matches; too many wrong ones lock the PIN for a while.
+  Future<PinCheck> disable(String pin) async {
+    if (_guard.remaining != null) return PinCheck.lockedOut;
     final hash = state.pinHash;
     final salt = state.pinSalt;
-    if (hash == null || salt == null || !PinHasher.verify(pin, salt, hash)) {
-      return false;
+    if (hash == null ||
+        salt == null ||
+        await PinHasher.match(pin, [(salt, hash)]) != 0) {
+      return _guard.failed();
     }
+    await _guard.succeeded();
     await _save(
       RestrictedSettings(
         hideSecurity: state.hideSecurity,
         hideCameras: state.hideCameras,
       ),
     );
-    return true;
+    return PinCheck.accepted;
   }
 }
 

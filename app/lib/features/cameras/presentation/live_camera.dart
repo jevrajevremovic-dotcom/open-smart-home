@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../authentication/application/session_controller.dart';
+import '../../kiosk/application/kiosk_controller.dart';
 
 /// HLS playlist for a camera: WS `camera/stream` (frontend API) answers
 /// with a short-lived, signed `/api/hls/<token>/master_playlist.m3u8`
@@ -56,6 +59,20 @@ class _LiveCameraViewState extends ConsumerState<LiveCameraView> {
     ref.listenManual(cameraStreamUrlProvider(widget.cameraId), (_, next) {
       if (next case AsyncData(:final value)) _open(value);
     }, fireImmediately: true);
+    // No video behind the wall panel's idle screen; a fresh stream after.
+    ref.listenManual(kioskDimmedProvider, (_, dimmed) {
+      if (dimmed) {
+        final old = _controller;
+        setState(() {
+          _controller = null;
+          _url = null;
+          _failed = false;
+        });
+        unawaited(old?.dispose());
+      } else {
+        ref.invalidate(cameraStreamUrlProvider(widget.cameraId));
+      }
+    });
   }
 
   @override
@@ -65,7 +82,7 @@ class _LiveCameraViewState extends ConsumerState<LiveCameraView> {
   }
 
   Future<void> _open(Uri url) async {
-    if (_url == url) return;
+    if (_url == url || ref.read(kioskDimmedProvider)) return;
     _url = url;
     final old = _controller;
     final controller = VideoPlayerController.networkUrl(url);
@@ -77,7 +94,7 @@ class _LiveCameraViewState extends ConsumerState<LiveCameraView> {
       await controller.play();
       if (mounted) setState(() {});
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && _controller == controller) setState(() => _failed = true);
     }
   }
 

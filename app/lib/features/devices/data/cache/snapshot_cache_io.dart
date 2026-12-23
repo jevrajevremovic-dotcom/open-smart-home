@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/logging/app_logger.dart';
@@ -34,12 +35,24 @@ class FileSnapshotCache with SerializedOperations implements SnapshotCache {
     return File('${(await _cacheDir()).path}/$name.json');
   }
 
+  // In an isolate of their own: the JSON of a big home is megabytes, and
+  // encoding it on the UI isolate drops frames.
+  static Object? _read(String path) =>
+      jsonDecode(File(path).readAsStringSync());
+
+  static void _write((String, Map<String, Object?>) job) {
+    final (path, json) = job;
+    File('$path.tmp')
+      ..writeAsStringSync(jsonEncode(json), flush: true)
+      ..renameSync(path);
+  }
+
   @override
   Future<CachedHome?> load(String serverId) => serialized(() async {
     try {
       final file = await _file(serverId);
       if (!file.existsSync()) return null;
-      return CachedHome.tryFromJson(jsonDecode(await file.readAsString()));
+      return CachedHome.tryFromJson(await compute(_read, file.path));
     } on Object catch (e) {
       _log.warning('Ignoring unreadable cache', e.runtimeType);
       return null;
@@ -50,9 +63,7 @@ class FileSnapshotCache with SerializedOperations implements SnapshotCache {
   Future<void> save(String serverId, CachedHome home) => serialized(() async {
     try {
       final file = await _file(serverId);
-      final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(jsonEncode(home.toJson()), flush: true);
-      await tmp.rename(file.path);
+      await compute(_write, (file.path, home.toJson()));
     } on Object catch (e) {
       _log.warning('Could not write cache', e.runtimeType);
     }

@@ -24,9 +24,9 @@ Stanja svetala, kamera, prisutnosti i ostalog ne čuva. To ipak jesu podaci koji
 ## Bezbednost
 
 - **Tokeni kuća:** šifrovani su (AES-256-GCM), a ključ je u posebnoj datoteci `hub.key` pored podataka. Sama kopija `hub.json` ne otvara nijednu kuću. Token se posle unosa nikad više ne šalje pregledaču.
-- **Lozinke zaposlenih:** čuvaju se kao PBKDF2-SHA256 (210.000 ponavljanja), najmanje 10 znakova. Posle 5 pogrešnih pokušaja (lozinke ili koda) prijava je zaključana 15 minuta.
+- **Lozinke zaposlenih:** čuvaju se kao PBKDF2-SHA256 (210.000 ponavljanja), najmanje 10 znakova. Posle 5 pogrešnih pokušaja (lozinke ili koda) ta adresa čeka 15 minuta; vlasnik naloga sa svoje adrese i dalje može da uđe. Isto važi i za promenu lozinke, nove rezervne kodove i isključivanje prijave u dva koraka.
 - **Prijava u dva koraka:** uz lozinku traži se šestocifreni kod iz aplikacije za kodove (TOTP, RFC 6238: Google Authenticator, Microsoft Authenticator, Aegis…). Obavezna je za administratore, a u Podešavanjima može za sve. Tajna je šifrovana kao i tokeni, svaki kod važi samo jednom, a 10 rezervnih kodova (za izgubljen telefon) čuva se samo kao SHA-256. Administrator može drugome poništiti prijavu u dva koraka; to se upisuje u zapis radnji.
-- **Sesije:** kolačići su HttpOnly i SameSite=Strict (Secure iza https-a), a čuva se samo njihov SHA-256. Kad se zaposleni isključi ili mu se promeni lozinka, odjavljen je odmah svuda.
+- **Sesije:** kolačići su HttpOnly i SameSite=Strict (Secure iza https-a), a čuva se samo njihov SHA-256. Prijava traje najviše 90 dana (30 bez korišćenja), a u **Moj nalog** svako vidi gde je prijavljen i može da odjavi ostale. Kad se zaposleni isključi ili mu se promeni lozinka, odjavljen je odmah svuda.
 - **Zaštita od lažnih zahteva:** izmene traže zaglavlje koje samo stranice centra šalju, a CORS se ne odobrava. Stroga CSP ne dozvoljava nijednu tuđu skriptu ni stil.
 - **Ekrani za zid:** nemaju lozinku. Povezuju se kodom koji administrator upiše u centar. Ekran vidi samo stanje kuća i imena klijenata, bez iznosa i kontakata, i može se odvezati u svakom trenutku.
 - **Sertifikati:** ispravnost sertifikata se proverava. Nevažeći sertifikat znači grešku, a ne prihvatanje.
@@ -47,14 +47,32 @@ U `docker-compose.yml` podesite:
 - `OSH_HUB_NAME`: ime firme, prikazano na svim ekranima;
 - `OSH_HUB_POLL_SECONDS`: koliko često se kuće čitaju (podrazumevano 120, najmanje 30);
 - `OSH_HUB_URL`: adresa centra (npr. `https://centar.tailnet.ts.net`), za link u upozorenjima;
-- `OSH_HUB_LANG`: jezik upozorenja, `sr` (podrazumevano) ili `en`.
+- `OSH_HUB_LANG`: jezik upozorenja, `sr` (podrazumevano) ili `en`;
+- `TZ`: vremenska zona za tihe sate i vremena u porukama (podrazumevano `Europe/Belgrade`);
+- `OSH_HUB_TRUST_PROXY`: `true` samo kad do centra može isključivo proxy (kao u datom `docker-compose.yml`, gde je port otvoren samo na 127.0.0.1). Tada se pogrešni pokušaji broje po adresi pregledača;
+- `OSH_HUB_BACKUP_DIR`: fascikla za rezervne kopije (podrazumevano `/data/backups`);
+- `OSH_HUB_PING_URL`: adresa spoljnog nadzora (vidi dole).
 
 Podaci su u volumenu `hub-data` (`/data`):
 
 - `hub.json`: kuće, ugovori, dnevnik, zaposleni i zapis radnji;
 - `hub.key`: ključ za tokene.
 
-**Rezervna kopija:** pravite je za obe datoteke zajedno, a čuvajte ih odvojeno. Bez `hub.key` tokeni ne mogu da se otvore, pa kućama treba upisati nove.
+### Rezervne kopije
+
+U **Podešavanjima** administrator postavi lozinku za kopije. Od tada centar jednom dnevno sačuva jednu šifrovanu datoteku (AES-256-GCM, ključ iz lozinke) sa svim podacima i ključem, i čuva poslednjih 14. Kopija na istom disku ne pomaže kad disk otkaže, zato je preuzmite ili usmerite `OSH_HUB_BACKUP_DIR` na drugi disk. Lozinku zapišite van servera: bez nje kopija ne može da se otvori.
+
+Vraćanje (centar mora biti zaustavljen; postojeći podaci ostaju pored, kao `.before-restore`):
+
+```bash
+docker compose stop hub
+docker compose run --rm -it hub /app/hub restore /data/backups/hub-20261223-030000.oshb
+docker compose up -d
+```
+
+### Kad stane sam centar
+
+Centar javlja za kuće, ali za njega mora da javi neko drugi. `/healthz` vraća 200 dok centar radi i čita kuće na vreme, a 503 kad stane; Docker ga proverava sam, a možete ga dodati i u Uptime Kuma. Druga mogućnost je `OSH_HUB_PING_URL`: posle svakog čitanja kuća centar pozove tu adresu (npr. healthchecks.io), pa vas ta usluga obavesti kad pozivi prestanu. Tada ta usluga vidi samo adresu vašeg servera i vreme poziva.
 
 ### Pristup preko Tailscale-a
 
@@ -72,6 +90,8 @@ U **Podešavanjima** administrator uključuje upozorenja i bira ko dežura i koj
 
 - Kad se kuća ne javi 10 minuta (podesivo), upozorenje ide dežurnom.
 - Ako ga niko ne preuzme za 15 minuta, ide sledećem dežurnom i administratorima.
+- Ako poruka ne stigne nikome (nema interneta, ne radi mejl server), pokušava ponovo posle 1, 2, 5, 10… minuta i javlja i administratorima.
+- Kad se nijedna kuća ne javlja, a ne javljaju se ni serveri za slanje, centar zaključuje da je sam ostao bez interneta. Tada to piše na ekranima i ne prijavljuje sve kuće kao da ne rade.
 - „Preuzimam” u centru svima pokazuje ko radi na tome, i u centru i na ekranu za zid.
 - Kad se kuća ponovo javi, svi koji su dobili upozorenje dobijaju i poruku da je prošlo.
 - Po želji: upozorenje i kad kuća dugo traži pažnju (npr. 24 sata). Ono noću (tiši sati, podrazumevano 22–7) čeka jutro. Kuća koja se ne javlja ne čeka.
@@ -127,4 +147,4 @@ tool/dev.sh
 
 Adresa `:18125` namerno ne radi.
 
-Web deo je običan HTML, CSS i JavaScript moduli (`web/`), bez alata za build. Server je Dart bez web okvira (`lib/src/server.dart`). Jedina zavisnost je `cryptography`.
+Web deo je običan HTML, CSS i JavaScript moduli (`web/`), bez alata za build. Server je Dart bez web okvira (`lib/src/server.dart`). Zavisnosti su `cryptography`, `mailer` i `qr`.

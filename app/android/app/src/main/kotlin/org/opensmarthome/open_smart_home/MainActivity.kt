@@ -35,6 +35,30 @@ class MainActivity : FlutterFragmentActivity() {
             matterResult = null
         }
 
+    /** About a second of the system's alert tone; released when done. */
+    private fun playAlarmTone() {
+        val tone = try {
+            android.media.ToneGenerator(
+                android.media.AudioManager.STREAM_ALARM,
+                android.media.ToneGenerator.MAX_VOLUME,
+            )
+        } catch (_: RuntimeException) {
+            return // The audio system has no free track.
+        }
+        tone.startTone(android.media.ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 1200)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tone.release() }, 1500)
+    }
+
+    private fun applyRecentsPrivacy() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hideInRecents)
+        } else if (hideInRecents) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -98,8 +122,26 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
-        // Kiosk night brightness: this window only, never the system setting.
-        MethodChannel(messenger, "org.opensmarthome/brightness").setMethodCallHandler { call, result ->
+        // The app lock hides the app's picture in the list of recent apps.
+        applyRecentsPrivacy()
+        MethodChannel(messenger, "org.opensmarthome/app_lock").setMethodCallHandler { call, result ->
+            if (call.method == "hideInRecents") {
+                hideInRecents = call.arguments == true
+                applyRecentsPrivacy()
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        // Kiosk brightness (this window only, never the system setting) and
+        // the tone of a critical alert, on the alarm volume.
+        MethodChannel(messenger, "org.opensmarthome/kiosk").setMethodCallHandler { call, result ->
+            if (call.method == "alarmTone") {
+                playAlarmTone()
+                result.success(null)
+                return@setMethodCallHandler
+            }
             if (call.method != "set") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -273,6 +315,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         private const val MIC_REQUEST = 4711
+
+        /** Kept while the engine outlives the activity (see Engines). */
+        private var hideInRecents = false
         private const val CAMERA_REQUEST = 4712
     }
 }

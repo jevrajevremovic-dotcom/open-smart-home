@@ -65,6 +65,14 @@ class KioskSettingsSection extends ConsumerWidget {
           icon: const Icon(Icons.tablet_outlined),
           label: Text(l10n.kioskStart),
         ),
+        if (!settings.hasPin)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: InlineNotice.warning(
+              l10n.kioskNoPinWarning,
+              key: const Key('kioskNoPinWarning'),
+            ),
+          ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.kioskStartOnLaunch),
@@ -112,6 +120,16 @@ class KioskSettingsSection extends ConsumerWidget {
           onChanged: (v) =>
               controller.update((s) => s.copyWith(alertOverlay: v)),
         ),
+        if (settings.alertOverlay)
+          SwitchListTile(
+            key: const Key('kioskAlertSound'),
+            contentPadding: const EdgeInsets.only(left: 40),
+            title: Text(l10n.kioskAlertSound),
+            subtitle: Text(l10n.kioskAlertSoundHint),
+            value: settings.alertSound,
+            onChanged: (v) =>
+                controller.update((s) => s.copyWith(alertSound: v)),
+          ),
         if (settings.alertOverlay)
           ListTile(
             contentPadding: const EdgeInsets.only(left: 40),

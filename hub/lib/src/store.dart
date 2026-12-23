@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'health.dart';
+import 'secrets.dart';
 
 enum Role { admin, tech }
 
@@ -104,7 +105,16 @@ class Session {
     required this.lastUsed,
     this.userId,
     this.displayId,
+    this.agent = '',
+    this.address = '',
   });
+
+  /// Shown in the person's list of signed-in browsers.
+  final String agent;
+  final String address;
+
+  /// Names the session in that list; says nothing about the cookie.
+  String get id => hash.substring(0, 16);
 
   final String hash;
   final String? userId;
@@ -116,6 +126,8 @@ class Session {
     'hash': hash,
     'userId': userId,
     'displayId': displayId,
+    'agent': agent,
+    'address': address,
     'created': created.toUtc().toIso8601String(),
     'lastUsed': lastUsed.toUtc().toIso8601String(),
   };
@@ -124,6 +136,8 @@ class Session {
     hash: j['hash']! as String,
     userId: j['userId'] as String?,
     displayId: j['displayId'] as String?,
+    agent: j['agent'] as String? ?? '',
+    address: j['address'] as String? ?? '',
     created: DateTime.parse(j['created']! as String),
     lastUsed: DateTime.parse(j['lastUsed']! as String),
   );
@@ -472,6 +486,9 @@ class HubSettings {
   bool totpForAll = false;
   AlertSettings alerts = AlertSettings();
 
+  /// The password of the daily encrypted backups, sealed; `null`: off.
+  String? backupPasswordSealed;
+
   bool totpRequired(User u) =>
       totpForAll || (totpForAdmins && u.role == Role.admin);
 
@@ -479,6 +496,10 @@ class HubSettings {
     'totpForAdmins': totpForAdmins,
     'totpForAll': totpForAll,
     'alerts': alerts.toJson(secrets: secrets),
+    if (secrets)
+      'backupPasswordSealed': backupPasswordSealed
+    else
+      'backupOn': backupPasswordSealed != null,
   };
 
   static HubSettings fromJson(Map<String, Object?>? j) {
@@ -487,6 +508,7 @@ class HubSettings {
     return s
       ..totpForAdmins = j['totpForAdmins'] != false
       ..totpForAll = j['totpForAll'] == true
+      ..backupPasswordSealed = j['backupPasswordSealed'] as String?
       ..alerts = AlertSettings.fromJson(j['alerts'] as Map<String, Object?>?);
   }
 }
@@ -504,6 +526,8 @@ class Alert {
     this.notifiedAt,
     List<String>? notified,
     this.escalated = false,
+    this.tries = 0,
+    this.retryAt,
     this.ackBy,
     this.ackAt,
     this.closedAt,
@@ -518,6 +542,10 @@ class Alert {
   DateTime? notifiedAt;
   final List<String> notified;
   bool escalated;
+
+  /// Messages that reached nobody so far, and when to try again.
+  int tries;
+  DateTime? retryAt;
   String? ackBy;
   DateTime? ackAt;
   DateTime? closedAt;
@@ -532,6 +560,8 @@ class Alert {
     'notifiedAt': notifiedAt?.toUtc().toIso8601String(),
     'notified': notified,
     'escalated': escalated,
+    'tries': tries,
+    'retryAt': retryAt?.toUtc().toIso8601String(),
     'ackBy': ackBy,
     'ackAt': ackAt?.toUtc().toIso8601String(),
     'closedAt': closedAt?.toUtc().toIso8601String(),
@@ -551,6 +581,8 @@ class Alert {
           if (n is String) n,
       ],
       escalated: j['escalated'] == true,
+      tries: (j['tries'] as num?)?.toInt() ?? 0,
+      retryAt: at('retryAt'),
       ackBy: j['ackBy'] as String?,
       ackAt: at('ackAt'),
       closedAt: at('closedAt'),
@@ -612,6 +644,8 @@ class HubStore {
     'settings': settings.toJson(),
   };
 
+  String encode() => const JsonEncoder.withIndent(' ').convert(toJson());
+
   Future<void>? _writing;
   var _again = false;
 
@@ -640,13 +674,8 @@ class HubStore {
   Future<void> _write() async {
     await file.parent.create(recursive: true);
     final tmp = File('${file.path}.tmp');
-    await tmp.writeAsString(
-      const JsonEncoder.withIndent(' ').convert(toJson()),
-      flush: true,
-    );
-    if (!Platform.isWindows) {
-      await Process.run('chmod', ['600', tmp.path]);
-    }
+    await tmp.writeAsString(encode(), flush: true);
+    await ownerOnly(tmp);
     if (await file.exists()) await file.copy('${file.path}.bak');
     await tmp.rename(file.path);
   }

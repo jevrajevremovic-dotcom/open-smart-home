@@ -6078,8 +6078,32 @@ abstract class AppLocalizations {
   /// No description provided for @kioskAlertSettingHint.
   ///
   /// In en, this message translates to:
-  /// **'Smoke, carbon monoxide, water leak, a triggered alarm or a jammed lock covers the whole screen and is spoken until someone confirms it.'**
+  /// **'Smoke, carbon monoxide, water leak, a triggered alarm or a jammed lock covers the whole screen until someone confirms it. A red bar stays until the danger is over.'**
   String get kioskAlertSettingHint;
+
+  /// No description provided for @kioskAlertSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound until confirmed'**
+  String get kioskAlertSound;
+
+  /// No description provided for @kioskAlertSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An alarm tone and a spoken warning repeat. After 10 minutes the alert comes back if the danger is still there.'**
+  String get kioskAlertSoundHint;
+
+  /// No description provided for @kioskNoPinWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No PIN is set: anyone at the tablet can leave kiosk mode, unlock doors and turn off the alarm.'**
+  String get kioskNoPinWarning;
+
+  /// No description provided for @kioskOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection · data from {time}'**
+  String kioskOffline(String time);
 
   /// No description provided for @kioskOpenAlert.
   ///

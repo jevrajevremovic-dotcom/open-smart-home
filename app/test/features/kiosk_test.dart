@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
+import 'package:open_smart_home/core/security/pin_guard.dart';
 import 'package:open_smart_home/core/security/pin_hasher.dart';
+import 'package:open_smart_home/core/storage/app_preferences.dart';
 import 'package:open_smart_home/features/authentication/application/session_controller.dart';
 import 'package:open_smart_home/features/connection/application/connection_setup_controller.dart';
 import 'package:open_smart_home/features/kiosk/application/kiosk_controller.dart';
@@ -117,11 +119,31 @@ void main() {
       );
       expect(c.read(kioskActiveProvider), isTrue);
 
-      now = now.add(
-        KioskSessionController.lockout + const Duration(seconds: 1),
-      );
+      now = now.add(PinGuard.lockouts.first + const Duration(seconds: 1));
       expect(await kiosk.tryExit('1357'), PinCheck.accepted);
       expect(c.read(kioskActiveProvider), isFalse);
+    });
+
+    test('a restart keeps the lockout; each next one is longer', () async {
+      var now = DateTime(2026, 10, 13, 12);
+      PinGuard guard() =>
+          PinGuard(c.read(appPreferencesProvider), 'test.guard', () => now);
+      for (var i = 0; i < 5; i++) {
+        await guard().failed();
+      }
+      expect(guard().remaining, PinGuard.lockouts[0]);
+      now = now.add(const Duration(seconds: 31));
+      expect(guard().remaining, isNull);
+      for (var i = 0; i < 4; i++) {
+        expect(await guard().failed(), PinCheck.wrong);
+      }
+      expect(await guard().failed(), PinCheck.lockedOut);
+      expect(guard().remaining, PinGuard.lockouts[1]);
+      // The clock set back a year: still only a minute.
+      now = now.subtract(const Duration(days: 365));
+      expect(guard().remaining, PinGuard.lockouts[1]);
+      await guard().succeeded();
+      expect(guard().remaining, isNull);
     });
 
     test('invalid PIN format is rejected when setting', () async {

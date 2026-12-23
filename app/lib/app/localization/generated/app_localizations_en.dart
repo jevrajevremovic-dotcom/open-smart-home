@@ -3480,7 +3480,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kioskAlertSettingHint =>
-      'Smoke, carbon monoxide, water leak, a triggered alarm or a jammed lock covers the whole screen and is spoken until someone confirms it.';
+      'Smoke, carbon monoxide, water leak, a triggered alarm or a jammed lock covers the whole screen until someone confirms it. A red bar stays until the danger is over.';
+
+  @override
+  String get kioskAlertSound => 'Sound until confirmed';
+
+  @override
+  String get kioskAlertSoundHint =>
+      'An alarm tone and a spoken warning repeat. After 10 minutes the alert comes back if the danger is still there.';
+
+  @override
+  String get kioskNoPinWarning =>
+      'No PIN is set: anyone at the tablet can leave kiosk mode, unlock doors and turn off the alarm.';
+
+  @override
+  String kioskOffline(String time) {
+    return 'No connection · data from $time';
+  }
 
   @override
   String get kioskOpenAlert => 'Door or window open longer than';

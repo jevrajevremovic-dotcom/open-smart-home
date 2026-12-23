@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'alerts.dart';
+import 'backup.dart';
 import 'health.dart';
 import 'home_assistant.dart';
+import 'limiter.dart';
 import 'secrets.dart';
 import 'store.dart';
 import 'totp.dart';
@@ -34,6 +36,9 @@ class HubConfig {
     this.passwordIterations = 210000,
     this.baseUrl,
     this.lang = 'sr',
+    this.trustProxy = false,
+    this.backupDir,
+    this.pingUrl,
   });
 
   final Directory dataDir;
@@ -54,6 +59,18 @@ class HubConfig {
 
   /// The language of alerts (`OSH_HUB_LANG`: `sr` or `en`).
   final String lang;
+
+  /// Take the browser's address from `X-Forwarded-For`
+  /// (`OSH_HUB_TRUST_PROXY`): only when nothing but the proxy can connect.
+  final bool trustProxy;
+
+  /// Where the encrypted backups go (`OSH_HUB_BACKUP_DIR`), best on
+  /// another disk.
+  final Directory? backupDir;
+
+  /// Asked for (GET, no data) after every round of reading the homes
+  /// (`OSH_HUB_PING_URL`): an outside watcher that tells when it stops.
+  final Uri? pingUrl;
 }
 
 class _Challenge {
@@ -117,13 +134,22 @@ class Hub {
   Timer? _alertTimer;
   final _later = <Timer>{};
   DateTime? lastPoll;
+
+  /// The last round that ended, with or without internet.
+  DateTime? lastRound;
+  late final DateTime _started = _clock();
   bool _polling = false;
+
+  /// Since when the hub itself is without internet: no home and none of the
+  /// alert servers answer. The homes' last known state stays and nobody is
+  /// told that "all homes are down".
+  DateTime? offlineSince;
 
   /// Shown once in the log while there is no user; never stored.
   String? setupCode;
 
   final _pairings = <String, _Pairing>{};
-  final _failedLogins = <String, (int, DateTime)>{};
+  final limiter = AttemptLimiter();
 
   /// Password right, code still to come (5 minutes, 5 tries).
   final _challenges = <String, _Challenge>{};
@@ -135,6 +161,9 @@ class Hub {
   static const displayCookie = 'osh_screen';
   static const pairCookie = 'osh_pair';
   static const staffIdle = Duration(days: 30);
+
+  /// However often it is used: then the password (and code) again.
+  static const staffMost = Duration(days: 90);
 
   int get port => _server?.port ?? config.port;
 
@@ -174,42 +203,155 @@ class Hub {
     _polling = true;
     try {
       final queue = [...store.homes];
+      final read = <Home, HomeHealth>{};
       Future<void> worker() async {
         while (queue.isNotEmpty) {
-          await checkHome(queue.removeLast());
+          final home = queue.removeLast();
+          read[home] = await _read(home);
         }
       }
 
       await Future.wait([for (var i = 0; i < 6; i++) worker()]);
-      lastPoll = _clock();
-      await alerts.evaluate(lastPoll!);
+      final now = _clock();
+      if (await _hubOffline(read.values)) {
+        if (offlineSince == null) {
+          offlineSince = now;
+          store.log('system', 'hub.offline');
+        }
+      } else {
+        if (offlineSince != null) store.log('system', 'hub.online');
+        offlineSince = null;
+        read.forEach(_keepHealth);
+        lastPoll = now;
+      }
       await store.save();
     } finally {
       _polling = false;
     }
+    lastRound = _clock();
+    // Slow mail servers must not hold up the next round.
+    if (offlineSince == null) {
+      await checkAlerts();
+      unawaited(_ping());
+    }
+    await _dailyBackup();
+  }
+
+  /// Every home silent at once is more likely the firm's own internet: so
+  /// it is, unless one of the alert servers answers. Without any to ask,
+  /// two silent homes are enough.
+  Future<bool> _hubOffline(Iterable<HomeHealth> read) async {
+    if (read.isEmpty ||
+        !read.every(
+          (h) =>
+              h.failure == FailureKind.network ||
+              h.failure == FailureKind.timeout,
+        )) {
+      return false;
+    }
+    return switch (await alerts.anyReachable()) {
+      final bool answers => !answers,
+      null => read.length > 1,
+    };
+  }
+
+  Future<void> _ping() async {
+    final url = config.pingUrl;
+    if (url == null) return;
+    final client = HttpClient()..connectionTimeout = ha.timeout;
+    try {
+      final res = await (await client.getUrl(url)).close().timeout(ha.timeout);
+      await res.drain<void>();
+    } on Object catch (e) {
+      stderr.writeln('Hub ping: ${e.runtimeType}');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  // ---------------------------------------------------------------- backup
+
+  static const backupsKept = 14;
+
+  Directory get backupDir =>
+      config.backupDir ?? Directory('${config.dataDir.path}/backups');
+
+  bool _backingUp = false;
+
+  Future<void> _dailyBackup() async {
+    if (store.settings.backupPasswordSealed == null || _backingUp) return;
+    final today = HubBackup.fileName(_clock()).substring(0, 12);
+    final latest = (await HubBackup.list(backupDir)).firstOrNull;
+    if (latest != null && _name(latest).startsWith(today)) return;
+    try {
+      await backupNow();
+    } on Object catch (e) {
+      store.log('system', 'backup.failed', '', '${e.runtimeType}');
+    }
+  }
+
+  static String _name(File f) => f.uri.pathSegments.last;
+
+  /// Writes an encrypted backup and drops the oldest ones.
+  Future<File> backupNow() async {
+    _backingUp = true;
+    try {
+      final password = await sealer.open(
+        store.settings.backupPasswordSealed!,
+        'backup',
+      );
+      final text = await HubBackup.pack(
+        json: store.encode(),
+        key: await File('${config.dataDir.path}/hub.key').readAsString(),
+        password: password,
+        iterations: config.passwordIterations,
+      );
+      await backupDir.create(recursive: true);
+      final file = File('${backupDir.path}/${HubBackup.fileName(_clock())}');
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(text, flush: true);
+      await ownerOnly(tmp);
+      await tmp.rename(file.path);
+      for (final old in (await HubBackup.list(backupDir)).skip(backupsKept)) {
+        await old.delete();
+      }
+      return file;
+    } finally {
+      _backingUp = false;
+    }
   }
 
   Future<void> checkAlerts() async {
+    if (offlineSince != null) return;
     if (await alerts.evaluate(_clock())) await store.save();
   }
 
   Future<HomeHealth> checkHome(Home home) async {
+    final next = await _read(home);
+    _keepHealth(home, next);
+    return next;
+  }
+
+  Future<HomeHealth> _read(Home home) async {
     final now = _clock();
-    HomeHealth next;
     try {
       final token = await sealer.open(home.sealedToken, home.id);
-      next = await ha.check(
+      return await ha.check(
         Uri.parse(home.url),
         home.remoteUrl == null ? null : Uri.parse(home.remoteUrl!),
         token,
         now: now,
       );
     } on Object catch (e) {
-      next = HomeHealth(
+      return HomeHealth(
         checkedAt: now,
         failure: e is HaException ? e.kind : FailureKind.auth,
       );
     }
+  }
+
+  void _keepHealth(Home home, HomeHealth next) {
+    final now = next.checkedAt;
     final prev = store.health[home.id];
     next.lastOk ??= prev?.lastOk;
     final changed = prev == null || prev.level(now) != next.level(now);
@@ -223,7 +365,6 @@ class Hub {
       );
     }
     if (store.homeById(home.id) != null) store.health[home.id] = next;
-    return next;
   }
 
   // ---------------------------------------------------------------- HTTP
@@ -242,7 +383,9 @@ class Hub {
       );
     try {
       final path = r.uri.path;
-      if (path.startsWith('/api/')) {
+      if (path == '/healthz') {
+        await _healthz(res);
+      } else if (path.startsWith('/api/')) {
         res.headers.set('cache-control', 'no-store');
         await _api(r);
       } else {
@@ -254,6 +397,19 @@ class Hub {
       stderr.writeln('Hub error: ${e.runtimeType}\n$s');
       await _json(res, {'error': 'internal'}, 500);
     }
+  }
+
+  /// For a watcher from outside: 200 while the hub answers and reads the
+  /// homes on time, 503 when it has stopped. Says nothing about the homes.
+  Future<void> _healthz(HttpResponse res) {
+    res.headers.set('cache-control', 'no-store');
+    final late = config.pollEvery * 3 + const Duration(minutes: 5);
+    final since = lastRound ?? _started;
+    final ok = _clock().difference(since) < late;
+    return _json(res, {
+      'ok': ok,
+      'offline': offlineSince != null,
+    }, ok ? 200 : 503);
   }
 
   Future<void> _static(HttpRequest r) async {
@@ -350,7 +506,8 @@ class Hub {
       final user = store.userById(s.userId);
       if (user == null ||
           user.disabled ||
-          now.difference(s.lastUsed) > staffIdle) {
+          now.difference(s.lastUsed) > staffIdle ||
+          now.difference(s.created) > staffMost) {
         store.sessions.remove(s);
         return null;
       }
@@ -388,21 +545,28 @@ class Hub {
   };
 
   Future<void> _signIn(HttpRequest r, User user) async {
-    _failedLogins.remove(user.username);
     store.log(user.id, 'login');
     final token = await _newSession(r, userId: user.id);
     _setCookie(r, staffCookie, token, staffIdle);
   }
 
-  void _failed(String username, DateTime now) {
-    final lock = _failedLogins[username];
-    final fails = (lock == null || now.isAfter(lock.$2)) ? 1 : lock.$1 + 1;
-    _failedLogins[username] = (fails, now.add(const Duration(minutes: 15)));
-  }
+  String _address(HttpRequest r) =>
+      clientAddress(r, trustProxy: config.trustProxy);
 
-  bool _locked(String username, DateTime now) {
-    final lock = _failedLogins[username];
-    return lock != null && lock.$1 >= 5 && now.isBefore(lock.$2);
+  /// Runs a check of a password or code; wrong ones count (see
+  /// [AttemptLimiter]).
+  Future<bool> _attempt(
+    HttpRequest r,
+    String account,
+    Future<bool> Function() check,
+  ) async {
+    final from = _address(r);
+    if (!limiter.take(account, from, _clock())) {
+      throw _HttpError(429, 'too_many_attempts');
+    }
+    final right = await check();
+    if (right) limiter.right(account, from);
+    return right;
   }
 
   /// A six-digit code from the app, or one of the recovery codes (used
@@ -417,7 +581,8 @@ class Hub {
       now,
       lastStep: user.totpLastStep,
     );
-    if (step != null) {
+    // Checked again: the same code may have come twice at once.
+    if (step != null && step > user.totpLastStep) {
       user.totpLastStep = step;
       return true;
     }
@@ -440,6 +605,9 @@ class Hub {
     return codes;
   }
 
+  static String _short(String s, int most) =>
+      s.length <= most ? s : s.substring(0, most);
+
   Future<String> _newSession(
     HttpRequest r, {
     String? userId,
@@ -452,6 +620,8 @@ class Hub {
         hash: tokenHash(token),
         userId: userId,
         displayId: displayId,
+        agent: _short(r.headers.value('user-agent') ?? '', 200),
+        address: _address(r),
         created: now,
         lastUsed: now,
       ),
@@ -561,7 +731,11 @@ class Hub {
         final user = _staff(r);
         final b = await _body(r);
         if (!user.hasTotp ||
-            !await _checkCode(user, b['code'] as String? ?? '', now)) {
+            !await _attempt(
+              r,
+              user.username,
+              () => _checkCode(user, b['code'] as String? ?? '', now),
+            )) {
           throw _HttpError(403, 'bad_code');
         }
         final codes = _newRecovery(user);
@@ -576,11 +750,16 @@ class Hub {
           throw _HttpError(409, 'totp_required');
         }
         if (!user.hasTotp ||
-            !await hasher.verify(
-              b['password'] as String? ?? '',
-              user.passwordHash,
-            ) ||
-            !await _checkCode(user, b['code'] as String? ?? '', now)) {
+            !await _attempt(
+              r,
+              user.username,
+              () async =>
+                  await hasher.verify(
+                    b['password'] as String? ?? '',
+                    user.passwordHash,
+                  ) &&
+                  await _checkCode(user, b['code'] as String? ?? '', now),
+            )) {
           throw _HttpError(403, 'bad_code');
         }
         user
@@ -610,18 +789,19 @@ class Hub {
         final b = await _body(r);
         final username = (b['username'] as String? ?? '').trim().toLowerCase();
         final password = b['password'] as String? ?? '';
-        if (_locked(username, now)) throw _HttpError(429, 'too_many_attempts');
         final user = store.users
             .where((u) => u.username == username)
             .firstOrNull;
         // The same work whether the user exists or not.
-        final ok = await hasher.verify(
-          password,
-          user?.passwordHash ??
-              'pbkdf2-sha256\$${config.passwordIterations}\$AAAAAAAAAAAAAAAAAAAAAA==\$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-        );
-        if (user == null || !ok || user.disabled) {
-          _failed(username, now);
+        final ok = await _attempt(r, username, () async {
+          final right = await hasher.verify(
+            password,
+            user?.passwordHash ??
+                'pbkdf2-sha256\$${config.passwordIterations}\$AAAAAAAAAAAAAAAAAAAAAA==\$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+          );
+          return right && user != null && !user.disabled;
+        });
+        if (user == null || !ok) {
           throw _HttpError(401, 'bad_login');
         }
         if (user.hasTotp) {
@@ -647,13 +827,13 @@ class Hub {
           _challenges.remove(key);
           throw _HttpError(401, 'code_expired');
         }
-        if (_locked(user.username, now)) {
-          _challenges.remove(key);
-          throw _HttpError(429, 'too_many_attempts');
-        }
-        if (!await _checkCode(user, b['code'] as String? ?? '', now)) {
-          _failed(user.username, now);
-          if (++c.attempts >= 5) _challenges.remove(key);
+        // Counted before the check: many at once do not slip through.
+        if (++c.attempts >= 5) _challenges.remove(key);
+        if (!await _attempt(
+          r,
+          user.username,
+          () => _checkCode(user, b['code'] as String? ?? '', now),
+        )) {
           throw _HttpError(403, 'bad_code');
         }
         _challenges.remove(key);
@@ -670,9 +850,10 @@ class Hub {
       case ('POST', ['me', 'password']):
         final user = _staff(r, setup: true);
         final b = await _body(r);
-        if (!await hasher.verify(
-          b['old'] as String? ?? '',
-          user.passwordHash,
+        if (!await _attempt(
+          r,
+          user.username,
+          () => hasher.verify(b['old'] as String? ?? '', user.passwordHash),
         )) {
           throw _HttpError(403, 'bad_password');
         }
@@ -683,6 +864,39 @@ class Hub {
           (s) => s.userId == user.id && s.hash != mine,
         );
         store.log(user.id, 'password.change', user.id);
+        await store.save();
+        return _json(res, {'ok': true});
+
+      case ('GET', ['me', 'sessions']):
+        final user = _staff(r);
+        final mine = tokenHash(_cookie(r, staffCookie) ?? '');
+        return _json(res, {
+          'sessions': [
+            for (final s in [
+              ...store.sessions.where((s) => s.userId == user.id),
+            ]..sort((a, b) => b.lastUsed.compareTo(a.lastUsed)))
+              {
+                'id': s.id,
+                'agent': s.agent,
+                'address': s.address,
+                'created': s.created.toUtc().toIso8601String(),
+                'lastUsed': s.lastUsed.toUtc().toIso8601String(),
+                'current': s.hash == mine,
+              },
+          ],
+        });
+
+      // Every other browser of this person, or one of them.
+      case ('DELETE', ['me', 'sessions', ...final rest]) when rest.length < 2:
+        final user = _staff(r);
+        final mine = tokenHash(_cookie(r, staffCookie) ?? '');
+        store.sessions.removeWhere(
+          (s) =>
+              s.userId == user.id &&
+              s.hash != mine &&
+              (rest.isEmpty || s.id == rest.single),
+        );
+        store.log(user.id, 'sessions.end', user.id);
         await store.save();
         return _json(res, {'ok': true});
 
@@ -1003,7 +1217,7 @@ class Hub {
         if (b['password'] != null) {
           user.passwordHash = await _newPassword(b['password']);
         }
-        if (user.disabled || b['password'] != null) {
+        if (user.disabled || b['password'] != null || b['signOut'] == true) {
           store.sessions.removeWhere((s) => s.userId == user.id);
         }
         store.log(admin.id, 'user.edit', user.id, user.username);
@@ -1069,6 +1283,71 @@ class Hub {
         await store.save();
         unawaited(checkAlerts());
         return _json(res, st.toJson(secrets: false));
+
+      case ('GET', ['backups']):
+        _staff(r, admin: true);
+        final files = await HubBackup.list(backupDir);
+        return _json(res, {
+          'on': store.settings.backupPasswordSealed != null,
+          'kept': backupsKept,
+          'files': [
+            for (final f in files) {'name': _name(f), 'size': await f.length()},
+          ],
+        });
+
+      // The backups open every home: a signed-in browser left alone must
+      // not be able to set a password of its own.
+      case ('PUT', ['backups', 'password']):
+        final admin = _staff(r, admin: true);
+        final b = await _body(r);
+        if (!await _attempt(
+          r,
+          admin.username,
+          () =>
+              hasher.verify(b['account'] as String? ?? '', admin.passwordHash),
+        )) {
+          throw _HttpError(403, 'bad_password');
+        }
+        final password = b['password'] as String? ?? '';
+        if (password.isEmpty) {
+          store.settings.backupPasswordSealed = null;
+          store.log(admin.id, 'backup.off');
+        } else {
+          if (password.length < HubBackup.minPassword) {
+            throw _HttpError(400, 'weak_backup_password');
+          }
+          store.settings.backupPasswordSealed = await sealer.seal(
+            password,
+            'backup',
+          );
+          store.log(admin.id, 'backup.on');
+        }
+        await store.save();
+        return _json(res, {'on': password.isNotEmpty});
+
+      case ('POST', ['backups']):
+        final admin = _staff(r, admin: true);
+        if (store.settings.backupPasswordSealed == null) {
+          throw _HttpError(409, 'backup_off');
+        }
+        if (_backingUp) throw _HttpError(409, 'backup_running');
+        final file = await backupNow();
+        store.log(admin.id, 'backup.make', '', _name(file));
+        await store.save();
+        return _json(res, {'name': _name(file)});
+
+      case ('GET', ['backups', final name]):
+        final admin = _staff(r, admin: true);
+        final file = (await HubBackup.list(
+          backupDir,
+        )).where((f) => _name(f) == name).firstOrNull;
+        if (file == null) throw _HttpError(404, 'not_found');
+        store.log(admin.id, 'backup.download', '', name);
+        res.headers
+          ..set('content-type', 'application/octet-stream')
+          ..set('content-disposition', 'attachment; filename="$name"');
+        await res.addStream(file.openRead());
+        return res.close();
 
       case ('GET', ['alerts']):
         _staff(r);
@@ -1267,6 +1546,7 @@ class Hub {
       'now': now.toUtc().toIso8601String(),
       'lastPoll': lastPoll?.toUtc().toIso8601String(),
       'pollSeconds': config.pollEvery.inSeconds,
+      'offlineSince': offlineSince?.toUtc().toIso8601String(),
       'homes': [
         for (final h in homes)
           _homeJson(h, now, full: false, forScreen: forScreen),

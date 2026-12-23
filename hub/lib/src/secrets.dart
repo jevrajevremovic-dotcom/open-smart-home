@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -52,7 +53,7 @@ class PasswordHasher {
 
   Future<String> hash(String password) async {
     final salt = randomBytes(16);
-    final bytes = await _derive(password, salt, iterations);
+    final bytes = await deriveKey(password, salt, iterations);
     return 'pbkdf2-sha256\$$iterations\$${base64.encode(salt)}\$${base64.encode(bytes)}';
   }
 
@@ -63,15 +64,29 @@ class PasswordHasher {
     if (iterations == null || iterations < 1) return false;
     final salt = base64.decode(parts[2]);
     final expected = base64.decode(parts[3]);
-    final actual = await _derive(password, salt, iterations);
+    final actual = await deriveKey(password, salt, iterations);
     return constantTimeEquals(actual, expected);
   }
+}
 
-  static Future<List<int>> _derive(
-    String password,
-    List<int> salt,
-    int iterations,
-  ) async {
+/// Restricts [file] to this user (the data holds sealed tokens).
+Future<void> ownerOnly(File file) async {
+  if (!Platform.isWindows) await Process.run('chmod', ['600', file.path]);
+}
+
+/// At most two at a time, each in its own isolate: a sign-in takes most of
+/// a second of work, and the hub keeps answering everyone else meanwhile.
+final _deriving = <Future<void>>[];
+
+Future<List<int>> deriveKey(
+  String password,
+  List<int> salt,
+  int iterations,
+) async {
+  while (_deriving.length >= 2) {
+    await Future.any(_deriving);
+  }
+  final work = Isolate.run(() async {
     final kdf = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
       iterations: iterations,
@@ -82,7 +97,13 @@ class PasswordHasher {
       nonce: salt,
     );
     return key.extractBytes();
-  }
+  });
+  late final Future<void> slot;
+  slot = work.then((_) {}, onError: (_) {}).whenComplete(() {
+    _deriving.remove(slot);
+  });
+  _deriving.add(slot);
+  return work;
 }
 
 /// Seals the Home Assistant tokens with AES-256-GCM. The key lives in its
@@ -107,9 +128,7 @@ class TokenSealer {
     await file.parent.create(recursive: true);
     final key = randomBytes(32);
     await file.writeAsString(base64.encode(key), flush: true);
-    if (!Platform.isWindows) {
-      await Process.run('chmod', ['600', file.path]);
-    }
+    await ownerOnly(file);
     return TokenSealer(key);
   }
 

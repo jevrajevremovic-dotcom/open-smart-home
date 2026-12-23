@@ -12,6 +12,9 @@ class Browser {
 
   final Uri base;
   final cookies = <String, String>{};
+
+  /// The address the proxy reports.
+  String from = '100.64.0.1';
   final _client = HttpClient();
 
   Future<(int, Map<String, Object?>)> call(
@@ -27,6 +30,8 @@ class Browser {
         cookies.entries.map((e) => '${e.key}=${e.value}').join('; '),
       );
     }
+    // What the client claims itself comes first and is not believed.
+    req.headers.set('x-forwarded-for', '1.2.3.4, $from');
     if (header) req.headers.set('x-osh-hub', '1');
     if (body != null) {
       req.headers.contentType = ContentType.json;
@@ -114,6 +119,7 @@ void main() {
     var clock = DateTime.now();
     DateTime now() => clock;
     final sent = <(String, String, String)>[];
+    late FakeChannel channel;
     final browsers = <Browser>[];
     Browser browser() => Browser(base)..let(browsers.add);
 
@@ -121,6 +127,7 @@ void main() {
       dir = await Directory.systemTemp.createTemp('osh_hub_');
       clock = DateTime.now();
       sent.clear();
+      channel = FakeChannel(sent);
       a = FakeHomeAssistant(token: 'token-a', states: fineHome(clock));
       b = FakeHomeAssistant(token: 'token-b', states: troubledHome(clock));
       await a.start();
@@ -132,11 +139,12 @@ void main() {
           webDir: Directory('web'),
           port: 0,
           passwordIterations: 1000,
+          trustProxy: true,
         ),
         store: store,
         sealer: await TokenSealer.fromFile(File('${dir.path}/hub.key')),
         clock: now,
-        alertChannels: () => [FakeChannel(sent)],
+        alertChannels: () => [channel],
       );
       await hub.start(poll: false);
       base = Uri.parse('http://127.0.0.1:${hub.port}');
@@ -361,6 +369,13 @@ void main() {
         'password': 'dugacka-lozinka',
       });
       expect(locked, 429);
+      // Someone guessing elsewhere does not lock the owner out.
+      final h = browser()..from = '100.64.0.2';
+      final home = await h.ok('POST', '/api/login', {
+        'username': 'nemanja',
+        'password': 'dugacka-lozinka',
+      });
+      expect(home['needsCode'], isTrue);
       final me = (await x.ok('GET', '/api/me'))['user']! as Map;
       final (last, _) = await x.call('PATCH', '/api/users/${me['id']}', {
         'role': 'tech',
@@ -600,6 +615,161 @@ void main() {
       expect(settings.toString(), isNot(contains('Sealed')));
     });
 
+    Future<String> watched(Browser x, FakeHomeAssistant home) async {
+      await x.ok('PATCH', '/api/me', {'email': 'nemanja@example.com'});
+      await x.ok('PUT', '/api/settings', {
+        'enabled': true,
+        'downMinutes': 10,
+        'escalateMinutes': 60,
+      });
+      return (await x.ok('POST', '/api/homes', {
+            'name': 'Stan Jovanović',
+            'url': '${home.url}',
+            'token': home.token,
+          }))['id']!
+          as String;
+    }
+
+    test('an alert that reached nobody is sent again', () async {
+      final x = await admin();
+      await watched(x, b);
+      b.online = false;
+      await hub.pollAll();
+      clock = clock.add(const Duration(minutes: 11));
+      channel.online = false;
+      await hub.pollAll();
+      expect(sent, isEmpty);
+      await hub.checkAlerts();
+      channel.online = true;
+      await hub.checkAlerts();
+      expect(sent, isEmpty, reason: 'waits a minute first');
+      clock = clock.add(const Duration(minutes: 1));
+      await hub.checkAlerts();
+      expect(sent.single.$2, contains('ne javlja'));
+      clock = clock.add(const Duration(minutes: 5));
+      await hub.checkAlerts();
+      expect(sent, hasLength(1), reason: 'once it arrived, no more');
+    });
+
+    test('the hub without internet does not blame the homes', () async {
+      final x = await admin();
+      final id = await watched(x, b);
+      await hub.pollAll();
+      final before = hub.lastPoll;
+      await b.stop();
+      channel.online = false;
+      for (var i = 0; i < 3; i++) {
+        clock = clock.add(const Duration(minutes: 11));
+        await hub.pollAll();
+      }
+      expect(hub.offlineSince, isNotNull);
+      expect(hub.lastPoll, before, reason: 'the screen says it is not fresh');
+      expect(hub.store.health[id]!.failure, isNull);
+      expect(hub.store.alerts, isEmpty);
+      expect((await x.ok('GET', '/api/overview'))['offlineSince'], isNotNull);
+
+      // The internet is back, the home is not: now it is the home.
+      channel.online = true;
+      await hub.pollAll();
+      expect(hub.offlineSince, isNull);
+      expect(sent, isEmpty, reason: 'silent since now, not since then');
+      clock = clock.add(const Duration(minutes: 11));
+      await hub.pollAll();
+      expect(sent.single.$2, contains('ne javlja'));
+    });
+
+    test('signed-in browsers: listed, ended, and never for ever', () async {
+      final (x, secret) = await adminWithSecret();
+      final g = browser()..from = '100.64.0.9';
+      clock = clock.add(const Duration(seconds: 31));
+      final login = await g.ok('POST', '/api/login', {
+        'username': 'nemanja',
+        'password': 'dugacka-lozinka',
+      });
+      await g.ok('POST', '/api/login/code', {
+        'challenge': login['challenge'],
+        'code': await code(secret),
+      });
+      var list = (await x.ok('GET', '/api/me/sessions'))['sessions']! as List;
+      expect(list, hasLength(2));
+      expect(list.where((s) => (s as Map)['current'] == true), hasLength(1));
+      expect(list.toString(), contains('100.64.0.9'));
+      await x.ok('DELETE', '/api/me/sessions');
+      expect((await g.call('GET', '/api/overview')).$1, 401);
+      list = (await x.ok('GET', '/api/me/sessions'))['sessions']! as List;
+      expect(list, hasLength(1));
+
+      // Used every week, it still ends after 90 days.
+      for (var week = 0; week < 12; week++) {
+        clock = clock.add(const Duration(days: 7));
+        await x.ok('GET', '/api/overview');
+      }
+      clock = clock.add(const Duration(days: 7));
+      expect((await x.call('GET', '/api/overview')).$1, 401);
+    });
+
+    test('codes for new recovery codes are limited too', () async {
+      final x = await admin();
+      for (var i = 0; i < 5; i++) {
+        final (s, _) = await x.call('POST', '/api/me/totp/recovery', {
+          'code': '00000$i',
+        });
+        expect(s, 403);
+      }
+      final (s, _) = await x.call('POST', '/api/me/totp/recovery', {
+        'code': '000009',
+      });
+      expect(s, 429);
+    });
+
+    test('backups: encrypted, need the account password, come back', () async {
+      final x = await admin();
+      await watched(x, b);
+      expect((await x.call('POST', '/api/backups')).$1, 409);
+      final (denied, _) = await x.call('PUT', '/api/backups/password', {
+        'account': 'pogresna',
+        'password': 'rezervna-lozinka',
+      });
+      expect(denied, 403);
+      await x.ok('PUT', '/api/backups/password', {
+        'account': 'dugacka-lozinka',
+        'password': 'rezervna-lozinka',
+      });
+      await hub.pollAll();
+      await hub.pollAll();
+      final files = await HubBackup.list(hub.backupDir);
+      expect(files, hasLength(1), reason: 'one a day by itself');
+      final text = await files.single.readAsString();
+      expect(text, isNot(contains('Jovanović')));
+      await expectLater(
+        HubBackup.open(text, 'pogresna-lozinka'),
+        throwsA(isA<BackupException>()),
+      );
+
+      final target = await Directory.systemTemp.createTemp('osh_restore_');
+      addTearDown(() => target.delete(recursive: true));
+      await File('${target.path}/hub.json').writeAsString('{"old":true}');
+      await HubBackup.restore(files.single, 'rezervna-lozinka', target);
+      final store = HubStore(File('${target.path}/hub.json'));
+      await store.load();
+      final sealer = await TokenSealer.fromFile(File('${target.path}/hub.key'));
+      final home = store.homes.single;
+      expect(await sealer.open(home.sealedToken, home.id), 'token-b');
+      expect(
+        target.listSync().where((f) => f.path.endsWith('.before-restore')),
+        hasLength(1),
+        reason: 'the old data is kept',
+      );
+    });
+
+    test('a watcher from outside sees when reading the homes stops', () async {
+      final x = browser();
+      await hub.pollAll();
+      expect((await x.call('GET', '/healthz')).$1, 200);
+      clock = clock.add(const Duration(hours: 1));
+      expect((await x.call('GET', '/healthz')).$1, 503);
+    });
+
     test('a long "needs a look" waits for the morning', () async {
       final x = await admin();
       await x.ok('PATCH', '/api/me', {'email': 'nemanja@example.com'});
@@ -651,6 +821,12 @@ class FakeChannel implements AlertChannel {
 
   final List<(String, String, String)> sent;
 
+  /// Off: the firm has no internet.
+  bool online = true;
+
+  @override
+  Future<bool> reachable() async => online;
+
   @override
   String get name => 'fake';
 
@@ -658,8 +834,10 @@ class FakeChannel implements AlertChannel {
   bool reaches(User user) => user.email.isNotEmpty;
 
   @override
-  Future<void> send(User user, String subject, String text) async =>
-      sent.add((user.name, subject, text));
+  Future<void> send(User user, String subject, String text) async {
+    if (!online) throw const SocketException('offline');
+    sent.add((user.name, subject, text));
+  }
 }
 
 extension<T> on T {

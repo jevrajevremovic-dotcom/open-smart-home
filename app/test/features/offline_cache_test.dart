@@ -197,6 +197,20 @@ void main() {
       expect((saved.config as Map)['location_name'], 'Demo dom (mock)');
     });
 
+    test('a home that never stops changing is saved too', () async {
+      final r = create()..start();
+      ws.connect();
+      await waitFor(r, (s) => s.isLive);
+      for (var i = 0; i < 12; i++) {
+        server.setStateForTest(
+          'switch.coffee_machine',
+          i.isEven ? 'on' : 'off',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await cache.load(serverId), isNotNull);
+    });
+
     test(
       'server offline at start: cached data shown, marked stale with its time',
       () async {

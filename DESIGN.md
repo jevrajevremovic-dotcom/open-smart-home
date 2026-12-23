@@ -275,6 +275,15 @@ When nobody has touched the panel for a while it settles into the quiet hour (`_
 ### Navigation
 Bottom bar on phones (72px, Card White, Ember Wash pill indicator, label medium at 600 without extra tracking); navigation rail with the same indicator on wide screens; on the wall panel a sidebar list where the current room is a full Hearth Terracotta pill with white text.
 
+## Centar (the hub's web pages)
+
+The hub (`hub/web/`) wears its own look, chosen by the owner: clear dark glass over one photograph, a mountain lake at dusk. The app keeps "The Lit Room".
+
+- **The picture** (`background.webp`) stands still while the page scrolls, darkened towards the top where titles lie on it directly; at 60% brightness on the wall screen.
+- **Glass:** panels, home cards, wall tiles and the floating bar are a tint (`--card`), a 14px blur and a rim of light (`--rim`). In Chromium the edge of the bar and of smaller panels also bends the picture (`glass.js`); large ones stay frosted, because bending is slow without a graphics card.
+- **Text** is white or `--muted` on the tint, never straight on the picture without a shadow. Status colors keep their meaning, with an icon and a word.
+- **Fallbacks:** less transparency asked for, or no `backdrop-filter`, gives solid panels.
+
 ## Do's and Don'ts
 
 ### Do:

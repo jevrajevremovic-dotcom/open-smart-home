@@ -500,6 +500,7 @@ class Hub {
       'js' => 'text/javascript; charset=utf-8',
       'ttf' => 'font/ttf',
       'svg' => 'image/svg+xml',
+      'webp' => 'image/webp',
       'txt' => 'text/plain; charset=utf-8',
       _ => 'application/octet-stream',
     };
@@ -507,7 +508,9 @@ class Hub {
       ..set('content-type', type)
       ..set(
         'cache-control',
-        name.endsWith('.ttf') ? 'public, max-age=86400' : 'no-cache',
+        name.endsWith('.ttf') || name.endsWith('.webp')
+            ? 'public, max-age=86400'
+            : 'no-cache',
       );
     await r.response.addStream(file.openRead());
     await r.response.close();

@@ -1,4 +1,4 @@
-/* Open Smart Home hub. Tokens from DESIGN.md ("The Lit Room"). */
+/* Open Smart Home hub: glass panels over a photograph (DESIGN.md, "Centar"). */
 
 @font-face {
   font-family: 'Atkinson Hyperlegible Next';
@@ -14,39 +14,46 @@
 }
 
 :root {
-  --accent: #A94C17;
-  --on-accent: #FFFFFF;
-  --wash: #FFE2CC;
-  --on-wash: #4A2006;
-  --page: #F5F1EB;
-  --card: #FFFFFF;
-  --oat: #EFEAE3;
-  --oat-deep: #E9E3DB;
-  --line: #E2DBD1;
-  --pebble: #9C9286;
-  --sand: #F1E4D6;
-  --ink: #26221E;
-  --muted: #6B6258;
-  --ok: #1B7F3B;
-  --warning: #B45F06;
-  --critical: #BA1A1A;
-  --unavailable: #7B7570;
-  --ok-wash: #DDF1E3;
-  --warning-wash: #FCE9D2;
-  --critical-wash: #FBDCD8;
+  --accent: #FFB27A;
+  --on-accent: #2E1503;
+  --wash: rgb(255 190 140 / 0.24);
+  --on-wash: #FFE2CC;
+  --page: #1B1411;
+  /* Clear glass over the photograph, and a panel's tint: dark enough for
+     white text wherever the picture is at its brightest. */
+  --card: rgb(28 21 20 / 0.48);
+  --solid: #2C2320;
+  --oat: rgb(255 255 255 / 0.10);
+  --oat-deep: rgb(255 255 255 / 0.22);
+  --line: rgb(255 255 255 / 0.18);
+  --pebble: rgb(255 255 255 / 0.42);
+  --sand: rgb(255 255 255 / 0.10);
+  --ink: #FFFFFF;
+  --muted: #DDD3CC;
+  --ok: #7DDB97;
+  --warning: #FFB866;
+  --critical: #FFB4AB;
+  --unavailable: #C4BBB4;
+  --ok-wash: rgb(60 190 110 / 0.22);
+  --warning-wash: rgb(255 170 70 / 0.22);
+  --critical-wash: rgb(255 90 80 / 0.28);
+  --frost: blur(14px) saturate(1.7);
+  /* Light along the upper rim, a fainter one below, a soft shadow. */
+  --rim: inset 0 1px 0 rgb(255 255 255 / 0.42), inset 1px 0 0 rgb(255 255 255 / 0.14),
+    inset -1px 0 0 rgb(255 255 255 / 0.10), inset 0 -1px 0 rgb(255 255 255 / 0.18),
+    0 10px 30px rgb(0 0 0 / 0.26);
   --r-field: 16px;
   --r-tile: 18px;
   --r-card: 24px;
   --r-dialog: 28px;
   --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
-  background: var(--page);
   color: var(--ink);
   font: 400 16px/1.5 var(--font);
   letter-spacing: 0.1px;
@@ -89,7 +96,7 @@ a { color: var(--accent); }
 .btn.primary:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
 .btn.text { border-color: transparent; padding: 0 16px; min-width: 48px; }
 .btn.danger { color: var(--critical); }
-.btn.danger.primary { background: var(--critical); border-color: var(--critical); color: #fff; }
+.btn.danger.primary { background: var(--critical); border-color: var(--critical); color: #3B0906; }
 .btn[disabled] { opacity: 0.5; cursor: default; }
 .btn.tonal { background: var(--wash); color: var(--on-wash); border-color: transparent; }
 .btn.tonal:hover { background: color-mix(in oklab, var(--wash) 85%, var(--accent)); }
@@ -100,7 +107,7 @@ a { color: var(--accent); }
 
 .topbar {
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 12px 24px; background: var(--page);
+  padding: 6px 8px 6px 24px;
 }
 .brand { font-weight: 600; font-size: 18px; margin-right: 8px; }
 .nav { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -124,7 +131,7 @@ main.narrow { max-width: 560px; padding-top: 10vh; }
 .card h2 { margin-bottom: 12px; }
 .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .card-head h2 { margin: 0; }
-.notice { border: 1px solid var(--line); background: transparent; border-radius: var(--r-field); padding: 14px 16px; }
+.notice { border: 1px solid var(--line); background: var(--card); border-radius: var(--r-field); padding: 14px 16px; }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .columns { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
@@ -152,7 +159,7 @@ main.narrow { max-width: 560px; padding-top: 10vh; }
 }
 .status .icon { width: 18px; height: 18px; }
 .status.ok { background: var(--ok-wash); color: var(--ok); }
-.status.attention { background: var(--warning-wash); color: #8A4700; }
+.status.attention { background: var(--warning-wash); color: var(--warning); }
 .status.down { background: var(--critical-wash); color: var(--critical); }
 .status.unknown { background: var(--oat); color: var(--muted); }
 
@@ -170,7 +177,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600;
 label.field .hint { font-weight: 400; color: var(--muted); font-size: 13px; line-height: 18px; }
 input, select, textarea {
   font: 400 16px/1.5 var(--font); color: var(--ink);
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-field);
+  background: rgb(255 255 255 / 0.09); border: 1px solid var(--line); border-radius: var(--r-field);
   min-height: 52px; padding: 12px 16px; width: 100%;
 }
 textarea { min-height: 96px; resize: vertical; }
@@ -182,9 +189,11 @@ input:focus, select:focus, textarea:focus { outline: none; border: 2px solid var
 
 dialog {
   border: 0; border-radius: var(--r-dialog); padding: 24px; width: min(560px, calc(100vw - 32px));
-  background: var(--card); color: var(--ink);
+  background: rgb(38 28 26 / 0.78); color: var(--ink);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: var(--rim);
 }
-dialog::backdrop { background: rgb(38 34 30 / 0.45); }
+dialog::backdrop { background: rgb(10 6 5 / 0.5); }
 dialog h2 { margin-bottom: 12px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
@@ -206,7 +215,7 @@ pre.report {
 
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  background: #3A332D; color: #fff; padding: 14px 20px; border-radius: 16px;
+  background: var(--solid); color: #fff; padding: 14px 20px; box-shadow: var(--rim); border-radius: 16px;
   font-size: 14px; max-width: calc(100vw - 32px); z-index: 10;
 }
 .toast:empty { display: none; }
@@ -217,16 +226,8 @@ pre.report {
 /* ================================================================ the wall screen */
 
 body.screen {
-  --page: #100E0B;
-  --card: #1F1C19;
+  --card: rgb(24 18 17 / 0.62);
   --raised: #2F2C29;
-  --ink: #F2F0EC;
-  --muted: #B8AFA4;
-  --accent: #FFB27A;
-  --ok: #7DDB97;
-  --warning: #FFB866;
-  --critical: #FFB4AB;
-  color-scheme: dark;
   overflow: hidden;
   height: 100vh;
   font-size: clamp(18px, 1.45vw, 34px);
@@ -273,8 +274,6 @@ body.screen {
   background: var(--card); border-radius: var(--r-card); padding: 1em 1.2em;
   display: flex; flex-direction: column; gap: 0.5em; position: relative; overflow: hidden;
 }
-.wall-tile.down { box-shadow: inset 0.35em 0 0 var(--critical); }
-.wall-tile.attention { box-shadow: inset 0.35em 0 0 var(--warning); }
 .wall-tile .top { display: flex; align-items: center; gap: 0.6em; }
 .wall-tile .top .icon { width: 1.5em; height: 1.5em; }
 .wall-tile.down .top { color: var(--critical); }
@@ -330,8 +329,9 @@ body.screen:not(.pointer) { cursor: none; }
 .account .menu {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 240px;
   display: flex; flex-direction: column; align-items: stretch; gap: 2px;
-  background: var(--card); border-radius: var(--r-field); padding: 12px;
-  box-shadow: 0 8px 24px rgb(38 34 30 / 0.16);
+  background: rgb(38 28 26 / 0.86); border-radius: var(--r-field); padding: 12px;
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--rim);
 }
 .account .menu p { padding: 4px 16px 8px; }
 .account .menu .btn { justify-content: flex-start; }
@@ -392,3 +392,79 @@ select.compact { width: auto; min-width: 180px; }
 .columns > .card + .card { margin-top: 0; }
 .icon.more { color: var(--muted); margin-top: 4px; }
 .ticket[open] .icon.more { transform: rotate(180deg); }
+
+/* ================================================================ glass */
+
+/* The photograph stays put while the page scrolls over it. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1;
+  /* Darker towards the top, where titles lie on the bare picture. */
+  background: linear-gradient(rgb(20 12 10 / 0.44) 35%, rgb(20 12 10 / 0.08) 75%),
+    #1B1411 url('/static/background.webp') center / cover;
+}
+/* On the wall all day: dimmer, so the tiles carry the room. */
+body.screen::before { filter: brightness(0.6); }
+
+/* The glass is a layer behind the content, not the panel itself: menus
+   inside a panel can then be glass too. */
+.topbar, .card, .home-card, .wall-tile { position: relative; isolation: isolate; }
+:is(.topbar, .card, .home-card, .wall-tile)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  pointer-events: none; background: var(--card); box-shadow: var(--rim);
+  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+}
+/* The frost thins out so that the bent rim shows (see glass.js). */
+[style*='--lens']::before { backdrop-filter: blur(5px) var(--lens) saturate(1.7) !important; }
+.card, .home-card, .wall-tile { background: none; }
+.lenses { position: absolute; }
+
+.topbar {
+  position: sticky; top: 12px; z-index: 4; border-radius: 999px;
+  width: calc(100% - 48px); max-width: 1232px; margin: 12px auto 0;
+}
+.topbar::before { background: rgb(28 21 20 / 0.55); }
+
+.home-card { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.home-card:hover { box-shadow: none; transform: translateY(-3px); }
+.home-card:hover::before { background: rgb(52 39 35 / 0.6); }
+.btn { transition: background-color 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.btn:active { transform: scale(0.97); }
+.btn.primary, .btn.tonal, .nav a[aria-current='page'] { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.12); }
+.chip { box-shadow: var(--rim); }
+.wall-counts .count, .wall-ok .pill { background: rgb(24 18 17 / 0.72); }
+
+main > .muted, .page-head .muted, .on-call { color: var(--ink); text-shadow: 0 1px 3px rgb(0 0 0 / 0.55); }
+.page-head h1 { text-shadow: 0 1px 8px rgb(0 0 0 / 0.45); }
+main > .btn.text, .page-head a:not(.primary), .page-head .btn.text { color: var(--on-wash); text-shadow: 0 1px 3px rgb(0 0 0 / 0.55); }
+.page-head .btn:not(.primary):not(.text), .page-head .status { background: var(--card); }
+
+select option { background: var(--solid); color: var(--ink); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+::selection { background: rgb(255 178 122 / 0.4); }
+html { accent-color: var(--accent); scrollbar-color: rgb(255 255 255 / 0.35) transparent; }
+img.qr { border: 12px solid #fff; box-sizing: content-box; }
+
+@media (max-width: 600px) {
+  .page-head select.compact { margin-left: 0; }
+  .topbar {
+    position: relative; top: 0; border-radius: 28px;
+    width: calc(100% - 24px); padding: 8px 8px 8px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-card, .btn { transition: none; }
+  .home-card:hover, .btn:active { transform: none; }
+}
+/* Asked for less transparency, or no glass in this browser: solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --card: #2C2320; --frost: none; }
+  .topbar::before, dialog, .account .menu { background: #2C2320; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --card: rgb(36 28 26 / 0.94); }
+  .topbar::before, dialog, .account .menu { background: #2C2320; }
+}
+
+/* Seen from across the room: a home that is down has a bright outline. */
+.wall-tile.down::before { box-shadow: inset 0 0 0 0.16em var(--critical); }
+.wall-tile.attention::before { box-shadow: inset 0 0 0 0.08em rgb(255 184 102 / 0.6); }

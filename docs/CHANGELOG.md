@@ -11,6 +11,7 @@
 - Centar: serviser može da vidi samo dodeljene kuće, pojedinačno ili po regionu.
 - Centar: prijave kvarova sa rokovima iz ugovora; kad kuća padne, prijava se otvara sama. Uz to istorija dostupnosti po danima i mesecima, i u mesečnom izveštaju.
 - Centar: portal za klijenta (stanje kuće, ugovor, izveštaj, prijava kvara, odobravanje radnji na daljinu), po želji na posebnom portu bez dela za zaposlene.
+- Centar: novi izgled, stakleni paneli preko fotografije planinskog jezera, na svim stranama i na ekranu za zid.
 - Centar: `tool/demo.dart` pokreće centar sa izmišljenim kućama, za razgledanje.
 - Kiosk: zvuk uz kritičan alarm (ponavlja se dok neko ne potvrdi), crvena traka dok opasnost traje i podsetnik posle 10 minuta.
 - Kiosk: ekran mirovanja pokazuje kad nema veze sa serverom i od kada su podaci.

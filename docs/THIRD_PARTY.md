@@ -31,3 +31,5 @@ Aplikacija koristi sledeće pakete sa [pub.dev](https://pub.dev) (direktne zavis
 | [webview_flutter](https://pub.dev/packages/webview_flutter) | 4.14.1 | BSD-3-Clause |
 
 Uz to: Flutter SDK (BSD-3-Clause), Android biblioteke `androidx` i `play-services-home` (Apache-2.0 / Google APIs ToS za Play services) i ikonice Material Icons (Apache-2.0).
+
+Pozadina centra (`hub/web/background.webp`): fotografija „[Mountain Lake Sunset](https://commons.wikimedia.org/wiki/File:Mountain_Lake_Sunset.jpg)”, 420 Photography, CC0 (javno vlasništvo), smanjena.

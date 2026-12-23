@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -100,7 +101,7 @@ class _AiAutomationScreenState extends ConsumerState<AiAutomationScreen> {
     if (api == null) return;
     setState(() => _busy = true);
     try {
-      final id = 'osh_ai_${DateTime.now().millisecondsSinceEpoch}';
+      final id = 'osh_ai_${clock.now().millisecondsSinceEpoch}';
       await api.saveAutomation(id, draft.config);
       if (!mounted) return;
       ScaffoldMessenger.of(context)

@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 /// Mock entities in Home Assistant's wire format (`GET /api/states`).
 ///
 /// Attribute names and `supported_features` bit values follow Home
@@ -335,10 +337,7 @@ List<Map<String, Object?>> buildMockStates(DateTime now) {
     }),
     e(
       'sensor.backup_last_successful_automatic_backup',
-      DateTime.now()
-          .subtract(const Duration(hours: 20))
-          .toUtc()
-          .toIso8601String(),
+      clock.now().subtract(const Duration(hours: 20)).toUtc().toIso8601String(),
       {
         'friendly_name': 'Backup – poslednji uspešan automatski backup',
         'device_class': 'timestamp',

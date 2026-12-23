@@ -528,6 +528,7 @@ abstract final class AppTheme {
           text.labelMedium?.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0,
+            fontSize: 11.5,
           ),
         ),
       ),

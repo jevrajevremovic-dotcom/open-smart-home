@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +53,7 @@ void main() {
   testWidgets('kiosk: one card for the air fryer, its parts on the right', (
     tester,
   ) async {
-    final now = DateTime.now();
+    final now = clock.now();
     String ts() => now.toUtc().toIso8601String();
     Map<String, Object?> state(
       String id,

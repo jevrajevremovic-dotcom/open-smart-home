@@ -1,5 +1,3 @@
-import '../../core/widgets/responsive.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -9,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
+import '../../core/widgets/responsive.dart';
 import '../authentication/application/session_controller.dart';
 import '../devices/application/device_providers.dart';
 import '../devices/domain/device_command.dart';

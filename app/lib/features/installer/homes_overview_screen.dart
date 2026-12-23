@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +30,7 @@ class HomesOverviewScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final homes = ref.watch(homesOverviewProvider);
-    final now = DateTime.now();
+    final now = clock.now();
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.homesOverviewTitle),

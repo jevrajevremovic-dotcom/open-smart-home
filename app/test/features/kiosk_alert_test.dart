@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
@@ -14,7 +15,7 @@ void main() {
   ) async {
     // Server time only moves forward (the app ignores older updates): it
     // starts half an hour back, so the door can open "15 minutes ago".
-    var now = DateTime.now().subtract(const Duration(minutes: 30));
+    var now = clock.now().subtract(const Duration(minutes: 30));
     void tick() => now = now.add(const Duration(seconds: 10));
     final server = MockHomeAssistantServer(
       clock: () => now,
@@ -70,7 +71,7 @@ void main() {
     await settle(tester, 2);
 
     // A door opened 15 minutes ago (default limit 10).
-    now = DateTime.now().subtract(const Duration(minutes: 15));
+    now = clock.now().subtract(const Duration(minutes: 15));
     server.setStateForTest('binary_sensor.front_door', 'on');
     await tester.pump(const Duration(seconds: 31));
     await settle(tester, 3);
@@ -82,7 +83,7 @@ void main() {
     expect(find.byKey(const Key('kioskAlertOpen')), findsNothing);
 
     // A window opened just now: nothing yet.
-    now = DateTime.now();
+    now = clock.now();
     server.setStateForTest('binary_sensor.bedroom_window', 'on');
     await tester.pump(const Duration(seconds: 31));
     await settle(tester, 3);

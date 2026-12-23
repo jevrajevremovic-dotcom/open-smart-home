@@ -1,17 +1,18 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../integrations/home_assistant/models/ha_history.dart';
 import '../../authentication/application/session_controller.dart';
 import '../domain/device_kind.dart';
 import '../domain/smart_home_device.dart';
 import 'device_presentation.dart';
-import '../../../core/widgets/skeleton.dart';
 
 enum HistoryRange {
   day(Duration(hours: 24)),
@@ -25,7 +26,7 @@ final deviceHistoryProvider = FutureProvider.autoDispose
     .family<List<HaHistoryPoint>, (String, HistoryRange)>((ref, key) async {
       final api = ref.watch(homeAssistantApiProvider);
       if (api == null) return const [];
-      final end = DateTime.now();
+      final end = clock.now();
       return api.fetchHistory(key.$1, end.subtract(key.$2.span), end);
     });
 
@@ -33,7 +34,7 @@ final deviceLogbookProvider = FutureProvider.autoDispose
     .family<List<HaLogbookEntry>, String>((ref, entityId) async {
       final api = ref.watch(homeAssistantApiProvider);
       if (api == null) return const [];
-      final end = DateTime.now();
+      final end = clock.now();
       return api.fetchLogbook(
         entityId,
         end.subtract(const Duration(hours: 24)),
@@ -443,7 +444,7 @@ class StateTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final end = DateTime.now();
+    final end = clock.now();
     final start = end.subtract(range.span);
     final total = end.difference(start).inMilliseconds;
     final fmt = range == HistoryRange.day

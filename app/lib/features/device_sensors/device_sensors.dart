@@ -289,7 +289,7 @@ class _DeviceSensorsHostState extends ConsumerState<DeviceSensorsHost> {
 final deviceBatteryEntityProvider = Provider<String?>((ref) {
   final registration = ref.watch(haPushProvider).value;
   if (registration == null) return null;
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final prefix = '${registration.deviceName} ';
   return devices.values
       .where(

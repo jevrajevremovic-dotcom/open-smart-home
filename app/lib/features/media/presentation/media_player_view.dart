@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -142,7 +143,7 @@ class _MediaPlayerViewState extends ConsumerState<MediaPlayerView> {
     final onAccent = tint ?? theme.colorScheme.onPrimary;
 
     final duration = s.mediaDuration;
-    final position = s.positionAt(DateTime.now());
+    final position = s.positionAt(clock.now());
     final canSeek = d.supports(Capability.mediaSeek) && on;
     final subtitle = [
       ?s.mediaArtist,

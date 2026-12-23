@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -81,7 +82,7 @@ class _KioskMediaPanelState extends ConsumerState<KioskMediaPanel> {
     const fg = Colors.white;
     final muted = Colors.white.withValues(alpha: 0.75);
     final duration = s.mediaDuration;
-    final position = s.positionAt(DateTime.now());
+    final position = s.positionAt(clock.now());
     Future<bool> run(DeviceCommand c) => runDeviceCommand(context, ref, d, c);
 
     Widget art(double size) => GestureDetector(

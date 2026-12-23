@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -119,7 +120,7 @@ final cameraSnapshotsProvider = FutureProvider.autoDispose
       } on Object {
         return const []; // no pictures yet: HA makes the folder with the first
       }
-      final now = DateTime.now();
+      final now = clock.now();
       final all = [
         if (folder case {'children': final List<Object?> children})
           for (final c in children)

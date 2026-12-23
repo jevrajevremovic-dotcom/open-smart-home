@@ -11,6 +11,17 @@
 - Kiosk: zvuk uz kritičan alarm (ponavlja se dok neko ne potvrdi), crvena traka dok opasnost traje i podsetnik posle 10 minuta.
 - Kiosk: ekran mirovanja pokazuje kad nema veze sa serverom i od kada su podaci.
 - Zaključana aplikacija se više ne vidi u spisku skorašnjih aplikacija.
+- Kiosk: velika tastatura za PIN na ekranu; u sobi dugmad „sva svetla” i istorija temperature.
+
+### Promenjeno
+
+- Kiosk: sobe su više u bočnoj traci, „Pitaj ili traži” je uvek na dnu, pločice su iste visine, tekst je krupniji, termostat manji.
+- Telefon: sobe su bliže vrhu početnog ekrana (prazni favoriti se ne prikazuju), a „Pitaj” je u gornjoj traci umesto preko kartica.
+- Tablet: kratke grupe uređaja u sobi stoje jedna pored druge.
+- Kartica sobe kaže koliko problema ima umesto trougla bez objašnjenja.
+- Energija: pločice u redu su iste širine i visine.
+- Prijava: „Zapamti me” je iznad dugmeta.
+- Spiskovi uređaja se ne računaju ponovo na svako očitavanje, samo kad se promeni sastav doma.
 
 ### Ispravljeno
 

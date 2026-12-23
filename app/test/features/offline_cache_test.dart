@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -68,7 +70,7 @@ void main() {
     test('cached states map to the same devices as live ones', () {
       final server = MockHomeAssistantServer();
       final home = CachedHome.tryFromJson(
-        cachedFrom(server, DateTime.now()).toJson(),
+        cachedFrom(server, clock.now()).toJson(),
       )!;
       final registries = HaRegistries.parse(
         areas: home.areas,

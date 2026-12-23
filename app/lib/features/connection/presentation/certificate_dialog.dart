@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -35,7 +36,7 @@ class _CertificateDialogState extends State<_CertificateDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cert = widget.certificate;
-    final expired = cert.isExpiredAt(DateTime.now());
+    final expired = cert.isExpiredAt(clock.now());
     final date = DateFormat.yMMMd(
       Localizations.localeOf(context).toLanguageTag(),
     );

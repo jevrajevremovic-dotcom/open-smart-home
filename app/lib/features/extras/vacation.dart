@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -120,7 +121,7 @@ class VacationController extends Notifier<VacationState> {
     }
     await _save(
       VacationState(
-        since: DateTime.now(),
+        since: clock.now(),
         temperatures: temperatures,
         simulationWasOff: simulation && simWasOff,
       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -9,19 +10,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_info.dart';
 import '../../app/localization/l10n.dart';
+import '../../app/router/app_router.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/storage/credential_store.dart';
-import '../../app/router/app_router.dart';
 import '../../integrations/home_assistant/websocket/ha_websocket_manager.dart';
-import '../devices/application/device_providers.dart';
-import '../kiosk/application/kiosk_controller.dart';
 import '../alerts/alert_notifications.dart';
 import '../assist/application/voice_providers.dart';
-import '../settings/application/appearance_controllers.dart';
 import '../authentication/application/session_controller.dart';
+import '../devices/application/device_providers.dart';
+import '../kiosk/application/kiosk_controller.dart';
 import '../recipes/recipes.dart' show escalationTag;
+import '../settings/application/appearance_controllers.dart';
 
 /// This app registered with Home Assistant's `mobile_app` integration
 /// (documented native app API), so automations can send it messages with
@@ -569,7 +570,7 @@ class AnnouncementController extends Notifier<(String, DateTime)?> {
   @override
   (String, DateTime)? build() => null;
 
-  void announce(String text) => state = (text, DateTime.now());
+  void announce(String text) => state = (text, clock.now());
 }
 
 final announcementProvider =

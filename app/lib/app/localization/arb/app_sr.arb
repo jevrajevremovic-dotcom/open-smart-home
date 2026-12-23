@@ -13,7 +13,7 @@
   "back": "Nazad",
   "cancel": "Otkaži",
   "continueAction": "Nastavi",
-  "serverAddressTitle": "Povezivanje sa Home Assistantom",
+  "serverAddressTitle": "Vaš Home Assistant",
   "serverAddressIntro": "Unesite adresu vašeg Home Assistant servera, na primer onu koju kod kuće otvarate u pregledaču.",
   "serverAddressLabel": "Adresa servera",
   "serverAddressHint": "homeassistant.local:8123",
@@ -1779,5 +1779,6 @@
   "offerPriceLines": "Stavke: „naziv; cena”, jedna po redu",
   "offerPriceLinesHint": "Npr. „Home Assistant server; 25000” ili „Senzor vrata; 1500”. Cene upisujete vi.",
   "offerHourly": "Sat rada",
-  "offerMonthlyLabel": "Održavanje mesečno"
+  "offerMonthlyLabel": "Održavanje mesečno",
+  "roomNeedsLook": "{count, plural, one{{count} problem} few{{count} problema} other{{count} problema}}"
 }

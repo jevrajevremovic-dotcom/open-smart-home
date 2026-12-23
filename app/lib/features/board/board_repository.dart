@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -128,7 +129,7 @@ class BoardRepository {
     final api = _ref.read(homeAssistantApiProvider);
     if (api == null) throw const AppFailure(FailureKind.webSocket);
     final png = await encodeBoardPng(page);
-    final savedAt = DateTime.now().millisecondsSinceEpoch;
+    final savedAt = clock.now().millisecondsSinceEpoch;
     final id = await api.uploadImage(
       png,
       BoardImage.fileName(page.id, savedAt),

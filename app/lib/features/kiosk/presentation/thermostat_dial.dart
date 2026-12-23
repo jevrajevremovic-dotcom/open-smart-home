@@ -17,7 +17,7 @@ import '../../favorites/application/favorites_controller.dart';
 /// Thermostat shown on the kiosk: a favorite one if there is any,
 /// otherwise the first by name. `null` = no climate device in the home.
 final kioskThermostatIdProvider = Provider<String?>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final favorites = ref.watch(favoritesProvider);
   bool isClimate(SmartHomeDevice d) =>
       (d.kind == DeviceKind.climate || d.kind == DeviceKind.thermostat) &&

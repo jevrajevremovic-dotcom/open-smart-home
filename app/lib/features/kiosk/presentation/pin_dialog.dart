@@ -161,29 +161,58 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
     });
   }
 
+  static const _maxLength = 8;
+
+  void _key(String digit) {
+    if (_busy || _controller.text.length >= _maxLength) return;
+    HapticFeedback.selectionClick().ignore();
+    _controller.text += digit;
+    if (_error != null) setState(() => _error = null);
+  }
+
+  void _backspace() {
+    final text = _controller.text;
+    if (_busy || text.isEmpty) return;
+    HapticFeedback.selectionClick().ignore();
+    _controller.text = text.substring(0, text.length - 1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.pin_outlined),
       title: Text(widget.title),
-      content: TextField(
-        key: const Key('pinField'),
-        controller: _controller,
-        autofocus: true,
-        obscureText: true,
-        keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(8),
-        ],
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 28, letterSpacing: 12),
-        decoration: InputDecoration(
-          helperText: widget.helper,
-          errorText: _error,
+      content: SizedBox(
+        width: 296,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('pinField'),
+              controller: _controller,
+              autofocus: true,
+              obscureText: true,
+              // Large keys of our own; a real keyboard still works.
+              keyboardType: TextInputType.none,
+              showCursor: false,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(_maxLength),
+              ],
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 28, letterSpacing: 12),
+              decoration: InputDecoration(
+                helperText: widget.helper,
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 12),
+            PinPad(onDigit: _key, onBackspace: _backspace),
+          ],
         ),
-        onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
@@ -194,6 +223,66 @@ class _PinEntryDialogState extends State<PinEntryDialog> {
           key: const Key('pinSubmit'),
           onPressed: _busy ? null : _submit,
           child: Text(l10n.confirm),
+        ),
+      ],
+    );
+  }
+}
+
+/// Digits big enough to hit standing at a wall panel. Not read back by
+/// colour or position: a press looks the same for every digit.
+class PinPad extends StatelessWidget {
+  const PinPad({super.key, required this.onDigit, required this.onBackspace});
+
+  final ValueChanged<String> onDigit;
+  final VoidCallback onBackspace;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget cell({String? digit}) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: SizedBox(
+          height: 60,
+          child: digit == null
+              ? IconButton(
+                  key: const Key('pinBackspace'),
+                  tooltip: MaterialLocalizations.of(context)
+                      .deleteButtonTooltip,
+                  onPressed: onBackspace,
+                  icon: const Icon(Icons.backspace_outlined),
+                )
+              : FilledButton.tonal(
+                  key: ValueKey('pinKey-$digit'),
+                  style: FilledButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: () => onDigit(digit),
+                  child: Text(
+                    digit,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final row in ['123', '456', '789'])
+          Row(children: [for (final d in row.split('')) cell(digit: d)]),
+        Row(
+          children: [
+            const Expanded(child: SizedBox()),
+            cell(digit: '0'),
+            cell(),
+          ],
         ),
       ],
     );

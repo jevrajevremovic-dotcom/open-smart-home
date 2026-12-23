@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,7 +89,7 @@ void main() {
     tester,
   ) async {
     // A window around now, whatever time the test runs.
-    final now = DateTime.now();
+    final now = clock.now();
     final m = now.hour * 60 + now.minute;
     await start(
       tester,
@@ -112,7 +113,7 @@ void main() {
   });
 
   testWidgets('night: red clock, first tap is the night light', (tester) async {
-    final now = DateTime.now();
+    final now = clock.now();
     final m = now.hour * 60 + now.minute;
     final container = await start(
       tester,

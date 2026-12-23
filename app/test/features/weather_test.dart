@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -199,7 +200,7 @@ void main() {
           200,
           {
             'properties': {
-              'timeseries': [metEntry(DateTime.now())],
+              'timeseries': [metEntry(clock.now())],
             },
           },
         ),

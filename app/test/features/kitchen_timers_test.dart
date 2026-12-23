@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,7 +104,7 @@ void main() {
         .read(kitchenTimersProvider.notifier)
         .start(
           const Duration(minutes: 3),
-          now: DateTime.now().subtract(const Duration(minutes: 3)),
+          now: clock.now().subtract(const Duration(minutes: 3)),
         );
     await tester.pump(const Duration(seconds: 2));
     await settle(tester, 2);

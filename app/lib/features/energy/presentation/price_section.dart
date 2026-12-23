@@ -1,12 +1,12 @@
-import '../../../core/widgets/card_chips.dart';
-
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../application/electricity_prices.dart';
 import 'energy_chart.dart';
 
@@ -33,7 +33,7 @@ class _ElectricityPriceSectionState
     final theme = Theme.of(context);
     final prices = ref.watch(electricityPricesProvider).value;
     if (prices == null) return const SizedBox.shrink();
-    final now = DateTime.now();
+    final now = clock.now();
     final hm = DateFormat.Hm(locale);
     // Shown per hour (15-minute prices averaged), from this hour on.
     final hourStart = DateTime(now.year, now.month, now.day, now.hour);

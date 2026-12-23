@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/utils/value_list.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../integrations/home_assistant/models/ha_calendar.dart';
 import '../../calendar/application/calendar_providers.dart';
@@ -13,8 +14,8 @@ import '../../dashboard/application/home_summaries.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/data/home_state_repository.dart' show SyncStatus;
 import '../../devices/domain/capability.dart';
-import '../../devices/domain/device_kind.dart';
 import '../../devices/domain/device_command.dart';
+import '../../devices/domain/device_kind.dart';
 import '../../devices/domain/smart_home_device.dart';
 import '../../devices/presentation/device_actions.dart';
 import '../../devices/presentation/device_presentation.dart';
@@ -25,9 +26,9 @@ import '../../todo/todo_lists.dart';
 import '../../weather/application/weather_providers.dart';
 import '../../weather/presentation/weather_labels.dart';
 import '../application/kiosk_controller.dart';
+import '../application/kiosk_now.dart';
 import '../data/kiosk_settings.dart';
 import 'glass.dart' show kioskPhotoStoreProvider;
-import '../application/kiosk_now.dart';
 
 /// Text on black, readable across a room (the screen itself is dimmed by
 /// the always-on brightness, so the text stays near white).
@@ -512,16 +513,20 @@ class _OnNow extends ConsumerWidget {
     final lightsOn = ref.watch(
       dashboardSummaryProvider.select((s) => s.lightsOn),
     );
-    final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
-    final climate = [
-      for (final d in devices.values)
-        if (d.available &&
-            (d.kind == DeviceKind.thermostat || d.kind == DeviceKind.climate) &&
-            d.state.hvacMode != null &&
-            d.state.hvacMode != 'off' &&
-            d.state.targetTemperature != null)
-          d,
-    ];
+    final climate = ref.watch(
+      homeSnapshotProvider.select(
+        (s) => ValueList([
+          for (final d in s.devices.values)
+            if (d.available &&
+                (d.kind == DeviceKind.thermostat ||
+                    d.kind == DeviceKind.climate) &&
+                d.state.hvacMode != null &&
+                d.state.hvacMode != 'off' &&
+                d.state.targetTemperature != null)
+              d,
+        ]),
+      ),
+    );
     final playingId = ref.watch(nowPlayingIdProvider);
     final playing = playingId == null
         ? null

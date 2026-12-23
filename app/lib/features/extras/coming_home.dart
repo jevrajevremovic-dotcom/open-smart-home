@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -115,7 +116,7 @@ class ComingHomeController extends Notifier<ComingHome> {
         data: {
           'notification_id':
               '${FamilyMessage.prefix}${FamilyMessage.everyone}_'
-              '${DateTime.now().millisecondsSinceEpoch}',
+              '${clock.now().millisecondsSinceEpoch}',
           'message': name == null
               ? l10n.comingHomeMessageNoName
               : l10n.comingHomeMessage(name),

@@ -1,10 +1,9 @@
-import '../../../core/widgets/card_chips.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../../devices/application/device_groups.dart';
 import '../../devices/domain/device_command.dart';
 import '../../devices/domain/device_kind.dart';

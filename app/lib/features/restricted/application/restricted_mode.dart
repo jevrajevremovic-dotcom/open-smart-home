@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -196,7 +197,7 @@ final guestExpiredProvider = Provider<bool>((ref) {
   final s = ref.watch(restrictedModeProvider);
   final until = s.until;
   if (!s.enabled || until == null) return false;
-  final left = until.difference(DateTime.now());
+  final left = until.difference(clock.now());
   if (left <= Duration.zero) return true;
   final timer = Timer(left, ref.invalidateSelf);
   ref.onDispose(timer.cancel);

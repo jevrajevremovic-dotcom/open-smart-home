@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/time_picker.dart';
 import '../../devices/application/device_providers.dart';
 import '../application/kiosk_controller.dart';
 import '../data/kiosk_settings.dart';
-import '../../../core/widgets/time_picker.dart';
 
 /// Kiosk brightness options: lower at night, minimum on the screensaver.
 class NightBrightnessSettings extends ConsumerWidget {
@@ -15,7 +15,7 @@ class NightBrightnessSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lights =
         ref
-            .watch(homeSnapshotProvider.select((s) => s.devices))
+            .watch(deviceCatalogProvider)
             .values
             .where((d) => d.kind.isLight)
             .toList()

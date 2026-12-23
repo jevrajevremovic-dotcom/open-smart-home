@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -52,11 +53,7 @@ class MetNorwayClient implements LocationWeatherService {
           'lon': roundCoordinate(longitude),
         },
       );
-      return parseMetForecast(
-        response.data,
-        now: DateTime.now(),
-        source: source,
-      );
+      return parseMetForecast(response.data, now: clock.now(), source: source);
     } on DioException catch (e) {
       throw mapDioException(e);
     }

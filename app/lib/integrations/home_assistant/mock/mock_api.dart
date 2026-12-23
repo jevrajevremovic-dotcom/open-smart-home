@@ -352,7 +352,7 @@ class MockHaAuthClient implements HaAuthClient {
     required String state,
   }) {
     final code =
-        'mock-code-${DateTime.now().microsecondsSinceEpoch}-${server._nextAuthCode++}';
+        'mock-code-${clock.now().microsecondsSinceEpoch}-${server._nextAuthCode++}';
     return redirectUri.replace(queryParameters: {'code': code, 'state': state});
   }
 
@@ -369,7 +369,7 @@ class MockHaAuthClient implements HaAuthClient {
       );
     }
     final refresh =
-        'mock-refresh-${DateTime.now().microsecondsSinceEpoch}-${server._nextAuthCode++}';
+        'mock-refresh-${clock.now().microsecondsSinceEpoch}-${server._nextAuthCode++}';
     return OAuthTokenResponse(
       accessToken: 'mock-access-${server._nextAuthCode++}',
       expiresIn: server.accessTokenLifetime,

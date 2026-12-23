@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -52,7 +53,7 @@ class PairingState {
   final Set<String> knownDeviceIds;
   final Set<String> knownEntityIds;
 
-  bool get open => endsAt != null && endsAt!.isAfter(DateTime.now());
+  bool get open => endsAt != null && endsAt!.isAfter(clock.now());
   bool get started => knownEntityIds.isNotEmpty;
 }
 
@@ -75,7 +76,7 @@ class PairingController extends Notifier<PairingState> {
   bool get _isOpen =>
       _openBackend != null &&
       _openUntil != null &&
-      _openUntil!.isAfter(DateTime.now());
+      _openUntil!.isAfter(clock.now());
 
   @override
   PairingState build() {
@@ -113,10 +114,10 @@ class PairingController extends Notifier<PairingState> {
     try {
       await pairing.permit(backend, pairingWindow);
       _openBackend = backend;
-      _openUntil = DateTime.now().add(pairingWindow);
+      _openUntil = clock.now().add(pairingWindow);
       state = PairingState(
         backend: backend,
-        endsAt: DateTime.now().add(pairingWindow),
+        endsAt: clock.now().add(pairingWindow),
         knownDeviceIds: known.$1,
         knownEntityIds: known.$2,
       );

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,7 +16,7 @@ final roomTemperatureSensorProvider = Provider.family<String?, String?>((
   final ids = ref.watch(
     deviceIdsByRoomProvider.select((m) => m[roomId]?.toList() ?? const []),
   );
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final sensors = [
     for (final id in ids)
       if (devices[id] case final d?
@@ -34,7 +35,7 @@ final dayTrendProvider = FutureProvider.autoDispose
       final link = ref.keepAlive();
       final timer = Timer(const Duration(minutes: 15), link.close);
       ref.onDispose(timer.cancel);
-      final now = DateTime.now();
+      final now = clock.now();
       final points = await api.fetchHistory(
         entityId,
         now.subtract(const Duration(hours: 24)),

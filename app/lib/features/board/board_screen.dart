@@ -7,10 +7,10 @@ import 'package:intl/intl.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
-import '../kiosk/application/kiosk_controller.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_widgets.dart';
+import '../kiosk/application/kiosk_controller.dart';
 import 'board_canvas.dart';
 import 'board_page.dart';
 import 'board_repository.dart';

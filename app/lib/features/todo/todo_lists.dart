@@ -67,13 +67,20 @@ extension TodoFeatures on SmartHomeDevice {
 
 /// The home's to-do and shopping lists, shopping lists first.
 final todoListsProvider = Provider<List<SmartHomeDevice>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
-  return devices.values.where((d) => d.kind == DeviceKind.todoList).toList()
-    ..sort((a, b) {
-      int rank(SmartHomeDevice d) => d.id == 'todo.shopping_list' ? 0 : 1;
-      final r = rank(a).compareTo(rank(b));
-      return r != 0 ? r : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
+  final lists =
+      ref
+          .watch(deviceCatalogProvider)
+          .values
+          .where((d) => d.kind == DeviceKind.todoList)
+          .toList()
+        ..sort((a, b) {
+          int rank(SmartHomeDevice d) => d.id == 'todo.shopping_list' ? 0 : 1;
+          final r = rank(a).compareTo(rank(b));
+          return r != 0
+              ? r
+              : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+  return [for (final l in lists) ?ref.watch(deviceProvider(l.id))];
 });
 
 /// Items of one list, live: `todo/item/subscribe` pushes every change. On

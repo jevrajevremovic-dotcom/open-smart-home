@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,7 +21,7 @@ final habitSuggestionsProvider = FutureProvider<List<HabitSuggestion>>((
   if (api == null) return const [];
   final refresh = Timer(const Duration(hours: 6), ref.invalidateSelf);
   ref.onDispose(refresh.cancel);
-  final now = DateTime.now();
+  final now = clock.now();
   final entries = await api.fetchLogbook(
     null,
     now.subtract(const Duration(days: 14)),

@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/router/app_router.dart';
-
-import '../../devices/presentation/device_presentation.dart';
-
 import '../../../app/localization/l10n.dart';
+import '../../../app/router/app_router.dart';
 import '../../../core/utils/value_list.dart';
 import '../../../core/widgets/status_widgets.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/presentation/device_grid.dart';
+import '../../devices/presentation/device_presentation.dart';
 import '../../devices/presentation/stale_data_banner.dart';
 import '../../restricted/application/restricted_mode.dart';
 import '../application/favorites_controller.dart';
@@ -18,7 +16,7 @@ import '../application/favorites_controller.dart';
 /// Favorite ids that still exist on the server, in the user's order.
 final existingFavoritesProvider = Provider<ValueList<String>>((ref) {
   final favorites = ref.watch(favoritesProvider);
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final restricted = ref.watch(restrictedModeProvider);
   // Not synced yet: keep the stored order; tiles of missing devices hide.
   if (devices.isEmpty) return ValueList(favorites);

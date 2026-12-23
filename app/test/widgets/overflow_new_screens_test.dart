@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -27,7 +29,7 @@ import 'app_widget_test.dart' show goTo, pumpApp, settle, unmount;
 /// Long names, as real Home Assistant homes have them.
 MockHomeAssistantServer _longNames() => MockHomeAssistantServer(
   states: [
-    for (final s in buildMockStates(DateTime.now()))
+    for (final s in buildMockStates(clock.now()))
       {
         ...s,
         'attributes': {

@@ -1,9 +1,3 @@
-import '../../automations/presentation/ai_automation_screen.dart';
-import '../../automations/presentation/automation_editor_screen.dart';
-import '../../automations/presentation/habit_suggestions.dart';
-import '../../automations/presentation/scene_editor_screen.dart';
-import '../../restricted/application/restricted_mode.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,12 +7,17 @@ import '../../../app/router/app_router.dart';
 import '../../../core/utils/value_list.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/status_widgets.dart';
+import '../../automations/presentation/ai_automation_screen.dart';
+import '../../automations/presentation/automation_editor_screen.dart';
+import '../../automations/presentation/habit_suggestions.dart';
+import '../../automations/presentation/scene_editor_screen.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_command.dart';
 import '../../devices/domain/device_kind.dart';
 import '../../devices/presentation/device_actions.dart';
 import '../../devices/presentation/device_grid.dart';
 import '../../devices/presentation/device_presentation.dart';
+import '../../restricted/application/restricted_mode.dart';
 import 'scene_colors.dart';
 
 /// Ids of routines of one kind, sorted by name.
@@ -26,7 +25,7 @@ final routineIdsProvider = Provider.family<ValueList<String>, DeviceKind>((
   ref,
   kind,
 ) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final list =
       devices.values.where((d) => d.kind == kind && !d.isAuxiliary).toList()
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));

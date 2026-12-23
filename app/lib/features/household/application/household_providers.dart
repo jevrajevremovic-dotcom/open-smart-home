@@ -12,7 +12,7 @@ final _log = AppLogger('Household');
 
 /// Household members (`person` entities), sorted by name.
 final peopleIdsProvider = Provider<ValueList<String>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final people =
       devices.values.where((d) => d.kind == DeviceKind.person).toList()
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));

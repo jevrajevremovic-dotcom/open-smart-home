@@ -1,8 +1,9 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/widgets/edge_fade.dart';
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/edge_fade.dart';
 import '../application/calendar_providers.dart';
 import 'calendar_widgets.dart';
 
@@ -49,7 +50,7 @@ class _CalendarBrowserState extends ConsumerState<CalendarBrowser> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = clock.now();
     _month = DateTime(now.year, now.month);
     _selected = DateUtils.dateOnly(now);
   }

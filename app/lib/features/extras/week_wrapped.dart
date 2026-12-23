@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -169,7 +170,7 @@ WeekStats weekStats(
 final weekStatsProvider = FutureProvider.autoDispose<WeekStats>((ref) async {
   final api = ref.watch(homeAssistantApiProvider);
   if (api == null) return const WeekStats();
-  final now = DateTime.now();
+  final now = clock.now();
   final entries = await api.fetchLogbook(
     null,
     now.subtract(const Duration(days: 7)),

@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/brand.dart';
 import '../../../app/localization/app_locales.dart';
 import '../../../core/storage/app_preferences.dart';
 import '../../devices/application/device_providers.dart';
-import '../../../app/brand.dart';
 
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
@@ -81,7 +82,7 @@ final oledProvider = NotifierProvider<OledController, bool>(OledController.new);
 
 /// Minute clock for the fallback without `sun.sun`.
 final _minuteProvider = Provider<DateTime>((ref) {
-  final now = DateTime.now();
+  final now = clock.now();
   final timer = Timer(Duration(seconds: 60 - now.second), ref.invalidateSelf);
   ref.onDispose(timer.cancel);
   return now;

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -103,7 +104,7 @@ final deviceHealthProvider = FutureProvider.autoDispose
       final device = ref.watch(deviceProvider(id));
       if (device == null) return const DeviceHealth(issues: []);
       final api = ref.watch(homeAssistantApiProvider);
-      final now = DateTime.now();
+      final now = clock.now();
       var history = const <HaHistoryPoint>[];
       if (api != null) {
         try {

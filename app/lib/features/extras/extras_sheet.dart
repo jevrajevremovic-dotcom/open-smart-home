@@ -1,13 +1,14 @@
-import '../../core/widgets/responsive.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/localization/l10n.dart';
+import '../../app/router/app_router.dart';
+import '../../core/widgets/responsive.dart';
 import '../add_device/application/add_device_providers.dart';
 import '../devices/presentation/device_health_view.dart';
 import '../devices/presentation/zigbee_map_screen.dart';
-import '../../app/localization/l10n.dart';
+import '../floor_plan/floor_plan.dart';
 import '../kiosk/application/kiosk_controller.dart';
 import '../restricted/application/restricted_mode.dart';
 import 'automations_sheet.dart';
@@ -17,10 +18,8 @@ import 'coming_home.dart';
 import 'guest_wifi.dart';
 import 'party.dart';
 import 'sunrise_wake.dart';
-import 'week_wrapped.dart';
 import 'vacation.dart';
-import '../floor_plan/floor_plan.dart';
-import '../../app/router/app_router.dart';
+import 'week_wrapped.dart';
 
 /// One tool in "More".
 typedef _Extra = ({

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +25,7 @@ void main() {
       final cache = InMemorySnapshotCache();
       await cache.save(
         serverId,
-        cachedFrom(server, DateTime.now().subtract(const Duration(hours: 2))),
+        cachedFrom(server, clock.now().subtract(const Duration(hours: 2))),
       );
       final credentials = InMemoryCredentialStore()..values[serverId] = 'token';
 

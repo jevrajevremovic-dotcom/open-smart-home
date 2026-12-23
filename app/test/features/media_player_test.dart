@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +46,7 @@ void main() {
       raw: 'paused',
       mediaPosition: Duration(seconds: 30),
     );
-    expect(paused.positionAt(DateTime.now()), const Duration(seconds: 30));
+    expect(paused.positionAt(clock.now()), const Duration(seconds: 30));
   });
 
   test('seek, shuffle and repeat map to Home Assistant services', () {

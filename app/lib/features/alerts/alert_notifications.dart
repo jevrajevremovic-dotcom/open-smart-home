@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -294,7 +295,7 @@ class _AlertNotificationsHostState
 
   Future<void> _sendWeek() async {
     final controller = ref.read(weekReportProvider.notifier);
-    final now = DateTime.now();
+    final now = clock.now();
     if (_weekBusy || !weekReportPending(now, controller.lastSent)) return;
     _weekBusy = true;
     try {

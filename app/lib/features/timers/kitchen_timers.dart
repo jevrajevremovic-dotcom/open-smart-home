@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -77,7 +78,7 @@ class KitchenTimersController extends Notifier<List<KitchenTimer>> {
   }
 
   Future<KitchenTimer> start(Duration duration, {DateTime? now}) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     final timer = KitchenTimer(
       id: '${at.microsecondsSinceEpoch}',
       duration: duration,
@@ -93,7 +94,7 @@ class KitchenTimersController extends Notifier<List<KitchenTimer>> {
   ]);
 
   Future<void> extend(String id, Duration more) {
-    final now = DateTime.now();
+    final now = clock.now();
     return _save([
       for (final t in state) t.id == id ? t.extendedBy(more, now) : t,
     ]);

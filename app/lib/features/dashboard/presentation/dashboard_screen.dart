@@ -1,15 +1,11 @@
-import '../../connection/presentation/connection_check_screen.dart';
-
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../application/dashboard_layout.dart';
-import '../application/home_sentence.dart';
-import '../../extras/air_advice.dart';
-import '../../extras/extras_sheet.dart';
+import '../../../app/brand.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_theme.dart';
@@ -18,18 +14,23 @@ import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_widgets.dart';
 import '../../../integrations/home_assistant/websocket/connection_status.dart';
+import '../../assist/presentation/assist_sheet.dart';
 import '../../authentication/application/session_controller.dart';
+import '../../connection/presentation/connection_check_screen.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/data/home_state_repository.dart';
+import '../../devices/domain/capability.dart';
 import '../../devices/domain/device_command.dart';
 import '../../devices/presentation/all_lights.dart';
 import '../../devices/presentation/device_actions.dart';
 import '../../devices/presentation/device_grid.dart';
 import '../../devices/presentation/device_presentation.dart';
 import '../../devices/presentation/stale_data_banner.dart';
-import '../../assist/presentation/assist_sheet.dart';
-import '../../devices/domain/capability.dart';
+import '../../extras/air_advice.dart';
+import '../../extras/extras_sheet.dart';
 import '../../favorites/presentation/favorites_screen.dart';
+import '../../household/family_messages.dart';
+import '../../kiosk/application/kiosk_controller.dart';
 import '../../media/application/media_providers.dart';
 import '../../media/presentation/media_artwork.dart';
 import '../../media/presentation/media_player_view.dart';
@@ -37,19 +38,18 @@ import '../../media/presentation/media_sheet.dart';
 import '../../notifications/presentation/notifications.dart';
 import '../../restricted/application/restricted_mode.dart';
 import '../../rooms/presentation/room_card.dart';
-import '../../kiosk/application/kiosk_controller.dart';
-import '../../weather/presentation/weather_card.dart';
-import '../../todo/todo_screen.dart';
-import '../../household/family_messages.dart';
-import '../application/home_summaries.dart';
-
-import 'on_now_strip.dart';
-import '../../updates/update_section.dart';
-import 'weather_sky.dart';
-import '../../../app/brand.dart';
 import '../../scenes/presentation/scene_colors.dart';
-part 'dashboard_summary.dart';
+import '../../todo/todo_screen.dart';
+import '../../updates/update_section.dart';
+import '../../weather/presentation/weather_card.dart';
+import '../application/dashboard_layout.dart';
+import '../application/home_sentence.dart';
+import '../application/home_summaries.dart';
+import 'on_now_strip.dart';
+import 'weather_sky.dart';
+
 part 'dashboard_sections.dart';
+part 'dashboard_summary.dart';
 
 /// Default home screen, generated from the available devices: summary,
 /// favorites, scenes, rooms and things that need attention.
@@ -81,21 +81,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Assist can unlock doors by voice: not in child / guest mode.
+    final assist = !ref.watch(restrictedModeProvider).enabled;
+    // On a phone a floating button would lie over the cards.
+    final phone = WindowSize.of(context) == WindowSize.compact;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 80,
         // A faint wash of the sky outside behind the greeting.
         flexibleSpace: const WeatherSky(),
         title: const _HomeSwitcher(),
-        actions: const [
-          Padding(
+        actions: [
+          if (assist && phone)
+            IconButton(
+              key: const Key('openAssist'),
+              tooltip: context.l10n.assistTitle,
+              onPressed: () => showAssist(context),
+              icon: const Icon(Icons.assistant_outlined),
+            ),
+          const Padding(
             padding: EdgeInsets.only(right: 12),
             child: ConnectionIndicator(),
           ),
         ],
       ),
-      // Assist can unlock doors by voice: not in child / guest mode.
-      floatingActionButton: ref.watch(restrictedModeProvider).enabled
+      floatingActionButton: !assist || phone
           ? null
           : FloatingActionButton.extended(
               key: const Key('openAssist'),
@@ -214,7 +224,7 @@ class DashboardGreeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final now = DateTime.now();
+    final now = clock.now();
     final greeting = switch (now.hour) {
       >= 5 && < 12 => l10n.greetingMorning,
       >= 12 && < 18 => l10n.greetingAfternoon,
@@ -493,45 +503,13 @@ class DashboardBody extends ConsumerWidget {
         return [box(const AttentionSection())];
       case DashboardCard.favorites:
         final favorites = ref.watch(existingFavoritesProvider);
+        // None yet: the tab explains them; here the rooms move up.
+        if (favorites.isEmpty) return const [];
         return [
           box(SectionHeader(l10n.navFavorites)),
           SliverPadding(
             padding: _pad,
-            // No favorites yet: one compact row, so scenes and rooms stay
-            // close instead of being pushed down by an illustration.
-            sliver: favorites.isEmpty
-                ? SliverToBoxAdapter(
-                    child: Card.outlined(
-                      key: const Key('favoritesEmpty'),
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              spacing: 12,
-                              children: [
-                                const Icon(Icons.star_border),
-                                Expanded(child: Text(l10n.favoritesEmptyShort)),
-                              ],
-                            ),
-                            // Under the text, so it fits at any text size;
-                            // at the start, clear of the Assist button.
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: TextButton(
-                                onPressed: () =>
-                                    context.push(AppRoutes.allDevices),
-                                child: Text(l10n.favoritesBrowse),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                : DeviceSliverGrid(deviceIds: favorites),
+            sliver: DeviceSliverGrid(deviceIds: favorites),
           ),
         ];
       case DashboardCard.rooms:

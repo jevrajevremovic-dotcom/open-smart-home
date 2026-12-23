@@ -282,7 +282,7 @@ final roomDeviceGroupsProvider =
           (m) => m[roomId] ?? ValueList<String>(const []),
         ),
       );
-      final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+      final devices = ref.watch(deviceCatalogProvider);
       final groups = <DeviceGroup, List<String>>{};
       for (final id in ids) {
         final d = devices[id];

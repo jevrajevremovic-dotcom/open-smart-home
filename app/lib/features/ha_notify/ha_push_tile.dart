@@ -7,9 +7,9 @@ import '../../core/errors/app_failure.dart';
 import '../../core/errors/failure_messages.dart';
 import '../alerts/alert_notifications.dart';
 import '../authentication/application/session_controller.dart';
-import 'ha_push.dart';
 import '../device_sensors/device_sensors.dart';
 import '../device_sensors/smart_charge_tile.dart';
+import 'ha_push.dart';
 
 /// Settings row: let Home Assistant automations send messages here.
 class HaPushTile extends ConsumerWidget {

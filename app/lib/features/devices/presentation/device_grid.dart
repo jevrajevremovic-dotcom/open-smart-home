@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -201,6 +203,102 @@ class EmptyHint extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Every section of a room on a wide screen: short sections stand side by
+/// side instead of one tile and an empty row each. Not lazy: a room has
+/// tens of devices, not thousands.
+class DeviceSectionsFlow extends ConsumerWidget {
+  const DeviceSectionsFlow({
+    super.key,
+    required this.sections,
+    required this.groupFrom,
+  });
+
+  /// Header (with any buttons) and devices of each section.
+  final List<(Widget, List<String>)> sections;
+  final List<String> groupFrom;
+
+  static const _gap = 12.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final height =
+        148 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
+    final items = [
+      for (final (_, ids) in sections)
+        ref.watch(
+          homeSnapshotProvider.select(
+            (s) => _groupItems(s.devices, ids, groupFrom),
+          ),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        final columns = ((c.maxWidth + _gap) / (240 + _gap)).ceil();
+        final tile = (c.maxWidth - _gap * (columns - 1)) / columns;
+        double span(int n) => tile * n + _gap * (n - 1);
+        // Greedy: a section joins the row while its tiles still fit.
+        final rows = <List<int>>[];
+        var used = columns;
+        for (var i = 0; i < sections.length; i++) {
+          final n = math.min(items[i].length, columns);
+          if (used + n > columns) {
+            rows.add([]);
+            used = 0;
+          }
+          rows.last.add(i);
+          used += n;
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final row in rows)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: _gap,
+                children: [
+                  for (final i in row)
+                    SizedBox(
+                      width: span(math.min(items[i].length, columns)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          sections[i].$1,
+                          Wrap(
+                            spacing: _gap,
+                            runSpacing: _gap,
+                            children: [
+                              for (final item in items[i])
+                                SizedBox(
+                                  // A hair less: rounding must not wrap.
+                                  width: tile - 0.01,
+                                  height: height,
+                                  child: DeviceTile(
+                                    key: ValueKey(item.group ?? item.id),
+                                    deviceId: item.id,
+                                    withoutRoomName: true,
+                                    group: item.group == null
+                                        ? null
+                                        : (
+                                            id: item.group!,
+                                            name: item.name!,
+                                            count: item.count,
+                                          ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }

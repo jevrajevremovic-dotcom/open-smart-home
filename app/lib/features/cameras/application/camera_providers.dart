@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,7 +13,7 @@ import '../../kiosk/application/kiosk_controller.dart';
 
 /// Camera entities, sorted by name.
 final cameraIdsProvider = Provider<ValueList<String>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final cameras =
       devices.values.where((d) => d.kind == DeviceKind.camera).toList()
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -90,7 +91,7 @@ class CameraFeed extends Notifier<CameraFrame> {
           '/api/camera_proxy/${Uri.encodeComponent(entityId)}',
         );
         if (_disposed) return;
-        state = CameraFrame(bytes: bytes, takenAt: DateTime.now());
+        state = CameraFrame(bytes: bytes, takenAt: clock.now());
       } on Object catch (e) {
         if (_disposed) return;
         _log.info('Snapshot failed: ${e.runtimeType}');

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +12,7 @@ import '../authentication/application/session_controller.dart';
 import '../dashboard/application/home_summaries.dart';
 import '../devices/application/device_command_service.dart';
 import '../devices/application/device_providers.dart';
+import '../devices/data/home_state_repository.dart';
 import '../devices/domain/device_command.dart';
 import '../devices/domain/device_kind.dart';
 import '../devices/domain/smart_home_device.dart';
@@ -18,7 +20,6 @@ import '../devices/presentation/device_presentation.dart';
 import '../favorites/application/favorites_controller.dart';
 import '../kiosk/presentation/kiosk_alarm.dart';
 import 'home_screen_widget.dart';
-import '../devices/data/home_state_repository.dart';
 
 /// Which thermostat and light the home screen widgets show (this device).
 @immutable
@@ -67,7 +68,7 @@ final widgetThermostatProvider = Provider<String?>((ref) {
   final chosen = ref.watch(
     homeWidgetChoiceProvider.select((c) => c.thermostat),
   );
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   if (chosen != null && devices[chosen] != null) return chosen;
   final all = devices.values.where(_isThermostat).toList()
     ..sort((a, b) => a.name.compareTo(b.name));
@@ -78,7 +79,7 @@ final widgetThermostatProvider = Provider<String?>((ref) {
 /// light, else none.
 final widgetLightProvider = Provider<String?>((ref) {
   final chosen = ref.watch(homeWidgetChoiceProvider.select((c) => c.light));
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   if (chosen != null && devices[chosen] != null) return chosen;
   for (final id in ref.watch(favoritesProvider)) {
     if (devices[id] case final d? when _isLight(d)) return id;
@@ -219,7 +220,7 @@ class _HomeWidgetsSyncState extends ConsumerState<HomeWidgetsSync> {
       devices: devices.values,
       thermostat: thermostat == null ? null : devices[thermostat],
       light: light == null ? null : devices[light],
-      now: DateTime.now(),
+      now: clock.now(),
     );
     for (final e in payloads.entries) {
       // Only what changed (the time alone does not count).

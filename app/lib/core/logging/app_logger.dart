@@ -1,5 +1,6 @@
 import 'dart:developer' as developer;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../security/redactor.dart';
@@ -63,7 +64,7 @@ class AppLogger {
       level,
       tag,
       Redactor.redact(buffer.toString()),
-      DateTime.now(),
+      clock.now(),
     );
     if (level.index >= LogLevel.warning.index) {
       recentProblems.add(record);

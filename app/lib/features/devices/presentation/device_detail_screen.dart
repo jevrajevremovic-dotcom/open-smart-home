@@ -1,19 +1,22 @@
-import '../../energy/application/cheap_run.dart';
-import '../../energy/presentation/cheap_run_section.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../appliance_done/appliance_done.dart';
-import '../../appliance_done/appliance_done_section.dart';
-import '../../heating_schedule/heating_schedule_section.dart';
-import '../../timers/device_timer.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/responsive.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_widgets.dart';
+import '../../appliance_done/appliance_done.dart';
+import '../../appliance_done/appliance_done_section.dart';
 import '../../cameras/presentation/camera_view.dart';
+import '../../energy/application/cheap_run.dart';
+import '../../energy/presentation/cheap_run_section.dart';
 import '../../favorites/application/favorites_controller.dart';
+import '../../heating_schedule/heating_schedule_section.dart';
+import '../../kiosk/application/kiosk_controller.dart';
+import '../../media/presentation/tv_remote.dart';
+import '../../restricted/application/restricted_mode.dart';
+import '../../timers/device_timer.dart';
 import '../application/device_providers.dart';
 import '../data/home_state_repository.dart';
 import '../domain/capability.dart';
@@ -24,15 +27,11 @@ import 'controls/climate_controls.dart';
 import 'controls/light_controls.dart';
 import 'controls/more_controls.dart';
 import 'controls/other_controls.dart';
-import '../../kiosk/application/kiosk_controller.dart';
-import '../../restricted/application/restricted_mode.dart';
-import '../../media/presentation/tv_remote.dart';
 import 'device_edit.dart';
 import 'device_health_view.dart';
 import 'device_history.dart';
 import 'device_presentation.dart';
 import 'stale_data_banner.dart';
-import '../../../core/widgets/skeleton.dart';
 
 /// Details and controls of one device, generated from its capabilities.
 class DeviceDetailScreen extends ConsumerWidget {

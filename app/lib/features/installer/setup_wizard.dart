@@ -1,5 +1,3 @@
-import '../../app/theme/app_theme.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/brand.dart';
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/failure_messages.dart';
 import '../../core/security/pin_hasher.dart';

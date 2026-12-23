@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -127,8 +128,8 @@ Future<void> runRemoteAction(
       .addEntry(
         home.profile.id,
         ServiceEntry(
-          id: '${DateTime.now().microsecondsSinceEpoch}',
-          at: DateTime.now(),
+          id: '${clock.now().microsecondsSinceEpoch}',
+          at: clock.now(),
           kind: ServiceKind.remote,
           text: logText,
         ),
@@ -318,7 +319,7 @@ class _HomesWatchHostState extends ConsumerState<HomesWatchHost> {
       }
       if (!mounted) return;
       final l10n = context.l10n;
-      final now = DateTime.now();
+      final now = clock.now();
       for (final h
           in await ref.read(homesWatchProvider.notifier).changed(homes, now)) {
         await ref

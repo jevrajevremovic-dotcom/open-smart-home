@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,6 +111,7 @@ void main() {
       ]) {
         _toTop(tester);
         await settle(tester, 3);
+        await _toTool(tester, key);
         if (find.byKey(Key(key)).evaluate().isEmpty) {
           final menu = find.byKey(const Key('kioskColumnsMenu'));
           if (menu.evaluate().isEmpty) continue;
@@ -118,6 +120,7 @@ void main() {
           _toTop(tester);
           await settle(tester, 3);
           await checkScreen(tester, 'drawer');
+          await _toTool(tester, key);
           // Not on this layout's overview (e.g. a card further down).
           if (find.byKey(Key(key)).evaluate().isEmpty) {
             await _close(tester);
@@ -229,7 +232,7 @@ void main() {
 
 class _Now extends Notifier<DateTime> {
   @override
-  DateTime build() => DateTime.now();
+  DateTime build() => clock.now();
 
   void set(DateTime t) => state = t;
 }
@@ -250,4 +253,22 @@ Future<void> _close(WidgetTester tester) async {
     if (s.isDrawerOpen) s.closeDrawer();
   }
   await settle(tester, 5);
+}
+
+/// The tools come after the rooms: with large text further down the list.
+Future<void> _toTool(WidgetTester tester, String key) async {
+  final left = find.descendant(
+    of: find.byKey(const Key('kioskColumnsLeft')),
+    matching: find.byType(Scrollable),
+  );
+  for (var i = 0; i < 12; i++) {
+    if (find.byKey(Key(key)).evaluate().isNotEmpty) return;
+    if (left.evaluate().isEmpty) return;
+    final position = tester.state<ScrollableState>(left.first).position;
+    if (position.pixels >= position.maxScrollExtent) return;
+    position.jumpTo(
+      (position.pixels + 200).clamp(0, position.maxScrollExtent).toDouble(),
+    );
+    await tester.pump();
+  }
 }

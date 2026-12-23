@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../authentication/application/session_controller.dart';
-
 import 'package:go_router/go_router.dart';
 
 import '../../../app/localization/l10n.dart';
@@ -13,6 +10,7 @@ import '../../../core/errors/failure_messages.dart';
 import '../../../core/network/server_address.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/status_widgets.dart';
+import '../../authentication/application/session_controller.dart';
 import '../application/connection_setup_controller.dart';
 import '../application/discovery_controller.dart';
 import '../data/server_discovery.dart';

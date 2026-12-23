@@ -1,6 +1,3 @@
-import '../../core/widgets/responsive.dart';
-import '../../app/theme/app_theme.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../app/brand.dart';
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
+import '../../app/theme/app_theme.dart';
+import '../../core/widgets/responsive.dart';
 import '../alerts/alert_notifications.dart';
 import '../app_lock/application/app_lock.dart';
 import '../authentication/application/session_controller.dart';

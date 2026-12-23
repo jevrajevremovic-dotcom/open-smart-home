@@ -1,7 +1,9 @@
-import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:clock/clock.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/server_address.dart';
@@ -9,15 +11,15 @@ import '../api/home_assistant_api.dart';
 import '../auth/ha_auth_client.dart';
 import '../models/ha_calendar.dart';
 import '../models/ha_config_flow.dart';
-import '../models/ha_history.dart';
 import '../models/ha_conversation.dart';
+import '../models/ha_history.dart';
 import '../models/ha_models.dart';
 import '../websocket/ha_socket.dart';
 import 'mock_camera_image.dart';
 import 'mock_fixtures.dart';
 
-part 'mock_socket.dart';
 part 'mock_api.dart';
+part 'mock_socket.dart';
 
 /// Token that the mock server rejects, to exercise the auth-failure path.
 const String mockInvalidToken = 'invalid';
@@ -244,7 +246,8 @@ class MockHomeAssistantServer {
       'notification_id': 'config_entry_discovery',
       'title': 'Pronađen novi uređaj',
       'message': 'Pronađeni su novi uređaji na mreži. [Proverite](/config/integrations).',
-      'created_at': DateTime.now()
+      'created_at': clock
+          .now()
           .subtract(const Duration(minutes: 12))
           .toUtc()
           .toIso8601String(),
@@ -253,7 +256,8 @@ class MockHomeAssistantServer {
       'notification_id': 'washer_done',
       'title': 'Veš mašina',
       'message': 'Pranje je završeno. **Izvadite veš.**',
-      'created_at': DateTime.now()
+      'created_at': clock
+          .now()
           .subtract(const Duration(minutes: 2))
           .toUtc()
           .toIso8601String(),
@@ -336,7 +340,7 @@ class MockHomeAssistantServer {
         'summary': 'Izneti smeće',
         'status': 'needs_action',
         // Due today, whenever the demo runs (a morning-screen reminder).
-        'due': DateTime.now().toIso8601String().substring(0, 10),
+        'due': clock.now().toIso8601String().substring(0, 10),
       },
     ],
   };

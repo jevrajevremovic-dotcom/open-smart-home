@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -174,7 +175,7 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
       quantities: _qty,
       hours: _hours,
       client: _client.text.trim(),
-      date: DateTime.now(),
+      date: clock.now(),
       installer: Brand.support.isEmpty
           ? Brand.name(l10n)
           : '${Brand.name(l10n)} · ${Brand.support}',

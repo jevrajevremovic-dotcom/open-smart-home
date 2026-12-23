@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_theme.dart';
-import 'device_presentation.dart';
 import '../application/device_health.dart';
 import '../domain/device_kind.dart';
 import '../domain/smart_home_device.dart';
+import 'device_presentation.dart';
 
 /// What to do about [issue], for this kind of connection.
 String healthAdvice(

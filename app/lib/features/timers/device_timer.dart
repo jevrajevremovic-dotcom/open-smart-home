@@ -1,6 +1,4 @@
-import '../../core/widgets/responsive.dart';
-import '../../core/widgets/card_chips.dart';
-
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +6,8 @@ import '../../app/localization/l10n.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/failure_messages.dart';
 import '../../core/storage/app_preferences.dart';
+import '../../core/widgets/card_chips.dart';
+import '../../core/widgets/responsive.dart';
 import '../authentication/application/session_controller.dart';
 import '../devices/application/device_providers.dart';
 import '../devices/domain/capability.dart';
@@ -78,7 +78,7 @@ class DeviceTimersController extends Notifier<Map<String, TimerEnd>> {
     final p = ref.watch(activeProfileProvider);
     if (p == null) return const {};
     final json = ref.watch(appPreferencesProvider).readJson('timers::${p.id}');
-    final now = DateTime.now();
+    final now = clock.now();
     return {
       for (final MapEntry(:key, :value) in (json ?? const {}).entries)
         if (value case {'at': final String at, 'on': final bool on})
@@ -124,7 +124,7 @@ class DeviceTimersController extends Notifier<Map<String, TimerEnd>> {
     );
     await _save({
       ...state,
-      d.id: TimerEnd(DateTime.now().add(after), turnOn: turnOn),
+      d.id: TimerEnd(clock.now().add(after), turnOn: turnOn),
     });
   }
 

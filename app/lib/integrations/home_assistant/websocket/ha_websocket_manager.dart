@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -7,11 +9,11 @@ import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/logging/app_logger.dart';
 import '../models/ha_models.dart';
+import '../transport/transport.dart';
+import '../transport/transport_error.dart';
 import 'backoff.dart';
 import 'connection_status.dart';
 import 'ha_socket.dart';
-import '../transport/transport.dart';
-import '../transport/transport_error.dart';
 
 /// A Home Assistant bus event delivered over a subscription.
 @immutable
@@ -476,7 +478,7 @@ class HaWebSocketManager {
     _setStatus(
       HaConnectionStatus(
         state: HaConnectionState.connected,
-        lastConnectedAt: DateTime.now(),
+        lastConnectedAt: clock.now(),
         haVersion: haVersion,
       ),
     );

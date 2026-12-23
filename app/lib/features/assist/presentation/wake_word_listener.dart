@@ -12,9 +12,9 @@ import '../../../core/logging/app_logger.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../clap/clap_platform.dart';
 import '../../kiosk/application/kiosk_controller.dart';
-import '../application/voice_providers.dart';
 import '../../timers/kiosk_timers.dart' show timerLabel;
 import '../../timers/kitchen_timers.dart';
+import '../application/voice_providers.dart';
 import '../data/wake_word.dart';
 
 enum _Phase { command, answer, notUnderstood, missing }

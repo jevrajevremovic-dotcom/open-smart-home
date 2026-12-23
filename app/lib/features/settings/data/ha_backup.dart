@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -98,7 +99,7 @@ class HaBackupService {
     DateTime? now,
   }) async {
     final entry = {
-      'savedAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
+      'savedAt': (now ?? clock.now()).toUtc().toIso8601String(),
       'appVersion': appVersion,
       'settings': settings,
     };

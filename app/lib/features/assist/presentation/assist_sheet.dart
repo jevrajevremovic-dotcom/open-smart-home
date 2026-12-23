@@ -1,13 +1,12 @@
-import '../../../core/widgets/card_chips.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
-import '../../../core/errors/failure_messages.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/errors/failure_messages.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../timers/kiosk_timers.dart' show timerLabel;
 import '../../timers/kitchen_timers.dart';

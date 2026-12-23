@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_widgets.dart';
 import '../../integrations/home_assistant/models/ha_history.dart';
 import '../authentication/application/session_controller.dart';
@@ -14,7 +16,6 @@ import '../devices/domain/smart_home_device.dart';
 import '../devices/presentation/device_history.dart' show historyStateLabel;
 import '../devices/presentation/device_presentation.dart';
 import '../restricted/application/restricted_mode.dart';
-import '../../core/widgets/skeleton.dart';
 
 enum ActivityFilter { all, lights, security, people }
 
@@ -24,7 +25,7 @@ final homeActivityProvider = FutureProvider.autoDispose<List<HaLogbookEntry>>((
 ) async {
   final api = ref.watch(homeAssistantApiProvider);
   if (api == null) return const [];
-  final end = DateTime.now();
+  final end = clock.now();
   return api.fetchLogbook(null, end.subtract(const Duration(hours: 24)), end);
 });
 
@@ -140,7 +141,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final theme = Theme.of(context);
     final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
     final time = DateFormat.Hm(l10n.localeName);
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(clock.now());
     final day = DateFormat.MMMEd(l10n.localeName);
 
     final shown = [

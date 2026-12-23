@@ -6457,4 +6457,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerMonthlyLabel => 'Maintenance per month';
+
+  @override
+  String roomNeedsLook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count issues',
+      one: '1 issue',
+    );
+    return '$_temp0';
+  }
 }

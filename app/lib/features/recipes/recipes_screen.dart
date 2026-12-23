@@ -1,18 +1,17 @@
-import '../../app/theme/app_theme.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/localization/l10n.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/failure_messages.dart';
+import '../add_device/application/add_device_providers.dart';
 import '../authentication/application/session_controller.dart';
 import '../devices/application/device_providers.dart';
 import '../devices/domain/device_kind.dart';
 import '../devices/domain/smart_home_device.dart';
 import '../devices/presentation/device_presentation.dart';
 import '../ha_notify/ha_push.dart';
-import '../add_device/application/add_device_providers.dart';
 import 'recipes.dart';
 
 IconData _icon(RecipeKind k) => switch (k) {

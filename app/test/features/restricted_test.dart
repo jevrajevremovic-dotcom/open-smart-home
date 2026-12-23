@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,7 +124,7 @@ void main() {
     final s = container.read(restrictedModeProvider);
     expect(s.enabled, isTrue);
     expect(s.rooms, ['living_room']);
-    final left = s.until!.difference(DateTime.now());
+    final left = s.until!.difference(clock.now());
     expect(left.inMinutes, inInclusiveRange(118, 120));
     final devices = container.read(homeSnapshotProvider).devices;
     final visible = container.read(visibleDeviceIdsProvider);
@@ -136,7 +137,7 @@ void main() {
     // Time is up.
     await container
         .read(restrictedModeProvider.notifier)
-        .setOptions(until: DateTime.now().subtract(const Duration(minutes: 1)));
+        .setOptions(until: clock.now().subtract(const Duration(minutes: 1)));
     await settle(tester, 2);
     expect(find.byKey(const Key('guestExpired')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('guestExpiredPin')), '1111');

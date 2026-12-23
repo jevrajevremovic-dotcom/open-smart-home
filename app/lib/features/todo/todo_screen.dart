@@ -5,17 +5,17 @@ import 'package:intl/intl.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
-import '../kiosk/application/kiosk_controller.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/failure_messages.dart';
 import '../../core/widgets/responsive.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_widgets.dart';
+import '../board/board_repository.dart';
 import '../devices/application/device_providers.dart';
 import '../devices/domain/smart_home_device.dart';
 import '../devices/presentation/device_detail_screen.dart'
     show EmptyHintPlaceholder;
-import '../board/board_repository.dart';
+import '../kiosk/application/kiosk_controller.dart';
 import 'todo_lists.dart';
 
 /// Shopping and to-do lists from Home Assistant: check off, add, rename,

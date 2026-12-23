@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,14 +9,14 @@ import 'package:intl/intl.dart';
 
 import '../../../app/router/app_router.dart';
 import '../../assist/presentation/wake_word_listener.dart';
+import '../../timers/kiosk_timers.dart';
 import '../application/device_admin.dart';
 import '../application/kiosk_controller.dart';
 import 'camera_popup.dart';
-import '../../timers/kiosk_timers.dart';
 import 'kiosk_alert_overlay.dart';
 import 'kiosk_ambient.dart';
-import 'kiosk_greeter.dart';
 import 'kiosk_approach_waker.dart';
+import 'kiosk_greeter.dart';
 
 /// Wraps every kiosk route: fullscreen, screen kept on, back button
 /// blocked, return to the kiosk dashboard and dimming after inactivity.
@@ -66,7 +67,7 @@ class _KioskShellState extends ConsumerState<KioskShell> {
     final level = ref
         .read(kioskSettingsProvider)
         .brightnessAt(
-          DateTime.now(),
+          clock.now(),
           dimmed: _dimmed,
           alarming: ref.read(kioskAlarmingProvider),
         );
@@ -214,7 +215,7 @@ class KioskClock extends StatefulWidget {
 
 class _KioskClockState extends State<KioskClock> {
   Timer? _timer;
-  DateTime _now = DateTime.now();
+  DateTime _now = clock.now();
 
   @override
   void initState() {
@@ -223,7 +224,7 @@ class _KioskClockState extends State<KioskClock> {
   }
 
   void _schedule() {
-    final now = DateTime.now();
+    final now = clock.now();
     final nextMinute = DateTime(
       now.year,
       now.month,
@@ -233,7 +234,7 @@ class _KioskClockState extends State<KioskClock> {
     );
     _timer = Timer(nextMinute.difference(now), () {
       if (!mounted) return;
-      setState(() => _now = DateTime.now());
+      setState(() => _now = clock.now());
       _schedule();
     });
   }

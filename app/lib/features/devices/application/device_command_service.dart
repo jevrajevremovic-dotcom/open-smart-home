@@ -6,11 +6,11 @@ import '../../../integrations/home_assistant/api/home_assistant_api.dart';
 import '../../../integrations/home_assistant/mappers/ha_command_translator.dart';
 import '../../authentication/application/session_controller.dart';
 import '../data/home_state_repository.dart';
-import '../domain/device_command.dart';
-import 'device_providers.dart';
 import '../domain/capability.dart';
+import '../domain/device_command.dart';
 import '../domain/device_kind.dart';
 import '../domain/smart_home_device.dart';
+import 'device_providers.dart';
 
 /// The single entry point for controlling devices.
 ///

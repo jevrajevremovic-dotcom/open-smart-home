@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -170,7 +172,7 @@ void main() {
     test('consumption = import + solar − export, per hour', () async {
       final repo = EnergyRepository(ws);
       final prefs = (await repo.loadPrefs())!;
-      final now = DateTime.now();
+      final now = clock.now();
       final report = await repo.loadReport(prefs, EnergyRange.today, now: now);
 
       var expected = 0.0;
@@ -203,7 +205,7 @@ void main() {
       test('two-rate split of grid import (${range.name})', () async {
         final repo = EnergyRepository(ws);
         final prefs = (await repo.loadPrefs())!;
-        final now = DateTime.now();
+        final now = clock.now();
         final night = {0, 1, 2, 3, 4, 5, 6, 7};
         final report = await repo.loadReport(
           prefs,
@@ -236,7 +238,7 @@ void main() {
         final report = await repo.loadReport(
           prefs,
           EnergyRange.month,
-          now: DateTime.now(),
+          now: clock.now(),
         );
         final kwh = report.devices.map((d) => d.kwh).toList();
         expect(kwh, [...kwh]..sort((a, b) => b.compareTo(a)));

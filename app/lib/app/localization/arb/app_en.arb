@@ -2437,5 +2437,7 @@
   "offerPriceLines": "Items: “name; price”, one per line",
   "offerPriceLinesHint": "E.g. “Home Assistant server; 25000” or “Door sensor; 1500”. The prices are yours.",
   "offerHourly": "Hour of work",
-  "offerMonthlyLabel": "Maintenance per month"
+  "offerMonthlyLabel": "Maintenance per month",
+  "roomNeedsLook": "{count, plural, one{1 issue} other{{count} issues}}",
+  "@roomNeedsLook": {"placeholders": {"count": {"type": "int"}}}
 }

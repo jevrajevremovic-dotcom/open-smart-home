@@ -1,12 +1,11 @@
-import '../../../core/widgets/responsive.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/brand.dart';
 import '../../../app/localization/app_locales.dart';
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/responsive.dart';
 import '../application/appearance_controllers.dart';
-import '../../../app/brand.dart';
 
 class LanguageSelector extends ConsumerWidget {
   const LanguageSelector({super.key});

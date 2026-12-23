@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,7 +77,7 @@ class _KioskAlertOverlayState extends ConsumerState<KioskAlertOverlay> {
         ]),
       ),
     );
-    final now = DateTime.now();
+    final now = clock.now();
     final limit = Duration(minutes: settings.openAlertMinutes);
     return (
       candidates.where(isCriticalAlert).toList(),
@@ -150,12 +151,12 @@ class _KioskAlertOverlayState extends ConsumerState<KioskAlertOverlay> {
     }
   }
 
-  void _confirm(String id) => setState(() => _seen[id] = DateTime.now());
+  void _confirm(String id) => setState(() => _seen[id] = clock.now());
 
   @override
   Widget build(BuildContext context) {
     final (critical, open) = _active();
-    final now = DateTime.now();
+    final now = clock.now();
     final active = {
       for (final d in [...critical, ...open]) d.id,
     };
@@ -290,7 +291,7 @@ class _AlertScreen extends ConsumerWidget {
     final changed = device.metadata.lastChanged;
     final minutes = changed == null
         ? null
-        : DateTime.now().difference(changed).inMinutes;
+        : clock.now().difference(changed).inMinutes;
     final status = critical || minutes == null
         ? DevicePresentation.status(l10n, device)
         : l10n.kioskAlertOpenFor(minutes);

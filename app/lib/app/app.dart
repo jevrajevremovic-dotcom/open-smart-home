@@ -1,35 +1,33 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../features/installer/remote_service.dart';
-
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/alerts/alert_notifications.dart';
-import '../features/restricted/presentation/guest_expired_gate.dart';
 import '../features/app_lock/application/app_lock.dart';
 import '../features/app_lock/presentation/app_lock_gate.dart';
+import '../features/assist/presentation/assist_launch_host.dart';
 import '../features/authentication/application/session_controller.dart';
-import '../features/connection/application/connection_route.dart';
-import '../features/ha_notify/ha_push.dart';
 import '../features/authentication/data/session_repository.dart';
+import '../features/connection/application/connection_route.dart';
+import '../features/device_sensors/device_sensors.dart';
 import '../features/devices/application/device_providers.dart';
+import '../features/ha_notify/ha_push.dart';
+import '../features/installer/remote_service.dart';
+import '../features/media/now_playing_notification.dart';
+import '../features/nfc_tags/nfc_tags_ui.dart';
+import '../features/restricted/presentation/guest_expired_gate.dart';
+import '../features/search/command_palette.dart';
 import '../features/settings/application/appearance_controllers.dart';
 import '../features/shortcuts/app_shortcuts.dart';
-import '../features/device_sensors/device_sensors.dart';
-import '../features/nfc_tags/nfc_tags_ui.dart';
+import '../features/shortcuts/home_widgets.dart';
 import '../features/shortcuts/quick_tiles.dart';
-import '../features/assist/presentation/assist_launch_host.dart';
+import 'brand.dart';
 import 'localization/app_locales.dart';
 import 'localization/l10n.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
-import 'brand.dart';
-import '../features/search/command_palette.dart';
-import '../features/shortcuts/home_widgets.dart';
-import '../features/media/now_playing_notification.dart';
 
 class SmartHomeApp extends ConsumerStatefulWidget {
   const SmartHomeApp({super.key});

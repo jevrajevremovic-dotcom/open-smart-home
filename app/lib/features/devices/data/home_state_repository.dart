@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_failure.dart';
@@ -360,7 +361,7 @@ class HomeStateRepository {
     _emit(
       _snapshot.copyWith(
         devices: Map.unmodifiable(devices),
-        lastSyncedAt: DateTime.now(),
+        lastSyncedAt: clock.now(),
       ),
     );
   }
@@ -407,7 +408,7 @@ class HomeStateRepository {
         devices: Map.unmodifiable(devices),
         rooms: Map.unmodifiable(rooms),
         status: status,
-        lastSyncedAt: syncedAt ?? DateTime.now(),
+        lastSyncedAt: syncedAt ?? clock.now(),
         locationName: _locationName(_rawConfig),
         clearFailure: true,
       ),
@@ -497,7 +498,7 @@ class HomeStateRepository {
     await cache.save(
       serverId,
       CachedHome(
-        savedAt: DateTime.now(),
+        savedAt: clock.now(),
         lastSyncedAt: syncedAt,
         states: [for (final s in _states.values) s.toJson()],
         areas: _rawRegistries.areas,

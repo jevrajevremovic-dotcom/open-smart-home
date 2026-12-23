@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -211,7 +212,7 @@ final homesOverviewProvider = FutureProvider.autoDispose<List<HomeHealth>>((
         ).accessToken,
       ),
   ]);
-  final now = DateTime.now();
+  final now = clock.now();
   return results..sort((a, b) {
     final l = b.level(now).index.compareTo(a.level(now).index);
     return l != 0 ? l : a.name.compareTo(b.name);

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +36,7 @@ class HomeServiceScreen extends ConsumerWidget {
       locale: locale,
       decimalDigits: 0,
     );
-    final now = DateTime.now();
+    final now = clock.now();
     final actions = ref.watch(remoteActionsProvider(health)).value ?? const {};
 
     Widget section(String title, {Widget? trailing}) => Padding(
@@ -315,7 +316,7 @@ class HomeServiceScreen extends ConsumerWidget {
       homeName: health.name,
       contract: contract,
       health: health,
-      month: DateTime.now(),
+      month: clock.now(),
       installer: Brand.support.isEmpty
           ? Brand.name(l10n)
           : '${Brand.name(l10n)} · ${Brand.support}',
@@ -460,7 +461,7 @@ class _ContractDialogState extends State<_ContractDialog> {
                   ? 'RSD'
                   : _currency.text.trim(),
               notes: _notes.text.trim(),
-              since: () => widget.contract.since ?? DateTime.now(),
+              since: () => widget.contract.since ?? clock.now(),
             ),
           ),
           child: Text(l10n.save),
@@ -548,8 +549,8 @@ class _EntryDialogState extends State<_EntryDialog> {
             if (_text.text.trim().isEmpty) return;
             Navigator.of(context).pop(
               ServiceEntry(
-                id: '${DateTime.now().microsecondsSinceEpoch}',
-                at: DateTime.now(),
+                id: '${clock.now().microsecondsSinceEpoch}',
+                at: clock.now(),
                 kind: _kind,
                 text: _text.text.trim(),
                 minutes: int.tryParse(_minutes.text.trim()) ?? 0,

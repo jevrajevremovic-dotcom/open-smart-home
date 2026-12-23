@@ -74,9 +74,13 @@ void main() {
       find.descendant(of: card, matching: find.text('Kafa i kiša')),
       findsOneWidget,
     );
-    await tester.tap(
-      find.descendant(of: card, matching: find.byTooltip(en.mediaPlayPause)),
+    final playPause = find.descendant(
+      of: card,
+      matching: find.byTooltip(en.mediaPlayPause),
     );
+    await Scrollable.ensureVisible(tester.element(playPause), alignment: 0.5);
+    await settle(tester, 2);
+    await tester.tap(playPause);
     await settle(tester, 4);
     expect(
       find.descendant(

@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/time_picker.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_kind.dart';
 import '../../devices/presentation/device_presentation.dart';
 import '../application/kiosk_controller.dart';
 import '../data/kiosk_settings.dart';
-import '../../../core/widgets/time_picker.dart';
 import 'glass.dart' show kioskPhotoStoreProvider;
 
 /// Kiosk settings: the always-on screen and the morning screen.

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../core/widgets/responsive.dart';
-import 'device_detail_screen.dart' show EmptyHintPlaceholder;
 import '../../appliance_done/appliance_done_section.dart';
 import '../../kiosk/application/kiosk_controller.dart';
 import '../../kiosk/presentation/kiosk_bundle_detail.dart';
@@ -13,6 +12,7 @@ import '../application/device_groups.dart';
 import '../application/device_providers.dart';
 import '../data/home_state_repository.dart';
 import '../domain/device_kind.dart';
+import 'device_detail_screen.dart' show EmptyHintPlaceholder;
 import 'stale_data_banner.dart';
 
 /// One physical device with all its parts (an air fryer: its main switch,

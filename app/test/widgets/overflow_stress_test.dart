@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ import 'app_widget_test.dart' show goTo, pumpApp, settle, unmount;
 /// Air Fryer Time Remaining"): every card must cope without overflowing.
 MockHomeAssistantServer _longNames() => MockHomeAssistantServer(
   states: [
-    for (final s in buildMockStates(DateTime.now()))
+    for (final s in buildMockStates(clock.now()))
       {
         ...s,
         'attributes': {
@@ -107,7 +108,7 @@ void main() {
       server: _longNames(),
     );
     await settle(tester, 10);
-    for (final s in buildMockStates(DateTime.now())) {
+    for (final s in buildMockStates(clock.now())) {
       final id = s['entity_id']! as String;
       await goTo(tester, AppRoutes.device(id));
       await settle(tester, 3);

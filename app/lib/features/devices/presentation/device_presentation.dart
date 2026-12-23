@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/theme/app_theme.dart';
-import '../domain/capability.dart';
-import '../domain/device_kind.dart';
 import '../../weather/domain/weather.dart';
 import '../../weather/presentation/weather_labels.dart';
+import '../domain/capability.dart';
+import '../domain/device_kind.dart';
 import '../domain/smart_home_device.dart';
 
 /// Visual emphasis of a device's current state.
@@ -472,7 +473,7 @@ String formatNumber(String locale, double value, {String? unit}) {
 
 String formatDateTime(String locale, DateTime time) {
   final local = time.toLocal();
-  final now = DateTime.now();
+  final now = clock.now();
   final sameDay =
       local.year == now.year &&
       local.month == now.month &&

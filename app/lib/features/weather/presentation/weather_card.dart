@@ -3,18 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/router/app_router.dart';
-import '../../kiosk/application/kiosk_controller.dart';
-
 import '../../../app/localization/l10n.dart';
+import '../../../app/router/app_router.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_widgets.dart';
 import '../../devices/presentation/device_presentation.dart';
+import '../../kiosk/application/kiosk_controller.dart';
 import '../application/weather_providers.dart';
 import '../data/device_location.dart';
 import '../domain/weather.dart';
 import 'animated_weather_icon.dart';
 import 'weather_labels.dart';
-import '../../../core/widgets/skeleton.dart';
 
 /// Weather at home (from Home Assistant) and, if the user enabled it, at the
 /// device's location. Shown on the dashboard.
@@ -341,7 +340,7 @@ class WeatherCard extends StatelessWidget {
                             children: [
                               Text(
                                 DateFormat.E(locale).format(day.date),
-                                style: theme.textTheme.labelMedium,
+                                style: theme.textTheme.labelLarge,
                               ),
                               const SizedBox(height: 4),
                               Icon(weatherIcon(day.condition), size: 22),
@@ -355,7 +354,7 @@ class WeatherCard extends StatelessWidget {
                                         day.high!,
                                         unit: '°',
                                       ),
-                                style: theme.textTheme.bodySmall?.copyWith(
+                                style: theme.textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -363,7 +362,7 @@ class WeatherCard extends StatelessWidget {
                                 day.low == null
                                     ? ''
                                     : formatNumber(locale, day.low!, unit: '°'),
-                                style: theme.textTheme.bodySmall?.copyWith(
+                                style: theme.textTheme.bodyMedium?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),

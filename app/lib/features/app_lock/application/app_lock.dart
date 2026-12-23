@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -80,14 +81,14 @@ class AppLockController extends Notifier<bool> {
   @override
   bool build() => ref.read(appLockSettingsProvider).lockApp;
 
-  void onBackground() => _backgroundSince = DateTime.now();
+  void onBackground() => _backgroundSince = clock.now();
 
   void onForeground() {
     final since = _backgroundSince;
     _backgroundSince = null;
     final settings = ref.read(appLockSettingsProvider);
     if (!settings.lockApp || since == null) return;
-    if (DateTime.now().difference(since) >= settings.lockAfter) state = true;
+    if (clock.now().difference(since) >= settings.lockAfter) state = true;
   }
 
   /// Locks immediately (when the lock is on).

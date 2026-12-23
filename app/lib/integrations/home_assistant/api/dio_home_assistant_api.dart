@@ -6,14 +6,14 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/network/server_address.dart';
 import '../../../core/network/tls_trust.dart';
+import '../mappers/ha_device_mapper.dart' show localPicturePath;
 import '../models/ha_calendar.dart';
 import '../models/ha_config_flow.dart';
-import '../models/ha_history.dart';
 import '../models/ha_conversation.dart';
+import '../models/ha_history.dart';
 import '../models/ha_models.dart';
 import '../transport/transport.dart';
 import 'dio_error_mapper.dart';
-import '../mappers/ha_device_mapper.dart' show localPicturePath;
 import 'home_assistant_api.dart';
 
 typedef AccessTokenReader = Future<String?> Function();

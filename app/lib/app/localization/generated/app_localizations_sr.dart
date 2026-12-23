@@ -50,7 +50,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get continueAction => 'Nastavi';
 
   @override
-  String get serverAddressTitle => 'Povezivanje sa Home Assistantom';
+  String get serverAddressTitle => 'Vaš Home Assistant';
 
   @override
   String get serverAddressIntro =>
@@ -6497,6 +6497,18 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get offerMonthlyLabel => 'Održavanje mesečno';
+
+  @override
+  String roomNeedsLook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problema',
+      few: '$count problema',
+      one: '$count problem',
+    );
+    return '$_temp0';
+  }
 }
 
 /// The translations for Serbian, using the Latin script (`sr_Latn`).

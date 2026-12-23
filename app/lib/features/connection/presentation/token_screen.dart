@@ -88,7 +88,17 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                       l10n.oauthHint,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      key: const Key('rememberMe'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _remember,
+                      onChanged: (v) => setState(() => _remember = v ?? false),
+                      title: Text(l10n.rememberMe),
+                      subtitle: Text(l10n.rememberMeHint),
+                    ),
+                    const SizedBox(height: 8),
                     FilledButton.icon(
                       key: const Key('oauthSignIn'),
                       onPressed: busy
@@ -100,15 +110,6 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                                 .startWebSignIn(remember: _remember),
                       icon: const Icon(Icons.login),
                       label: Text(l10n.oauthSignIn),
-                    ),
-                    CheckboxListTile(
-                      key: const Key('rememberMe'),
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: _remember,
-                      onChanged: (v) => setState(() => _remember = v ?? false),
-                      title: Text(l10n.rememberMe),
-                      subtitle: Text(l10n.rememberMeHint),
                     ),
                     const Divider(height: 32),
                     Text(

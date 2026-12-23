@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +40,7 @@ class ServiceSection extends ConsumerWidget {
     DateTime? now,
   }) {
     final time = DateFormat('yyyy-MM-dd HH:mm:ss');
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     return [
       '${Brand.name(l10n)} $appVersion · ${time.format(at)}',
       'Device: ${device.manufacturer ?? '?'} ${device.model ?? '?'}, '

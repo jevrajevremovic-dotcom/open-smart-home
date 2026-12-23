@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,7 +41,7 @@ class _AutomationsSheet extends ConsumerWidget {
               a.state.lastTriggered ?? DateTime(0),
             ),
           );
-    final now = DateTime.now();
+    final now = clock.now();
     return Column(
       key: const Key('automationsSheet'),
       mainAxisSize: MainAxisSize.min,

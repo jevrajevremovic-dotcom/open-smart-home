@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
@@ -25,7 +26,7 @@ void main() {
   );
 
   test('counts what needs a look', () {
-    final now = DateTime.now();
+    final now = clock.now();
     final h = summarizeHome('Kuća A', profile, [
       _s('light.hall', 'unavailable', {'friendly_name': 'Hall'}),
       _s('button.restart', 'unavailable'),
@@ -99,7 +100,7 @@ void main() {
       token: () async => 'token',
     );
     expect(h.failure, FailureKind.network);
-    expect(h.level(DateTime.now()), HomeLevel.down);
+    expect(h.level(clock.now()), HomeLevel.down);
 
     server.online = true;
     h = await checkHome(

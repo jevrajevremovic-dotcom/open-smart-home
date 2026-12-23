@@ -1017,6 +1017,6 @@ function backupCard(b) {
     b.files.length
       ? h('ul', { class: 'log' }, b.files.map((f) => h('li', {},
         h('div', { class: 'what' }, f.name, h('div', { class: 'muted small' }, `${Math.max(1, Math.round(f.size / 1024))} KB`)),
-        h('a', { class: 'btn text', href: `/api/backups/${f.name}`, download: f.name }, t('download')))))
+        h('a', { class: 'btn text', href: `/api/backups/${f.name}`, download: f.name }, t('backupDownload')))))
       : h('p', { class: 'muted' }, t('backupsNone')));
 }

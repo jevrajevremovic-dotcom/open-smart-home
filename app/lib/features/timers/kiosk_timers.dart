@@ -1,12 +1,12 @@
-import '../../core/widgets/card_chips.dart';
-
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../app/theme/app_theme.dart';
+import '../../core/widgets/card_chips.dart';
 import '../assist/application/voice_providers.dart';
 import '../kiosk/application/kiosk_controller.dart';
 import 'kitchen_timers.dart';
@@ -66,7 +66,7 @@ class _KioskTimersLayerState extends ConsumerState<KioskTimersLayer> {
 
   /// Speaks a finished timer at once, then every 15 s, at most 6 times.
   void _announce() {
-    final now = DateTime.now();
+    final now = clock.now();
     final timers = ref.read(kitchenTimersProvider);
     _announced.removeWhere((id, _) => !timers.any((t) => t.id == id));
     for (final t in timers.where((t) => t.doneAt(now))) {
@@ -95,7 +95,7 @@ class _KioskTimersLayerState extends ConsumerState<KioskTimersLayer> {
   Widget build(BuildContext context) {
     final timers = ref.watch(kitchenTimersProvider);
     _sync(timers);
-    final now = DateTime.now();
+    final now = clock.now();
     final done = timers.where((t) => t.doneAt(now)).toList();
     final running = timers.where((t) => !t.doneAt(now)).toList();
     return Stack(

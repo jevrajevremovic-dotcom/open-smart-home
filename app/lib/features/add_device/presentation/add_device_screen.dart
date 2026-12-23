@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,10 +10,10 @@ import '../../../app/router/app_router.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/widgets/status_widgets.dart';
-import '../../devices/presentation/device_presentation.dart';
 import '../../authentication/application/session_controller.dart';
-import '../application/add_device_providers.dart';
 import '../../devices/presentation/device_edit.dart';
+import '../../devices/presentation/device_presentation.dart';
+import '../application/add_device_providers.dart';
 import '../data/zigbee_pairing.dart';
 import 'discovered_devices_screen.dart';
 import 'matter_screen.dart';
@@ -186,7 +187,7 @@ class _ZigbeePairingScreenState extends ConsumerState<ZigbeePairingScreen> {
     final controller = ref.read(pairingControllerProvider.notifier);
     final found = ref.watch(newDevicesProvider);
     final remaining = state.open
-        ? state.endsAt!.difference(DateTime.now())
+        ? state.endsAt!.difference(clock.now())
         : Duration.zero;
     final fraction = remaining.inMilliseconds / pairingWindow.inMilliseconds;
     String mmss(Duration d) =>

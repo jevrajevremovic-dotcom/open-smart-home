@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/app_preferences.dart';
@@ -47,7 +48,7 @@ final energyReportProvider = FutureProvider<EnergyReport?>((ref) async {
   return repository.loadReport(
     prefs,
     range,
-    now: DateTime.now(),
+    now: clock.now(),
     // Statistic ids of devices are usually their entity ids.
     nameOf: (id) => devices[id]?.name ?? id,
     lowHours: ref.watch(tariffProvider.select((t) => t?.low?.hours)),
@@ -63,7 +64,7 @@ final previousConsumptionProvider = FutureProvider<double?>((ref) async {
     return null;
   }
   final range = ref.watch(energyRangeProvider);
-  final (start, _) = range.bounds(DateTime.now());
+  final (start, _) = range.bounds(clock.now());
   final previous = await repository.loadReport(
     prefs,
     range,

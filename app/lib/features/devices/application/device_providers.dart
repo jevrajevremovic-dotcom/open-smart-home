@@ -1,11 +1,12 @@
-import '../../restricted/application/restricted_mode.dart';
-
 import 'dart:async';
+import 'dart:collection';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/value_list.dart';
 import '../../authentication/application/session_controller.dart';
+import '../../restricted/application/restricted_mode.dart';
 import '../data/cache/snapshot_cache.dart';
 import '../data/home_state_repository.dart';
 import '../domain/device_kind.dart';
@@ -50,9 +51,51 @@ final syncStatusProvider = Provider<SyncStatus>(
   (ref) => ref.watch(homeSnapshotProvider.select((s) => s.status)),
 );
 
+/// What devices the home has, without how they are doing: equal as long as
+/// no device was added, removed, renamed, moved, or changed what it can do
+/// or whether it answers. Lists watch this instead of every reading.
+///
+/// The devices inside are as of the last change of the home: read
+/// `state` from [deviceProvider], never from here.
+@immutable
+class DeviceCatalog extends UnmodifiableMapView<String, SmartHomeDevice> {
+  DeviceCatalog(super.devices);
+
+  static bool _same(SmartHomeDevice a, SmartHomeDevice b) =>
+      identical(a, b) ||
+      (a.id == b.id &&
+          a.name == b.name &&
+          a.kind == b.kind &&
+          a.roomId == b.roomId &&
+          a.deviceId == b.deviceId &&
+          a.available == b.available &&
+          a.isAuxiliary == b.isAuxiliary &&
+          a.metadata.haDeviceClass == b.metadata.haDeviceClass &&
+          setEquals(a.capabilities, b.capabilities));
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! DeviceCatalog || other.length != length) return false;
+    for (final MapEntry(:key, :value) in entries) {
+      final o = other[key];
+      if (o == null || !_same(value, o)) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hashAllUnordered(keys);
+}
+
+final deviceCatalogProvider = Provider<DeviceCatalog>(
+  (ref) =>
+      DeviceCatalog(ref.watch(homeSnapshotProvider.select((s) => s.devices))),
+);
+
 /// Devices meant for normal lists: no auxiliary entities, no routines.
 final visibleDeviceIdsProvider = Provider<ValueList<String>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final restricted = ref.watch(restrictedModeProvider);
   final visible =
       devices.values
@@ -83,7 +126,7 @@ final roomsProvider = Provider<ValueList<Room>>((ref) {
 final deviceIdsByRoomProvider = Provider<Map<String?, ValueList<String>>>((
   ref,
 ) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final result = <String?, List<String>>{};
   for (final id in ref.watch(visibleDeviceIdsProvider)) {
     result.putIfAbsent(devices[id]?.roomId, () => []).add(id);

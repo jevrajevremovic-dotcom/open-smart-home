@@ -1,41 +1,38 @@
-import '../../extras/week_wrapped.dart';
-
 import 'package:flutter/material.dart';
-
-import '../../installer/homes_overview_screen.dart';
-import '../../installer/service_section.dart';
-import 'ha_backup_section.dart';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../alerts/alert_notifications.dart';
-import '../../connection/presentation/remote_address.dart';
-import '../../ha_notify/ha_push_tile.dart';
-import '../../../app/router/app_router.dart';
 import '../../../app/localization/l10n.dart';
+import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/status_widgets.dart';
-import '../../authentication/application/session_controller.dart';
-import '../../devices/application/device_providers.dart';
-import '../../kiosk/presentation/kiosk_settings_section.dart';
+import '../../alerts/alert_notifications.dart';
 import '../../app_lock/application/app_lock.dart';
 import '../../assist/application/voice_providers.dart';
-import '../../restricted/application/restricted_mode.dart';
-import '../../restricted/presentation/restricted_settings.dart';
-import '../data/settings_backup.dart';
-import '../../weather/application/weather_providers.dart';
-import '../../weather/presentation/weather_card.dart';
+import '../../assist/presentation/assist_settings.dart';
+import '../../authentication/application/session_controller.dart';
+import '../../connection/presentation/remote_address.dart';
+import '../../devices/application/device_providers.dart';
+import '../../extras/week_wrapped.dart';
+import '../../ha_notify/ha_push_tile.dart';
+import '../../installer/homes_overview_screen.dart';
+import '../../installer/service_section.dart';
+import '../../kiosk/presentation/kiosk_settings_section.dart';
+import '../../media/now_playing_notification.dart';
 import '../../nfc_tags/nfc_tags.dart';
 import '../../nfc_tags/nfc_tags_ui.dart';
-import '../../shortcuts/quick_tiles_settings.dart';
-import '../../assist/presentation/assist_settings.dart';
-import 'language_selector.dart';
-import '../../simple_mode/simple_mode.dart';
+import '../../restricted/application/restricted_mode.dart';
+import '../../restricted/presentation/restricted_settings.dart';
 import '../../shortcuts/home_widgets.dart';
-import '../../media/now_playing_notification.dart';
+import '../../shortcuts/quick_tiles_settings.dart';
+import '../../simple_mode/simple_mode.dart';
+import '../../weather/application/weather_providers.dart';
+import '../../weather/presentation/weather_card.dart';
+import '../data/settings_backup.dart';
+import 'ha_backup_section.dart';
+import 'language_selector.dart';
 
 /// Settings categories; each one is its own screen (`/settings/<name>`).
 enum SettingsSection {

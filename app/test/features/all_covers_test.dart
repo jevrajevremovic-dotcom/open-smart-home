@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
@@ -12,7 +13,7 @@ void main() {
     final base = buildMockRegistries();
     final server = MockHomeAssistantServer(
       states: [
-        ...buildMockStates(DateTime.now()),
+        ...buildMockStates(clock.now()),
         {
           'entity_id': 'cover.living_room_curtain',
           'state': 'open',
@@ -21,8 +22,8 @@ void main() {
             'device_class': 'curtain',
             'supported_features': 3,
           },
-          'last_changed': DateTime.now().toUtc().toIso8601String(),
-          'last_updated': DateTime.now().toUtc().toIso8601String(),
+          'last_changed': clock.now().toUtc().toIso8601String(),
+          'last_updated': clock.now().toUtc().toIso8601String(),
         },
       ],
       registries: (

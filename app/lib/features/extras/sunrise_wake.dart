@@ -1,11 +1,10 @@
-import '../../core/widgets/weekday_picker.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/localization/l10n.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/failure_messages.dart';
+import '../../core/widgets/weekday_picker.dart';
 import '../authentication/application/session_controller.dart';
 import '../automations/domain/simple_automation.dart';
 import '../devices/application/device_providers.dart';

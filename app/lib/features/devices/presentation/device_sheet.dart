@@ -1,5 +1,3 @@
-import '../../../core/widgets/card_chips.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../application/device_providers.dart';
 import '../data/home_state_repository.dart';
 import 'device_detail_screen.dart' show deviceControlsFor;

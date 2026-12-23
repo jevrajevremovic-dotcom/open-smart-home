@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors/app_failure.dart';
-import '../authentication/application/session_controller.dart';
 import '../../integrations/home_assistant/websocket/ha_websocket_manager.dart';
+import '../authentication/application/session_controller.dart';
 import '../ha_notify/ha_push.dart';
 
 /// Home Assistant tag URL, the format of the official apps.

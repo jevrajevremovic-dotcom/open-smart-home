@@ -1,16 +1,14 @@
-import '../../../core/widgets/responsive.dart';
-
 import 'package:flutter/material.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
-import '../../kiosk/application/kiosk_controller.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/responsive.dart';
 import '../../dashboard/application/home_summaries.dart';
 import '../../devices/presentation/device_presentation.dart';
+import '../../kiosk/application/kiosk_controller.dart';
 import '../../kiosk/presentation/glass.dart' show kioskPhotoStoreProvider;
 import 'room_look.dart';
 import 'room_photo.dart' show roomPhotosProvider;
@@ -129,7 +127,7 @@ class RoomCard extends ConsumerWidget {
           formatNumber(l10n.localeName, summary.temperature!, unit: '°'),
         if (lightsOn) l10n.roomLightsOn(summary.lightsOn),
         l10n.roomDevicesCount(summary.deviceCount),
-        if (summary.alertCount > 0) l10n.summaryAlerts,
+        if (summary.alertCount > 0) l10n.roomNeedsLook(summary.alertCount),
       ].join(', '),
       excludeSemantics: true,
       child: DecoratedBox(
@@ -184,7 +182,8 @@ class RoomCard extends ConsumerWidget {
                       bottom: -18,
                       child: Icon(
                         look.icon,
-                        size: 112,
+                        // Smaller under a reading, so the two never cross.
+                        size: summary.temperature == null ? 112 : 84,
                         color: color.withValues(alpha: dark ? 0.30 : 0.24),
                       ),
                     ),
@@ -213,15 +212,6 @@ class RoomCard extends ConsumerWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              if (summary.alertCount > 0)
-                                Tooltip(
-                                  message: l10n.summaryAlerts,
-                                  child: Icon(
-                                    Icons.warning_amber_rounded,
-                                    size: 20,
-                                    color: context.statusColors.warning,
-                                  ),
-                                ),
                             ],
                           ),
                         ),
@@ -257,6 +247,15 @@ class RoomCard extends ConsumerWidget {
                           spacing: 6,
                           runSpacing: 4,
                           children: [
+                            // Says what the matter is about, in words.
+                            if (summary.alertCount > 0)
+                              _Pill(
+                                key: ValueKey('roomAlerts-$roomId'),
+                                icon: Icons.warning_amber_rounded,
+                                text: l10n.roomNeedsLook(summary.alertCount),
+                                background: base.withValues(alpha: 0.85),
+                                foreground: context.statusColors.warning,
+                              ),
                             if (lightsOn)
                               _Pill(
                                 icon: Icons.lightbulb,
@@ -264,7 +263,7 @@ class RoomCard extends ConsumerWidget {
                                 background: amber.container,
                                 foreground: amber.onContainer,
                               )
-                            else
+                            else if (summary.alertCount == 0)
                               _Pill(
                                 icon: Icons.devices_other_outlined,
                                 text: '${summary.deviceCount}',
@@ -299,6 +298,7 @@ class RoomCard extends ConsumerWidget {
 
 class _Pill extends StatelessWidget {
   const _Pill({
+    super.key,
     required this.icon,
     required this.text,
     required this.background,
@@ -322,10 +322,14 @@ class _Pill extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: foreground),
         const SizedBox(width: 4),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: foreground),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: foreground),
+          ),
         ),
       ],
     ),

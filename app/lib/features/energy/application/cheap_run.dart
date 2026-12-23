@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -130,7 +131,7 @@ final cheapRunProvider = FutureProvider.autoDispose.family<CheapRun?, String>((
   if (variables is! Map) return null;
   final start = DateTime.tryParse('${variables['osh_start']}');
   final end = DateTime.tryParse('${variables['osh_end']}');
-  if (start == null || end == null || !end.isAfter(DateTime.now())) {
+  if (start == null || end == null || !end.isAfter(clock.now())) {
     return null;
   }
   return CheapRun(start, end);

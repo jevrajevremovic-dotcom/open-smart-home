@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
-import '../../../core/utils/value_list.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../../../core/utils/value_list.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../cameras/presentation/camera_view.dart';
 import '../../cameras/presentation/live_camera.dart';

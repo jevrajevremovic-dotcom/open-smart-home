@@ -5,18 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_actions/quick_actions.dart';
 
-import '../extras/coming_home.dart';
 import '../../app/localization/l10n.dart';
 import '../../app/router/app_router.dart';
 import '../assist/presentation/assist_sheet.dart';
 import '../authentication/application/session_controller.dart';
-import '../kiosk/application/kiosk_controller.dart';
+import '../devices/application/device_command_service.dart';
 import '../devices/application/device_providers.dart';
 import '../devices/data/home_state_repository.dart';
 import '../devices/domain/device_command.dart';
 import '../devices/domain/device_kind.dart';
-import '../devices/application/device_command_service.dart';
+import '../extras/coming_home.dart';
 import '../favorites/application/favorites_controller.dart';
+import '../kiosk/application/kiosk_controller.dart';
 import '../restricted/application/restricted_mode.dart';
 import 'home_screen_widget.dart';
 import 'home_widgets.dart';
@@ -69,7 +69,7 @@ final pendingShortcutProvider =
 
 /// Scenes as (id, name): favourite scenes first, then by name.
 final favoriteFirstScenesProvider = Provider<List<(String, String)>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final favorites = ref.watch(favoritesProvider);
   final scenes =
       devices.values.where((d) => d.kind == DeviceKind.scene).toList()

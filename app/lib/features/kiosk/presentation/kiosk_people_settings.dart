@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,7 +22,7 @@ class KioskPeopleSettings extends ConsumerWidget {
     (int, int)? current,
   ) async {
     final controller = ref.read(kioskPeopleProvider.notifier);
-    final now = DateTime.now();
+    final now = clock.now();
     final picked = await showDatePicker(
       context: context,
       helpText: context.l10n.birthdayPick,

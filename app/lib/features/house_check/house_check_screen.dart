@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +28,7 @@ class HouseCheckScreen extends ConsumerStatefulWidget {
 
 class _HouseCheckScreenState extends ConsumerState<HouseCheckScreen> {
   late HouseCheckMode _mode =
-      widget.mode ?? HouseCheckMode.forTime(DateTime.now());
+      widget.mode ?? HouseCheckMode.forTime(clock.now());
   bool _fixing = false;
 
   Future<void> _fixAll(List<HouseCheckItem> items) async {

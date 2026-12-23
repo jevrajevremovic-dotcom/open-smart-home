@@ -1,11 +1,12 @@
-import '../../../core/widgets/responsive.dart';
-import '../../../core/widgets/weekday_picker.dart';
-
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/status_widgets.dart';
+import '../../../core/widgets/time_picker.dart';
+import '../../../core/widgets/weekday_picker.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_kind.dart';
@@ -13,7 +14,6 @@ import '../../devices/domain/smart_home_device.dart';
 import '../../devices/presentation/device_history.dart' show historyStateLabel;
 import '../../devices/presentation/device_presentation.dart';
 import '../domain/simple_automation.dart';
-import '../../../core/widgets/time_picker.dart';
 
 enum _TriggerKind { time, device, value, sun }
 
@@ -237,7 +237,7 @@ class _AutomationEditorScreenState
     final navigator = Navigator.of(context);
     try {
       final id =
-          widget.existingId ?? DateTime.now().millisecondsSinceEpoch.toString();
+          widget.existingId ?? clock.now().millisecondsSinceEpoch.toString();
       await api.saveAutomation(
         id,
         SimpleAutomation(

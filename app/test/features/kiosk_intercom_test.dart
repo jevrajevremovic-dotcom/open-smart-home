@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ void main() {
   testWidgets('doorbell pop-up: "Coming!" at the door, "Unlock" confirmed', (
     tester,
   ) async {
-    final now = DateTime.now();
+    final now = clock.now();
     final server = MockHomeAssistantServer(
       states: [
         ...buildMockStates(now),

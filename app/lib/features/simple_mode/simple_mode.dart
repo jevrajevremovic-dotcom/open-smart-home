@@ -13,11 +13,11 @@ import '../devices/domain/device_kind.dart';
 import '../devices/domain/smart_home_device.dart';
 import '../devices/presentation/device_actions.dart';
 import '../devices/presentation/device_presentation.dart';
+import '../ha_notify/ha_push.dart';
+import '../household/family_messages.dart';
 import '../kiosk/application/kiosk_controller.dart';
 import '../kiosk/application/kiosk_now.dart';
 import '../kiosk/presentation/pin_dialog.dart';
-import '../ha_notify/ha_push.dart';
-import '../household/family_messages.dart';
 import '../recipes/recipes.dart' show careCheckInEvent, careHelpEvent;
 
 /// "Simple mode" on this device: a few big buttons and nothing else, for

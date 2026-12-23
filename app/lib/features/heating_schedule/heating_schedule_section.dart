@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -103,7 +104,7 @@ class _HeatingScheduleSectionState
     }
     final schedule = ref.watch(heatingScheduleProvider(widget.device.id));
     final value = schedule.value;
-    final (_, next) = value?.around(DateTime.now()) ?? (null, null);
+    final (_, next) = value?.around(clock.now()) ?? (null, null);
     return Card(
       child: ListTile(
         key: const Key('heatingScheduleSet'),

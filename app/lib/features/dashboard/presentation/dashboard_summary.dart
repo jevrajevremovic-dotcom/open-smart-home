@@ -256,6 +256,8 @@ class _SummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Flexible(
+                  // A set width: the chevron goes to the edge.
+                  fit: width == null ? FlexFit.loose : FlexFit.tight,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

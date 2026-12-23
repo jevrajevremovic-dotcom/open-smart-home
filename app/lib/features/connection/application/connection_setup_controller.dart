@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -209,7 +210,7 @@ class ConnectionSetupController extends Notifier<ConnectionSetupState> {
               accessToken: response.accessToken,
               refreshToken: refresh,
               clientId: clientId,
-              expiresAt: DateTime.now().add(response.expiresIn),
+              expiresAt: clock.now().add(response.expiresIn),
             ),
           );
       state = const ConnectionSetupState();

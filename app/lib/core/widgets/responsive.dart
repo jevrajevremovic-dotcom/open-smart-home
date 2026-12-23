@@ -89,30 +89,45 @@ class TileWrap extends StatelessWidget {
   final List<Widget> children;
   final double spacing;
 
+  static const _minTile = 190.0;
+  static const _maxTile = 260.0;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        if (WindowSize.fromWidth(width) != WindowSize.compact) {
-          return Wrap(
-            spacing: spacing,
-            runSpacing: spacing,
-            children: children,
-          );
-        }
-        final half = largeText(context) ? width : (width - spacing) / 2;
-        return Wrap(
+        // Tiles of one row are equally wide and high; on a phone two to a
+        // row, and an odd last one takes the whole row.
+        final compact = WindowSize.fromWidth(width) == WindowSize.compact;
+        final perRow = compact
+            ? (largeText(context) ? 1 : 2)
+            : ((width + spacing) / (_minTile + spacing)).floor().clamp(
+                1,
+                children.length.clamp(1, 100),
+              );
+        final tile = compact
+            ? (width - spacing * (perRow - 1)) / perRow
+            : ((width - spacing * (perRow - 1)) / perRow).clamp(0.0, _maxTile);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           spacing: spacing,
-          runSpacing: spacing,
           children: [
-            for (final (i, child) in children.indexed)
-              SizedBox(
-                width: children.length.isOdd && i == children.length - 1
-                    ? width
-                    : half,
-                child: child,
-              ),
+            for (var i = 0; i < children.length; i += perRow)
+              if (compact && i == children.length - 1)
+                SizedBox(width: width, child: children[i])
+              else
+                IntrinsicHeight(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: spacing,
+                    children: [
+                      for (final c in children.skip(i).take(perRow))
+                        SizedBox(width: tile, child: c),
+                    ],
+                  ),
+                ),
           ],
         );
       },

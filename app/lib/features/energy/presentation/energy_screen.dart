@@ -1,17 +1,18 @@
-import '../../../core/widgets/card_chips.dart';
-
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-import '../../../app/theme/app_theme.dart';
 import '../../../app/localization/l10n.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../../../core/widgets/responsive.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_widgets.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_kind.dart';
@@ -24,7 +25,6 @@ import 'energy_chart.dart';
 import 'energy_format.dart';
 import 'low_tariff_reminder_button.dart';
 import 'price_section.dart';
-import '../../../core/widgets/skeleton.dart';
 
 /// Energy overview: live power, consumption for today / this week / this
 /// month, grid, solar, battery, gas, top consumers and a cost estimate.
@@ -462,7 +462,7 @@ class _RateNowState extends State<_RateNow> {
   }
 
   void _schedule() {
-    final now = DateTime.now();
+    final now = clock.now();
     _timer = Timer(widget.low.nextChange(now).difference(now), () {
       if (!mounted) return;
       setState(() {});
@@ -480,7 +480,7 @@ class _RateNowState extends State<_RateNow> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final now = DateTime.now();
+    final now = clock.now();
     final lowNow = widget.low.containsHour(now.hour);
     final time = DateFormat.Hm(l10n.localeName)
         .format(widget.low.nextChange(now));
@@ -539,37 +539,33 @@ class _StatTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 150, maxWidth: 240),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: theme.colorScheme.primary),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.labelMedium,
+                      maxLines: 2,
+                    ),
+                    Text(value, style: theme.textTheme.titleLarge),
+                    if (detail != null)
                       Text(
-                        label,
-                        style: theme.textTheme.labelMedium,
-                        maxLines: 2,
-                      ),
-                      Text(value, style: theme.textTheme.titleLarge),
-                      if (detail != null)
-                        Text(
-                          detail!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                        detail!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

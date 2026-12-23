@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,7 +153,7 @@ void main() {
     await tapKey(tester, 'contractPay-3');
     await settle(tester, 2);
     final paid = c.read(serviceBookProvider)[home.profile.id]!.paidUntil!;
-    expect(paid.isAfter(DateTime.now().add(const Duration(days: 85))), isTrue);
+    expect(paid.isAfter(clock.now().add(const Duration(days: 85))), isTrue);
 
     await tapKey(tester, 'remote-backup');
     await settle(tester, 2);
@@ -207,7 +208,7 @@ void main() {
     final c = ProviderContainer.test(overrides: await testOverrides());
     final watch = c.read(homesWatchProvider.notifier);
     await watch.set(true);
-    final now = DateTime.now();
+    final now = clock.now();
     final fine = summarizeHome('A', _profile, [
       HaEntityState(
         entityId: 'sensor.backup_last_successful_automatic_backup',

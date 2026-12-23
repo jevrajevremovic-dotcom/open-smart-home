@@ -1,5 +1,4 @@
-import '../../../core/widgets/card_chips.dart';
-
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../app/localization/l10n.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../devices/domain/smart_home_device.dart';
 import '../application/cheap_run.dart';
@@ -64,7 +64,7 @@ class _CheapRunSectionState extends ConsumerState<CheapRunSection> {
     if (prices == null) return const SizedBox.shrink();
     final d = widget.device;
     final planned = ref.watch(cheapRunProvider(d.sourceId)).value;
-    final now = DateTime.now();
+    final now = clock.now();
     final best = cheapestWindow(prices.slots, Duration(hours: _hours), now);
     final api = ref.watch(homeAssistantApiProvider);
 

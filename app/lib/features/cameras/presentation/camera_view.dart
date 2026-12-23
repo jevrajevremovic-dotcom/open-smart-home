@@ -1,13 +1,12 @@
-import '../../../core/widgets/responsive.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/localization/l10n.dart';
+import '../../../core/widgets/responsive.dart';
 import '../../devices/application/device_providers.dart';
-import '../../devices/domain/smart_home_device.dart';
 import '../../devices/domain/capability.dart';
+import '../../devices/domain/smart_home_device.dart';
 import '../../restricted/application/restricted_mode.dart';
 import '../application/camera_providers.dart';
 import 'camera_day.dart';

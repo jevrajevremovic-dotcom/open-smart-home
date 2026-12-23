@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
@@ -15,7 +16,7 @@ import '../widgets/app_widget_test.dart'
 /// A Home Assistant without a weather entity and without calendars.
 MockHomeAssistantServer bareServer() => MockHomeAssistantServer(
   states: [
-    for (final s in buildMockStates(DateTime.now()))
+    for (final s in buildMockStates(clock.now()))
       if (!(s['entity_id']! as String).startsWith('weather.')) s,
   ],
 )..calendars = [];
@@ -137,7 +138,7 @@ void main() {
   ) async {
     final server = MockHomeAssistantServer(
       states: [
-        for (final s in buildMockStates(DateTime.now()))
+        for (final s in buildMockStates(clock.now()))
           if (!(s['entity_id']! as String).startsWith('media_player.')) s,
       ],
     );

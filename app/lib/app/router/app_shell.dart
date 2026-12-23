@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/responsive.dart';
+import '../../features/search/command_palette.dart';
 import '../localization/l10n.dart';
 import 'app_router.dart';
-import '../../features/search/command_palette.dart';
 
 /// Adaptive navigation: bottom [NavigationBar] on phones, [NavigationRail]
 /// on tablets and larger screens (extended with labels on large screens).

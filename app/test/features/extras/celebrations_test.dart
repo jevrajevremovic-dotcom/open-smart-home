@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SmartHomeApp)),
     );
-    final now = DateTime.now();
+    final now = clock.now();
     await container.read(kioskPeopleProvider.notifier).setBirthday(
       'person.ana',
       (now.month, now.day),

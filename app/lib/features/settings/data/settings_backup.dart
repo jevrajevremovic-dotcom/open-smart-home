@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/app_locales.dart';
-import '../../favorites/application/favorites_controller.dart';
 import '../../dashboard/application/dashboard_layout.dart';
+import '../../favorites/application/favorites_controller.dart';
 import '../../kiosk/application/kiosk_controller.dart';
 import '../../kiosk/data/kiosk_settings.dart';
 import '../../rooms/presentation/room_look.dart';

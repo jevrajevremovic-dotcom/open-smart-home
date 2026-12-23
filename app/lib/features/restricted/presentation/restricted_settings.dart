@@ -1,10 +1,9 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../app/localization/l10n.dart';
-
 import 'package:intl/intl.dart';
 
+import '../../../app/localization/l10n.dart';
 import '../../../core/security/pin_hasher.dart';
 import '../../devices/application/device_providers.dart';
 import '../../kiosk/presentation/pin_dialog.dart';
@@ -145,7 +144,7 @@ class _RestrictedSetupScreenState
               .enable(
                 pin,
                 rooms: _rooms.isEmpty ? null : (_rooms.toList()..sort()),
-                until: guestEnd(_time, DateTime.now()),
+                until: guestEnd(_time, clock.now()),
               );
           return null;
         },

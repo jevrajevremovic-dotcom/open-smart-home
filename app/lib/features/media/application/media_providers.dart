@@ -31,7 +31,7 @@ final nowPlayingIdProvider = Provider<String?>((ref) {
 
 /// All media players (speakers, TVs, …), sorted by name.
 final mediaPlayerIdsProvider = Provider<ValueList<String>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final players =
       devices.values
           .where(

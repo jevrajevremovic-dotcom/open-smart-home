@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import '../../../core/network/server_address.dart';
 import '../models/ha_calendar.dart';
 import '../models/ha_config_flow.dart';
-import '../models/ha_history.dart';
 import '../models/ha_conversation.dart';
+import '../models/ha_history.dart';
 import '../models/ha_models.dart';
 
 /// Outcome of probing a server before the user has a token.

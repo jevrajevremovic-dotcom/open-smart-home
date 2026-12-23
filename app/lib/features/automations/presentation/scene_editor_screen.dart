@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -44,7 +45,7 @@ class _SceneEditorScreenState extends ConsumerState<SceneEditorScreen> {
     final devices = ref.read(homeSnapshotProvider).devices;
     final name = _name.text.trim().isEmpty
         ? l10n.sceneDefaultName(
-            DateFormat.Hm(l10n.localeName).format(DateTime.now()),
+            DateFormat.Hm(l10n.localeName).format(clock.now()),
           )
         : _name.text.trim();
     final messenger = ScaffoldMessenger.of(context);
@@ -54,7 +55,7 @@ class _SceneEditorScreenState extends ConsumerState<SceneEditorScreen> {
       _error = null;
     });
     try {
-      final id = DateTime.now().millisecondsSinceEpoch.toString();
+      final id = clock.now().millisecondsSinceEpoch.toString();
       await api.saveScene(
         id,
         sceneConfig(id, name, [for (final s in _selected) ?devices[s]]),

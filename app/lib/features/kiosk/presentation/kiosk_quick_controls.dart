@@ -1,10 +1,9 @@
-import '../../../core/widgets/card_chips.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/widgets/card_chips.dart';
 import '../../devices/application/device_groups.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/capability.dart';
@@ -22,7 +21,7 @@ import 'kiosk_motion.dart';
 /// Every physical device of the home (entities grouped), sorted by name;
 /// what the quick controls are chosen from.
 final homeBundlesProvider = Provider<List<DeviceBundle>>((ref) {
-  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final devices = ref.watch(deviceCatalogProvider);
   final visible = ref.watch(visibleDeviceIdsProvider).toSet();
   final restricted = ref.watch(restrictedModeProvider);
   return groupDevices([
@@ -114,6 +113,11 @@ class _QuickControl extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // The list only knows which devices there are; how they are doing is
+    // watched here, so one reading redraws one control.
+    final bundle = DeviceBundle([
+      for (final m in this.bundle.members) ref.watch(deviceProvider(m.id)) ?? m,
+    ]);
     final d = bundle.primary;
     final on = DevicePresentation.tone(d) == DeviceTone.active;
     final toggle = DevicePresentation.hasQuickToggle(d) && d.available;

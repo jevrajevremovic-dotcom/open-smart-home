@@ -15,9 +15,10 @@ typedef AirAdvice = ({String deviceId, String place, bool co2, int value});
 
 /// Rooms to air now, by what their own sensors say (nothing is guessed).
 final airAdviceProvider = Provider<ValueList<AirAdvice>>((ref) {
-  final snapshot = ref.watch(homeSnapshotProvider);
+  final devices = ref.watch(homeSnapshotProvider.select((s) => s.devices));
+  final rooms = ref.watch(homeSnapshotProvider.select((s) => s.rooms));
   final out = <AirAdvice>[];
-  for (final d in snapshot.devices.values) {
+  for (final d in devices.values) {
     final v = d.state.numericValue;
     if (v == null || !d.available) continue;
     final co2 =
@@ -28,7 +29,7 @@ final airAdviceProvider = Provider<ValueList<AirAdvice>>((ref) {
     if (!co2 && !damp) continue;
     out.add((
       deviceId: d.id,
-      place: snapshot.rooms[d.roomId]?.name ?? d.name,
+      place: rooms[d.roomId]?.name ?? d.name,
       co2: co2,
       value: v.round(),
     ));

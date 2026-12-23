@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -24,7 +26,7 @@ import 'package:open_smart_home/integrations/home_assistant/websocket/ha_websock
   registries,
 })
 largeHome(int entityCount) {
-  final now = DateTime.now().toUtc().toIso8601String();
+  final now = clock.now().toUtc().toIso8601String();
   final states = <Map<String, Object?>>[];
   final entities = <Map<String, Object?>>[];
   final devices = <Map<String, Object?>>[];

@@ -5,8 +5,8 @@ import '../../app/localization/l10n.dart';
 import '../devices/application/device_providers.dart';
 import '../devices/domain/device_kind.dart';
 import '../devices/domain/smart_home_device.dart';
-import '../household/family_messages.dart';
 import '../ha_notify/ha_push.dart';
+import '../household/family_messages.dart';
 
 /// One automation per appliance (its power sensor), shared by the
 /// household: every phone that turns it on is added to its recipients.

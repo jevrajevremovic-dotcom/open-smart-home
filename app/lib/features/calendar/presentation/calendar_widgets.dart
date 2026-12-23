@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -71,7 +72,7 @@ class MonthGrid extends StatelessWidget {
     final lead = first.weekday - 1; // Monday first
     final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
     final rows = ((lead + daysInMonth) / 7).ceil();
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(clock.now());
     final weekdays = [
       for (var i = 0; i < 7; i++)
         DateFormat.E(locale).format(DateTime(2024, 1, 1 + i)), // a Monday
@@ -223,7 +224,7 @@ class CalendarAgenda extends ConsumerWidget {
     final l10n = context.l10n;
     final locale = l10n.localeName;
     final theme = Theme.of(context);
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(clock.now());
     final start = DateUtils.dateOnly(from);
 
     String dayTitle(DateTime d) {

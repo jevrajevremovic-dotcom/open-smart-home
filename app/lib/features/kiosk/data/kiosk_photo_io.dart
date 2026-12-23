@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -15,7 +16,7 @@ class PlatformKioskPhotoStore implements KioskPhotoStore {
     final dir = await getApplicationDocumentsDirectory();
     // A new name each time, so the image cache never shows the old photo.
     final file = File(
-      '${dir.path}/photo_${DateTime.now().millisecondsSinceEpoch}.img',
+      '${dir.path}/photo_${clock.now().millisecondsSinceEpoch}.img',
     );
     await file.writeAsBytes(bytes, flush: true);
     return file.path;

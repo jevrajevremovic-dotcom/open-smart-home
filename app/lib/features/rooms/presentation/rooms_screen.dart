@@ -1,21 +1,20 @@
-import '../../../core/widgets/responsive.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
+import '../../../core/widgets/responsive.dart';
 import '../../../core/widgets/status_widgets.dart';
 import '../../dashboard/application/home_summaries.dart';
 import '../../devices/application/device_command_service.dart'
     show isGroupCover;
 import '../../devices/application/device_providers.dart';
 import '../../devices/presentation/all_lights.dart';
-import '../../restricted/application/restricted_mode.dart';
 import '../../devices/presentation/device_grid.dart';
 import '../../devices/presentation/device_presentation.dart';
 import '../../devices/presentation/stale_data_banner.dart';
+import '../../restricted/application/restricted_mode.dart';
 import 'room_card.dart';
 import 'room_photo.dart';
 
@@ -158,6 +157,26 @@ class RoomDetailScreen extends ConsumerWidget {
             when shown.isNotEmpty)
           (group, shown),
     ];
+    final blinds = ref.watch(
+      homeSnapshotProvider.select(
+        (s) => all.where((id) {
+          final d = s.devices[id];
+          return d != null && isGroupCover(d);
+        }).length,
+      ),
+    );
+    // All at once, for sections with more than one.
+    Widget? buttons(DeviceGroup group, List<String> ids) => switch (group) {
+      DeviceGroup.lights when ids.length > 1 => AllLightsButtons(
+        roomId: roomId,
+      ),
+      DeviceGroup.covers when blinds > 1 => AllCoversButtons(roomId: roomId),
+      _ => null,
+    };
+    final wide = switch (WindowSize.of(context)) {
+      WindowSize.compact || WindowSize.medium => false,
+      _ => true,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -182,43 +201,54 @@ class RoomDetailScreen extends ConsumerWidget {
                 text: l10n.roomEmpty,
               ),
             ),
-          for (final (group, ids) in groups) ...[
+          if (wide)
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(
-                child: SectionHeader(groupLabel(l10n, group)),
-              ),
-            ),
-            if (group == DeviceGroup.lights && ids.length > 1)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                sliver: SliverToBoxAdapter(
-                  child: AllLightsButtons(roomId: roomId),
+                child: DeviceSectionsFlow(
+                  groupFrom: all,
+                  sections: [
+                    for (final (group, ids) in groups)
+                      (
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SectionHeader(groupLabel(l10n, group)),
+                            if (buttons(group, ids) case final b?)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: b,
+                              ),
+                          ],
+                        ),
+                        ids,
+                      ),
+                  ],
                 ),
               ),
-            if (group == DeviceGroup.covers &&
-                ref
-                        .watch(homeSnapshotProvider)
-                        .devices
-                        .values
-                        .where((d) => ids.contains(d.id) && isGroupCover(d))
-                        .length >
-                    1)
+            )
+          else
+            for (final (group, ids) in groups) ...[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverToBoxAdapter(
-                  child: AllCoversButtons(roomId: roomId),
+                  child: SectionHeader(groupLabel(l10n, group)),
                 ),
               ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: DeviceSliverGrid(
-                deviceIds: ids,
-                withoutRoomName: true,
-                groupFrom: all,
+              if (buttons(group, ids) case final b?)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  sliver: SliverToBoxAdapter(child: b),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: DeviceSliverGrid(
+                  deviceIds: ids,
+                  withoutRoomName: true,
+                  groupFrom: all,
+                ),
               ),
-            ),
-          ],
+            ],
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -334,7 +335,7 @@ class DailyRanges extends StatelessWidget {
     final min = lows.isEmpty ? 0.0 : lows.reduce(math.min);
     final max = highs.isEmpty ? 1.0 : highs.reduce(math.max);
     String t(double? v) => v == null ? '—' : formatNumber(locale, v, unit: '°');
-    final today = DateTime.now();
+    final today = clock.now();
 
     return Column(
       children: [

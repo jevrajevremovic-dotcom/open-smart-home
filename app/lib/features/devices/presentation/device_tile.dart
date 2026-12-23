@@ -7,8 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/localization/l10n.dart';
 import '../../../app/router/app_router.dart';
-import '../../kiosk/application/kiosk_controller.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../kiosk/application/kiosk_controller.dart';
 import '../application/device_providers.dart';
 import '../data/home_state_repository.dart';
 import '../domain/capability.dart';
@@ -18,10 +18,10 @@ import '../domain/smart_home_device.dart';
 import 'big_slider.dart';
 import 'device_actions.dart';
 import 'device_detail_screen.dart' show deviceHeroTag;
+import 'device_presentation.dart';
 import 'device_sheet.dart';
 import 'device_state_layer.dart';
 import 'switch_on_spread.dart';
-import 'device_presentation.dart';
 
 /// Compact card for one device. Watches only its own device, so a state
 /// change elsewhere in the home does not rebuild it.

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,7 +37,7 @@ final cameraEventsProvider = FutureProvider.autoDispose
       final devices = ref.read(homeSnapshotProvider).devices;
       final camera = devices[cameraId];
       if (camera == null) return const [];
-      final end = DateTime.now();
+      final end = clock.now();
       final start = end.subtract(cameraEventsSpan);
       final siblings = [
         if (camera.deviceId case final deviceId?)

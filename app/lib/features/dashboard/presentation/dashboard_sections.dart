@@ -285,7 +285,7 @@ class NowPlayingCard extends ConsumerWidget {
         ? scheme.onSurfaceVariant
         : Colors.white.withValues(alpha: 0.75);
     final duration = d?.state.mediaDuration;
-    final position = d?.state.positionAt(DateTime.now());
+    final position = d?.state.positionAt(clock.now());
     final progress =
         duration == null || position == null || duration.inSeconds == 0
         ? null

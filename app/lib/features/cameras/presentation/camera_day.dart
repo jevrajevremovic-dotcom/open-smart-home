@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -78,7 +79,7 @@ class CameraDay extends ConsumerWidget {
     final camera = ref.watch(deviceProvider(cameraId));
     final sensors = camera == null
         ? const []
-        : cameraSensors(camera, ref.watch(homeSnapshotProvider).devices.values);
+        : cameraSensors(camera, ref.watch(deviceCatalogProvider).values);
     final restricted = ref.watch(
       restrictedModeProvider.select((r) => r.enabled),
     );
@@ -86,7 +87,7 @@ class CameraDay extends ConsumerWidget {
     if (items.isEmpty && (sensors.isEmpty || restricted)) {
       return const SizedBox.shrink();
     }
-    final now = DateTime.now();
+    final now = clock.now();
     final time = DateFormat.Hm(l10n.localeName);
     return Column(
       key: const Key('cameraEvents'),

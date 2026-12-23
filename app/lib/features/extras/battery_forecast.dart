@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../authentication/application/session_controller.dart';
@@ -71,7 +72,7 @@ final batteryForecastProvider = FutureProvider.autoDispose<Map<String, double>>(
     };
     final ids = levels.keys.toList();
     if (ws == null || ids.isEmpty) return const {};
-    final now = DateTime.now();
+    final now = clock.now();
     final result = await ws.sendCommand({
       'type': 'recorder/statistics_during_period',
       'start_time': now

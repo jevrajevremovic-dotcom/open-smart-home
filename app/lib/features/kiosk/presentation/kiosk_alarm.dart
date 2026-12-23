@@ -12,12 +12,13 @@ import '../../devices/presentation/controls/alarm_controls.dart';
 final kioskAlarmProvider = Provider<SmartHomeDevice?>((ref) {
   final alarms =
       ref
-          .watch(homeSnapshotProvider.select((s) => s.devices))
+          .watch(deviceCatalogProvider)
           .values
           .where((d) => d.kind == DeviceKind.alarm && !d.isAuxiliary)
           .toList()
         ..sort((a, b) => a.name.compareTo(b.name));
-  return alarms.firstOrNull;
+  final id = alarms.firstOrNull?.id;
+  return id == null ? null : ref.watch(deviceProvider(id));
 });
 
 /// Arm / disarm from the wall: the alarm controls, large, with the keypad

@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/storage/app_preferences.dart';
+import '../../../core/utils/value_list.dart';
 import '../../authentication/application/session_controller.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/data/home_state_repository.dart';
@@ -12,7 +14,6 @@ import '../../devices/domain/device_kind.dart';
 import '../data/device_location.dart';
 import '../data/ha_weather.dart';
 import '../data/met_norway_client.dart';
-import '../../../core/utils/value_list.dart';
 import '../domain/weather.dart';
 
 const _refreshEvery = Duration(minutes: 30);
@@ -68,7 +69,7 @@ final homeHourlyForecastProvider = FutureProvider<List<HourlyForecast>>((
       'get_forecasts',
       data: {'entity_id': id, 'type': 'hourly'},
     );
-    return parseHaHourlyForecast(response, id, now: DateTime.now());
+    return parseHaHourlyForecast(response, id, now: clock.now());
   } on AppFailure catch (e) {
     if (e.isTransient) rethrow;
     return const []; // entity does not support hourly forecasts
@@ -230,7 +231,7 @@ class _MockLocationWeather implements LocationWeatherService {
     required double longitude,
     WeatherSource source = WeatherSource.device,
   }) async {
-    final today = DateTime.now();
+    final today = clock.now();
     return WeatherReport(
       source: source,
       updatedAt: today,

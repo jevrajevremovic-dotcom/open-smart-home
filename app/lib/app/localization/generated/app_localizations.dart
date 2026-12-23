@@ -10766,6 +10766,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maintenance per month'**
   String get offerMonthlyLabel;
+
+  /// No description provided for @roomNeedsLook.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 issue} other{{count} issues}}'**
+  String roomNeedsLook(int count);
 }
 
 class _AppLocalizationsDelegate

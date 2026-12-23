@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
@@ -45,7 +46,7 @@ class WebLoginService {
         'profile': profile.toJson(),
         'remember': remember,
         'clientId': _clientId,
-        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        'createdAt': clock.now().toUtc().toIso8601String(),
       }),
     );
     final url = _ref
@@ -90,7 +91,7 @@ class WebLoginService {
     }
     final createdAt = DateTime.tryParse(pending['createdAt'] as String? ?? '');
     if (createdAt == null ||
-        DateTime.now().difference(createdAt) > const Duration(minutes: 15)) {
+        clock.now().difference(createdAt) > const Duration(minutes: 15)) {
       throw const AppFailure(
         FailureKind.validation,
         debugMessage: 'OAuth login expired',
@@ -125,7 +126,7 @@ class WebLoginService {
             accessToken: response.accessToken,
             refreshToken: refresh,
             clientId: clientId,
-            expiresAt: DateTime.now().add(response.expiresIn),
+            expiresAt: clock.now().add(response.expiresIn),
             persistent: pending['remember'] == true,
           ),
         );

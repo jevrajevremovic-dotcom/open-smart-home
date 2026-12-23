@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
@@ -102,8 +103,8 @@ void main() {
     expect(find.text('Sastanak tima'), findsOneWidget);
     expect(find.text('Rođendan – Ana'), findsOneWidget, reason: 'tomorrow');
 
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
-    if (tomorrow.month == DateTime.now().month) {
+    final tomorrow = clock.now().add(const Duration(days: 1));
+    if (tomorrow.month == clock.now().month) {
       await tester.tap(
         find.byKey(ValueKey('calDay-${tomorrow.month}-${tomorrow.day}')),
       );

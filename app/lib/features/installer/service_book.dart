@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -205,7 +206,7 @@ class ServiceBook extends Notifier<Map<String, HomeContract>> {
 
   Future<void> markPaid(String homeId, int months, {DateTime? now}) async {
     final c = state[homeId] ?? const HomeContract();
-    final paid = extendPaid(c.paidUntil, months, now ?? DateTime.now());
+    final paid = extendPaid(c.paidUntil, months, now ?? clock.now());
     await setContract(homeId, c.copyWith(paidUntil: () => paid));
   }
 }

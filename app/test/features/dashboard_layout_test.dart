@@ -1,3 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_smart_home/app/app.dart';
+import 'package:open_smart_home/features/favorites/application/favorites_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
@@ -23,6 +26,12 @@ void main() {
   testWidgets('hide a card and move favorites to the top', (tester) async {
     await pumpApp(tester, signedIn: true, size: const Size(400, 1400));
     await settle(tester, 10);
+    // Without favorites their card is not on the home screen at all.
+    expect(find.text(en.navFavorites), findsOneWidget, reason: 'the tab');
+    await ProviderScope.containerOf(tester.element(find.byType(SmartHomeApp)))
+        .read(favoritesProvider.notifier)
+        .toggle('light.living_room_main');
+    await settle(tester, 2);
     await reveal(tester, find.text(en.weatherAtHome));
     expect(find.text(en.weatherAtHome), findsOneWidget);
 

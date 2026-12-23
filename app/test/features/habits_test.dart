@@ -139,6 +139,16 @@ void main() {
     expect(after.outOf, 28);
   });
 
+  test('as regular by the clock as after the door: the door wins', () {
+    final found = findHabits([
+      for (final d in days) ...[
+        _e(d.add(const Duration(hours: 18)), 'binary_sensor.door', 'on'),
+        _e(d.add(const Duration(hours: 18, minutes: 1)), 'light.lamp', 'on'),
+      ],
+    ], devices);
+    expect(found.single.kind, HabitKind.after);
+  });
+
   test('too little logbook, or too irregular: nothing', () {
     expect(
       findHabits([

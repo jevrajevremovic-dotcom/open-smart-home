@@ -6,8 +6,10 @@ import '../domain/weather.dart';
 import 'weather_labels.dart';
 
 /// The current weather's icon, gently alive: the sun turns, clouds drift,
-/// rain falls, snow spins, lightning flickers. Still when the system asks
-/// for fewer animations.
+/// rain falls, snow spins, lightning flickers. It moves for a short while
+/// after it appears or the weather changes, then rests: on a wall panel an
+/// endless one kept the whole screen redrawing, at a processor core all day.
+/// Still when the system asks for fewer animations.
 class AnimatedWeatherIcon extends StatefulWidget {
   const AnimatedWeatherIcon({
     super.key,
@@ -47,6 +49,10 @@ class _AnimatedWeatherIconState extends State<AnimatedWeatherIcon>
     _ => true,
   };
 
+  /// Whole rounds, so that it comes to rest where it started.
+  static int _rounds(WeatherCondition c) =>
+      math.max(1, (12000 / _period(c).inMilliseconds).round());
+
   bool _still = true;
 
   /// Runs the animation only when it is wanted and visible.
@@ -58,7 +64,7 @@ class _AnimatedWeatherIconState extends State<AnimatedWeatherIcon>
     if (_still) {
       _c.stop();
     } else if (!_c.isAnimating) {
-      _c.repeat();
+      _c.repeat(count: _rounds(widget.condition));
     }
   }
 

@@ -14,6 +14,8 @@
 - Centar: novi izgled, stakleni paneli preko fotografije planinskog jezera, na svim stranama i na ekranu za zid.
 - Centar: `tool/demo.dart` pokreće centar sa izmišljenim kućama, za razgledanje.
 - Kiosk: zvuk uz kritičan alarm (ponavlja se dok neko ne potvrdi), crvena traka dok opasnost traje i podsetnik posle 10 minuta.
+- Predlozi navika: kad je nešto jednako redovno po satu i posle događaja (npr. otvaranja vrata), predlaže se događaj.
+- Ikonica vremena se animira kratko, pa miruje: na zidnom tabletu je stalna animacija trošila celo jedno jezgro procesora.
 - Kiosk: ekran mirovanja pokazuje kad nema veze sa serverom i od kada su podaci.
 - Zaključana aplikacija se više ne vidi u spisku skorašnjih aplikacija.
 - Kiosk: velika tastatura za PIN na ekranu; u sobi dugmad „sva svetla” i istorija temperature.

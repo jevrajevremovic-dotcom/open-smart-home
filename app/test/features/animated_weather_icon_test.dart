@@ -41,6 +41,24 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('comes to rest, and moves again when the weather changes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_icon(WeatherCondition.cloudy));
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await tester.pumpWidget(_icon(WeatherCondition.rain));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pump(const Duration(seconds: 13));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('still when the system asks for fewer animations', (
     tester,
   ) async {

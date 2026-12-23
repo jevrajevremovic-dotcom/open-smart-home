@@ -99,7 +99,12 @@ List<HabitSuggestion> findHabits(
       ?_timeHabit(id, service, times, observed, window.inMinutes),
     ..._afterHabits(sorted, manual, devices, followWithin),
   ];
-  out.sort((a, b) => (b.seen / b.outOf).compareTo(a.seen / a.outOf));
+  // Equally regular: what it follows says more than the hour it happens at.
+  int rank(HabitSuggestion h) => h.kind == HabitKind.after ? 0 : 1;
+  out.sort((a, b) {
+    final regular = (b.seen / b.outOf).compareTo(a.seen / a.outOf);
+    return regular != 0 ? regular : rank(a).compareTo(rank(b));
+  });
   // One suggestion per thing done: the most regular way to do it.
   final seen = <(String, String)>{};
   return [

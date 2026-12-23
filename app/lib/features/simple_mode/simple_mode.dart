@@ -276,7 +276,10 @@ class _CareButtons extends ConsumerWidget {
             ),
             FilledButton(
               key: const Key('careHelpConfirm'),
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialog).colorScheme.error,
+                foregroundColor: Theme.of(dialog).colorScheme.onError,
+              ),
               onPressed: () => Navigator.of(dialog).pop(true),
               child: Text(l10n.careHelpYes),
             ),

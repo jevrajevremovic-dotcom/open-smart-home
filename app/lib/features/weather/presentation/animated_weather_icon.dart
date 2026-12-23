@@ -144,7 +144,7 @@ class _AnimatedWeatherIconState extends State<AnimatedWeatherIcon>
                 return CustomPaint(
                   painter: _RainPainter(
                     t,
-                    color ?? Colors.blue,
+                    color ?? Theme.of(context).colorScheme.primary,
                     heavy: widget.condition == WeatherCondition.heavyRain,
                   ),
                   child: Align(

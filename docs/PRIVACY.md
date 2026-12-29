@@ -38,7 +38,7 @@ Samo ako vaš instalater koristi centar (`hub/`), on sa svog servera čita vaš 
 
 | Šta se čuva kod instalatera | Šta se ne čuva |
 |---|---|
-| Nazivi uređaja koji ne rade i baterija pri kraju, vreme poslednjeg backup-a, nazivi ažuriranja na čekanju, verzija Home Assistanta | Stanja svetala, grejanja, brava i alarma, kamere, prisutnost, istorija |
+| Nazivi i oznake (entity ID) uređaja koji ne rade i baterija pri kraju, vreme poslednjeg backup-a, nazivi ažuriranja na čekanju, verzija Home Assistanta | Stanja svetala, grejanja, brava i alarma, kamere, prisutnost, istorija |
 | Kada se kuća nije javljala (400 dana) | |
 | Ugovor o održavanju, uplate, dnevnik servisa | Lozinka vašeg Home Assistanta |
 | Ako dobijete pristup klijentskim stranicama: ime, mejl, vreme poslednje prijave, IP adresa i pregledač dok ste prijavljeni, vaše prijave kvara i odobrenja | Lozinka za te stranice (čuva se samo njen PBKDF2 heš) |

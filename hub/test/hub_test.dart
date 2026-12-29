@@ -733,6 +733,97 @@ void main() {
       expect(sent.single.$2, contains('traži pažnju'));
     });
 
+    test(
+      'a known fault keeps no home yellow, until the device works',
+      () async {
+        final x = await admin();
+        // Only the fresh backup and the lamp in the garage.
+        void lamp(String value) => b.states = [
+          ...fineHome(clock),
+          state('light.garaza', value, {'friendly_name': 'Svetlo garaža'}),
+          state('sensor.vrata_baterija', '8', {
+            'friendly_name': 'Senzor vrata',
+            'device_class': 'battery',
+          }),
+        ];
+        lamp('unavailable');
+        final home = await x.ok('POST', '/api/homes', {
+          'name': 'Stan Jovanović',
+          'url': '${b.url}',
+          'token': 'token-b',
+        });
+        final path = '/api/homes/${home['id']}';
+        Future<Map<String, Object?>> health() async {
+          await hub.pollAll();
+          return (await x.ok('GET', path))['health']! as Map<String, Object?>;
+        }
+
+        var h = await health();
+        expect(h['level'], 'attention');
+        // What the page sends back is what it was given.
+        final lampKey = (h['faults']! as List)
+            .cast<Map<String, Object?>>()
+            .singleWhere((f) => f['label'] == 'Svetlo garaža')['key'];
+        expect(lampKey, isNotNull);
+        final (missing, _) = await x.call('PUT', '$path/known', {
+          'fault': 'device:light.nema',
+        });
+        expect(missing, 404);
+
+        await x.ok('PUT', '$path/known', {
+          'fault': lampKey,
+          'note': 'čeka se deo',
+        });
+        h = await health();
+        expect(h['level'], 'attention', reason: 'the battery is still new');
+        expect(h['openUnavailable'], isEmpty);
+        expect(h['unavailable'], ['Svetlo garaža']);
+        await x.ok('PUT', '$path/known', {
+          'fault': 'battery:sensor.vrata_baterija',
+        });
+        h = await health();
+        expect(h['level'], 'ok');
+        expect((h['known']! as Map)['device:light.garaza'], {
+          'by': isNotEmpty,
+          'at': isNotEmpty,
+          'note': 'čeka se deo',
+          'byName': 'Nemanja',
+        });
+        // Kept on disk.
+        final again = HubStore(hub.store.file);
+        await again.load();
+        expect(again.health[home['id']]!.level(clock), HomeLevel.ok);
+
+        // Home Assistant restarts: the lamp is not back only because it is
+        // not known yet, or missing.
+        lamp('unknown');
+        await health();
+        lamp('unavailable');
+        expect((await health())['level'], 'ok');
+        b.states = fineHome(clock);
+        await health();
+        lamp('unavailable');
+        expect((await health())['level'], 'ok');
+
+        // It works, then breaks again: that is news.
+        lamp('off');
+        expect((await health())['level'], 'ok');
+        lamp('unavailable');
+        h = await health();
+        expect(h['level'], 'attention');
+        expect(h['openUnavailable'], ['Svetlo garaža']);
+
+        // Taken back by hand.
+        await x.ok('PUT', '$path/known', {'fault': 'device:light.garaza'});
+        expect((await health())['level'], 'ok');
+        await x.ok('PUT', '$path/known', {
+          'fault': 'device:light.garaza',
+          'known': false,
+        });
+        expect((await health())['level'], 'attention');
+      },
+    );
+
     test('the web pages are served with a strict policy', () async {
       final client = HttpClient();
       addTearDown(() => client.close(force: true));

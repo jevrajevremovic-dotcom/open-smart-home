@@ -411,9 +411,19 @@ extension HubDesk on Hub {
   /// internal notes or names of staff.
   Map<String, Object?> _homeForClient(Home home, DateTime now) {
     final c = home.contract;
-    final health = store.health[home.id]?.toJson(now)
+    final h = store.health[home.id];
+    final health = h?.toJson(now)
       ?..remove('updateIds')
-      ..remove('viaRemote');
+      ..remove('viaRemote')
+      ..remove('faults')
+      // That it is known, but not who said so or what they wrote.
+      ..remove('known')
+      ..['openUnavailable'] = h?.openUnavailable
+      ..['openLowBatteries'] = h?.openLowBatteries
+      ..['knownLabels'] = [
+        for (final f in h?.faults ?? const <Fault>[])
+          if (h!.known.containsKey(f.key)) f.label,
+      ];
     return {
       'id': home.id,
       'name': home.name,

@@ -408,7 +408,9 @@ class Hub {
   void _keepHealth(Home home, HomeHealth next) {
     final now = next.checkedAt;
     final prev = store.health[home.id];
-    next.lastOk ??= prev?.lastOk;
+    next
+      ..lastOk ??= prev?.lastOk
+      ..inherit(prev);
     final changed = prev == null || prev.level(now) != next.level(now);
     next.levelSince = changed ? now : (prev.levelSince ?? now);
     if (prev != null && changed) {
@@ -1197,6 +1199,20 @@ class Hub {
         await store.save();
         return _json(res, _homeJson(home, now, full: true, staff: user));
 
+      case ('PUT', ['homes', final id, 'known']):
+        final user = _staff(r);
+        final home = _home(id, user);
+        final b = await _body(r);
+        await _setKnown(
+          home,
+          user,
+          _text(b['fault'], 300, required: true),
+          b['known'] == false
+              ? null
+              : KnownFault(by: user.id, at: now, note: _text(b['note'], 200)),
+        );
+        return _json(res, _homeJson(home, now, full: true, staff: user));
+
       case ('GET', ['homes', final id, 'actions']):
         final user = _staff(r);
         final home = _home(id, user);
@@ -1757,6 +1773,58 @@ class Hub {
     'notifiedNames': [for (final id in a.notified) ?store.userById(id)?.name],
   };
 
+  /// The state for the staff: with who knows about what. The wall screen
+  /// gets no notes, they are for the people who service the home.
+  Map<String, Object?>? _healthJson(
+    Home home,
+    DateTime now, {
+    bool forScreen = false,
+  }) {
+    final h = store.health[home.id];
+    if (h == null) return null;
+    return {
+      ...h.toJson(now),
+      'openUnavailable': h.openUnavailable,
+      'openLowBatteries': h.openLowBatteries,
+      'known': {
+        for (final f in h.faults)
+          if (h.known[f.key] case final k?)
+            f.key: {
+              ...k.toJson(),
+              'byName': _who(k.by),
+              if (forScreen) 'note': '',
+            },
+      },
+    };
+  }
+
+  /// Marks a fault as known, or not known any more.
+  Future<void> _setKnown(
+    Home home,
+    User user,
+    String key,
+    KnownFault? k,
+  ) async {
+    final now = _clock();
+    final h = store.health[home.id];
+    final fault = h?.faults.where((f) => f.key == key).firstOrNull;
+    if (h == null || fault == null) throw _HttpError(404, 'not_found');
+    final before = h.level(now);
+    if (k == null) {
+      h.known.remove(key);
+    } else {
+      h.known[key] = k;
+    }
+    if (h.level(now) != before) h.levelSince = now;
+    store.log(
+      user.id,
+      k == null ? 'fault.unknown' : 'fault.known',
+      home.id,
+      '${home.name}: ${fault.label}',
+    );
+    await store.save();
+  }
+
   Map<String, Object?> _homeJson(
     Home home,
     DateTime now, {
@@ -1776,7 +1844,7 @@ class Hub {
         'open': open.length,
         'late': open.where((t) => t.late(now)).length,
       },
-      'health': store.health[home.id]?.toJson(now),
+      'health': _healthJson(home, now, forScreen: forScreen),
       'subscription': c.hasSubscription,
       'overdue': c.overdue(now),
       'alert': switch (store.alerts

@@ -16,7 +16,7 @@ Ovo je poseban program pored aplikacije. Aplikacija na telefonu i dalje ima svoj
 
 Centar sa vašeg servera čita Home Assistant klijenta preko njegovog REST API-ja (`/api/config`, `/api/states`, `/api/services`), sa dugotrajnim tokenom servisnog naloga. Čuva samo sažetak:
 
-- nazive uređaja koji ne rade i baterija koje su pri kraju;
+- nazive i oznake (entity ID) uređaja koji ne rade i baterija koje su pri kraju, i ko je od zaposlenih rekao „Znam za ovo” sa kojom napomenom;
 - vreme poslednjeg backup-a;
 - nazive ažuriranja na čekanju;
 - verziju Home Assistanta;

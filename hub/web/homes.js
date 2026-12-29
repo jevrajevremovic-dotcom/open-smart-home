@@ -21,9 +21,18 @@ export function statusPill(home) {
   return h('span', { class: `status ${level}` }, icon(level), levelText(level));
 }
 
+/// The faults somebody of the firm knows about; they do not make the home
+/// yellow, but it is not true either that everything works.
+export function knownLabels(home) {
+  const x = home.health;
+  if (!x || x.failure) return [];
+  return x.knownLabels ?? x.faults.filter((f) => x.known[f.key]).map((f) => f.label);
+}
+
 /// The reasons, one line each: what a technician needs to know first.
-/// [max] keeps a tile short; the rest is counted.
-export function reasonLines(home, { max = 99, names = true, money = true } = {}) {
+/// [max] keeps a tile short; the rest is counted. Without [faults] when the
+/// devices are listed one by one beside it.
+export function reasonLines(home, { max = 99, names = true, money = true, client = false, faults = true } = {}) {
   const x = home.health;
   const out = [];
   const list = (items) => {
@@ -37,17 +46,19 @@ export function reasonLines(home, { max = 99, names = true, money = true } = {})
     out.push(['down', 'bad', t(`failure_${x.failure}`)]);
     out.push(['unknown', '', x.lastOk ? t('lastSeen', { time: fmtDateTime(x.lastOk) }) : t('neverSeen')]);
   } else {
-    if (x.unavailable.length) {
-      out.push(['device', 'warn', t('unavailable', { n: x.unavailable.length }) + list(x.unavailable)]);
+    if (faults && x.openUnavailable.length) {
+      out.push(['device', 'warn', t('unavailable', { n: x.openUnavailable.length }) + list(x.openUnavailable)]);
     }
-    if (x.lowBatteries.length) {
-      out.push(['battery', 'warn', t('lowBatteries', { n: x.lowBatteries.length }) + list(x.lowBatteries)]);
+    if (faults && x.openLowBatteries.length) {
+      out.push(['battery', 'warn', t('lowBatteries', { n: x.openLowBatteries.length }) + list(x.openLowBatteries)]);
     }
     if (x.backupOld) {
       out.push(['backup', 'warn', x.backupKnown && x.lastBackup
         ? t('backupOld', { time: fmtAgo(x.lastBackup) })
         : t('backupNone')]);
     }
+    const known = faults ? knownLabels(home) : [];
+    if (known.length) out.push(['ok', '', t(client ? 'knownClient' : 'known', { n: known.length }) + list(known)]);
     if (x.updates.length) {
       out.push(['update', '', t('updatesWaiting', { n: x.updates.length }) + list(x.updates)]);
     }

@@ -214,6 +214,7 @@ void main() {
         ('POST', '/api/homes/$other/check', null),
         ('GET', '/api/homes/$other/actions', null),
         ('POST', '/api/homes/$other/actions/restart', null),
+        ('PUT', '/api/homes/$other/known', {'fault': 'device:light.garaza'}),
         ('POST', '/api/homes/$other/entries', {'text': 'x'}),
         ('DELETE', '/api/homes/$other/entries/x', null),
         ('POST', '/api/homes/$other/tickets', {'title': 'x'}),
@@ -393,12 +394,25 @@ void main() {
       await c.ok('POST', '/api/client/invite', body);
       expect((await c.call('POST', '/api/client/invite', body)).$1, 403);
 
+      a.states = [
+        ...a.states,
+        state('light.garaza', 'unavailable', {'friendly_name': 'Garaža'}),
+      ];
+      await hub.pollAll();
+      await x.ok('PUT', '/api/homes/$mine/known', {
+        'fault': 'device:light.garaza',
+        'note': 'klijent ga je sam isključio',
+      });
+
       final view = await c.ok('GET', '/api/client/homes');
       expect(list(view, 'homes').single['id'], mine);
+      final health = list(view, 'homes').single['health']! as Map;
+      expect(health['knownLabels'], ['Garaža']);
       final text = view.toString();
       for (final secret in [
         'interna beleška',
         'samo za nas',
+        'klijent ga je sam isključio',
         '${a.url}',
         'token',
         'Nemanja',

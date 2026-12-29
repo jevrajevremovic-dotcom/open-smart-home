@@ -162,14 +162,14 @@ class AlertTexts {
             : 'Not answering since ${_hm(alert.openedAt.toLocal())}: ${failure(h?.failure)}.',
       );
     } else if (h != null) {
-      if (h.unavailable.isNotEmpty) {
+      if (h.openUnavailable.isNotEmpty) {
         lines.add(
-          '${_sr ? 'Nedostupno' : 'Unavailable'}: ${h.unavailable.take(5).join(', ')}',
+          '${_sr ? 'Nedostupno' : 'Unavailable'}: ${h.openUnavailable.take(5).join(', ')}',
         );
       }
-      if (h.lowBatteries.isNotEmpty) {
+      if (h.openLowBatteries.isNotEmpty) {
         lines.add(
-          '${_sr ? 'Prazne baterije' : 'Low batteries'}: ${h.lowBatteries.take(5).join(', ')}',
+          '${_sr ? 'Prazne baterije' : 'Low batteries'}: ${h.openLowBatteries.take(5).join(', ')}',
         );
       }
       if (h.backupOld(DateTime.now())) {

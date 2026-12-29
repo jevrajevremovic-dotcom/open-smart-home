@@ -3,7 +3,7 @@
 import { h, clear, icon, api } from './dom.js';
 import { t, lang, setLang, fmtDateTime, fmtDate, fmtMoney } from './i18n.js';
 import { toast, errorText, field, input, formValues, formDialog, confirmDialog, check, onSignedOut } from './ui.js';
-import { reasonLines, reportCard, availabilityCard, ticketTitle } from './homes.js';
+import { reasonLines, knownLabels, reportCard, availabilityCard, ticketTitle } from './homes.js';
 
 const root = document.getElementById('app');
 let me = null;
@@ -133,9 +133,11 @@ function homePage(home, data) {
           !x ? h('p', { class: 'muted' }, t('levelUnknown'))
             : x.failure ? h('p', {}, t('clientDown'))
               : x.level === 'ok' ? h('ul', { class: 'lines' },
-                h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))),
+                knownLabels(home).length
+                  ? h('li', {}, icon('ok'), h('span', {}, `${t('knownClient', { n: knownLabels(home).length })} (${knownLabels(home).join(', ')})`))
+                  : h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))),
                 h('li', {}, icon('backup'), h('span', {}, t('backupLast', { time: fmtDateTime(x.lastBackup) }))))
-                : reasonLines(home, { money: false })),
+                : reasonLines(home, { money: false, client: true })),
         ticketsSection(home),
         approvalsSection(home)),
       h('div', {}, agreementCard(home), availabilityCard(home.availability), reportCard(home, hubName, t('clientReportCard')))),

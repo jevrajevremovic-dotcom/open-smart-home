@@ -27,28 +27,115 @@ const _notDevices = {
   'zone',
 };
 
+enum FaultKind { device, battery }
+
+/// One device that needs a look.
+class Fault {
+  const Fault(this.kind, this.entityId, this.label);
+
+  final FaultKind kind;
+  final String entityId;
+
+  /// Its name; for a battery with the percentage.
+  final String label;
+
+  /// What a [KnownFault] refers to.
+  String get key => '${kind.name}:$entityId';
+
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'kind': kind.name,
+    'entityId': entityId,
+    'label': label,
+  };
+
+  static Fault? fromJson(Object? j) {
+    if (j is! Map<String, Object?>) return null;
+    final kind = FaultKind.values.where((k) => k.name == j['kind']).firstOrNull;
+    final id = j['entityId'];
+    final label = j['label'];
+    return kind == null || id is! String || label is! String
+        ? null
+        : Fault(kind, id, label);
+  }
+}
+
+/// "I know about this": somebody of the firm has seen the fault (the part is
+/// ordered, the client unplugged it), so it does not keep the home yellow.
+/// Over by itself when the device is fine again.
+class KnownFault {
+  const KnownFault({required this.by, required this.at, this.note = ''});
+
+  final String by;
+  final DateTime at;
+  final String note;
+
+  Map<String, Object?> toJson() => {
+    'by': by,
+    'at': at.toUtc().toIso8601String(),
+    'note': note,
+  };
+
+  static KnownFault fromJson(Map<String, Object?> j) => KnownFault(
+    by: j['by'] as String? ?? '',
+    at:
+        DateTime.tryParse(j['at'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    note: j['note'] as String? ?? '',
+  );
+}
+
 class HomeHealth {
   HomeHealth({
     required this.checkedAt,
     this.failure,
     this.viaRemote = false,
     this.haVersion,
-    this.unavailable = const [],
-    this.lowBatteries = const [],
+    this.faults = const [],
+    this.fine = const {},
+    Map<String, KnownFault>? known,
     this.updates = const [],
     this.updateIds = const [],
     this.lastBackup,
     this.backupKnown = false,
     this.lastOk,
     this.levelSince,
-  });
+  }) : known = known ?? {};
 
   final DateTime checkedAt;
   final FailureKind? failure;
   final bool viaRemote;
   final String? haVersion;
-  final List<String> unavailable;
-  final List<String> lowBatteries;
+  final List<Fault> faults;
+
+  /// The keys of everything this reading saw working (not kept on disk):
+  /// what ends a [KnownFault]. A device missing from the reading, as after
+  /// a restart of Home Assistant, ends nothing.
+  final Set<String> fine;
+
+  /// By [Fault.key].
+  final Map<String, KnownFault> known;
+
+  List<String> _labels(FaultKind kind, {bool open = false}) => [
+    for (final f in faults)
+      if (f.kind == kind && !(open && known.containsKey(f.key))) f.label,
+  ];
+
+  List<String> get unavailable => _labels(FaultKind.device);
+  List<String> get lowBatteries => _labels(FaultKind.battery);
+
+  /// Those nobody has said they know about.
+  List<String> get openUnavailable => _labels(FaultKind.device, open: true);
+  List<String> get openLowBatteries => _labels(FaultKind.battery, open: true);
+
+  /// Takes over what was known at the [previous] reading, without what
+  /// works again.
+  void inherit(HomeHealth? previous) {
+    previous?.known.forEach((key, value) {
+      if (!fine.contains(key)) known[key] = value;
+    });
+  }
+
   final List<String> updates;
   final List<String> updateIds;
   final DateTime? lastBackup;
@@ -67,7 +154,7 @@ class HomeHealth {
 
   HomeLevel level(DateTime now) {
     if (failure != null) return HomeLevel.down;
-    if (unavailable.isNotEmpty || lowBatteries.isNotEmpty || backupOld(now)) {
+    if (faults.any((f) => !known.containsKey(f.key)) || backupOld(now)) {
       return HomeLevel.attention;
     }
     return HomeLevel.ok;
@@ -80,6 +167,8 @@ class HomeHealth {
     'haVersion': haVersion,
     'unavailable': unavailable,
     'lowBatteries': lowBatteries,
+    'faults': [for (final f in faults) f.toJson()],
+    'known': {for (final e in known.entries) e.key: e.value.toJson()},
     'updates': updates,
     'updateIds': updateIds,
     'lastBackup': lastBackup?.toUtc().toIso8601String(),
@@ -104,8 +193,21 @@ class HomeHealth {
           .firstOrNull,
       viaRemote: j['viaRemote'] == true,
       haVersion: j['haVersion'] as String?,
-      unavailable: list('unavailable'),
-      lowBatteries: list('lowBatteries'),
+      faults: [
+        if (j['faults'] case final List<Object?> l)
+          for (final f in l) ?Fault.fromJson(f)
+        // Written before faults had their ids: until the next reading.
+        else ...[
+          for (final n in list('unavailable')) Fault(FaultKind.device, n, n),
+          for (final n in list('lowBatteries')) Fault(FaultKind.battery, n, n),
+        ],
+      ],
+      known: {
+        if (j['known'] case final Map<String, Object?> m)
+          for (final e in m.entries)
+            if (e.value case final Map<String, Object?> v)
+              e.key: KnownFault.fromJson(v),
+      },
       updates: list('updates'),
       updateIds: list('updateIds'),
       lastBackup: at('lastBackup'),
@@ -123,8 +225,8 @@ HomeHealth summarizeStates(
   String? haVersion,
   bool viaRemote = false,
 }) {
-  final unavailable = <String>[];
-  final low = <String>[];
+  final faults = <Fault>[];
+  final fine = <String>{};
   final updates = <String>[];
   final updateIds = <String>[];
   DateTime? backup;
@@ -143,9 +245,11 @@ HomeHealth summarizeStates(
     };
     final domain = id.split('.').first;
     if (state == 'unavailable' && !_notDevices.contains(domain)) {
-      unavailable.add(label);
+      faults.add(Fault(FaultKind.device, id, label));
       continue;
     }
+    // "unknown" right after a restart proves nothing.
+    if (state != 'unknown') fine.add('${FaultKind.device.name}:$id');
     if (domain == 'update' && state == 'on') {
       updates.add(label);
       updateIds.add(id);
@@ -153,9 +257,17 @@ HomeHealth summarizeStates(
     final battery = attributes['device_class'] == 'battery';
     if (battery && domain == 'sensor') {
       final v = double.tryParse(state);
-      if (v != null && v <= 15) low.add('$label (${v.round()} %)');
-    } else if (battery && domain == 'binary_sensor' && state == 'on') {
-      low.add(label);
+      if (v != null && v <= 15) {
+        faults.add(Fault(FaultKind.battery, id, '$label (${v.round()} %)'));
+      } else if (v != null) {
+        fine.add('${FaultKind.battery.name}:$id');
+      }
+    } else if (battery && domain == 'binary_sensor') {
+      if (state == 'on') {
+        faults.add(Fault(FaultKind.battery, id, label));
+      } else if (state == 'off') {
+        fine.add('${FaultKind.battery.name}:$id');
+      }
     }
     if (domain == 'sensor' &&
         id.startsWith('sensor.backup_') &&
@@ -168,8 +280,8 @@ HomeHealth summarizeStates(
     checkedAt: now,
     viaRemote: viaRemote,
     haVersion: haVersion,
-    unavailable: unavailable..sort(),
-    lowBatteries: low..sort(),
+    faults: faults..sort((a, b) => a.label.compareTo(b.label)),
+    fine: fine,
     updates: updates..sort(),
     updateIds: updateIds,
     lastBackup: backup,

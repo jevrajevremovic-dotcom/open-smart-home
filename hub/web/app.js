@@ -3,7 +3,7 @@
 import { h, clear, icon, api, ApiError } from './dom.js';
 import { toast, errorText, field, input, formValues, formDialog, confirmDialog, check, onSignedOut } from './ui.js';
 import { t, lang, setLang, locale, fmtDateTime, fmtDate, fmtMoney } from './i18n.js';
-import { levelOf, levelText, statusPill, reasonLines, reportCard, entryText, availabilityCard } from './homes.js';
+import { levelOf, levelText, statusPill, reasonLines, knownLabels, reportCard, entryText, availabilityCard } from './homes.js';
 import { ticketsView, ticketView, ticketsCard, approvalNote, clientsCard } from './tickets.js';
 
 const root = document.getElementById('app');
@@ -195,7 +195,7 @@ async function overviewView() {
         h('div', {},
           h('div', { class: 'name' }, home.name),
           home.client ? h('div', { class: 'muted small' }, home.client) : null),
-        levelOf(home) === 'ok' && !home.overdue
+        levelOf(home) === 'ok' && !home.overdue && !knownLabels(home).length
           ? h('ul', { class: 'lines' }, h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))))
           : reasonLines(home, { max: 5 }),
         home.tickets.open ? h('div', { class: `row small${home.tickets.late ? ' late' : ' muted'}` }, icon('build'),
@@ -288,12 +288,13 @@ function renderHome(home) {
   // State, in full.
   const stateCard = h('section', { class: 'card' },
     h('h2', {}, t('stateTitle')),
+    faultList(home, reload),
     levelOf(home) === 'ok'
       ? h('ul', { class: 'lines' },
-        h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))),
+        knownLabels(home).length ? null : h('li', {}, icon('ok'), h('span', {}, t('allDevicesOk'))),
         h('li', {}, icon('backup'), h('span', {}, t('backupLast', { time: fmtDateTime(x.lastBackup) }))),
         x.updates.length ? h('li', {}, icon('update'), h('span', {}, `${t('updatesWaiting', { n: x.updates.length })}: ${x.updates.join(', ')}`)) : null)
-      : reasonLines(home, { money: false }),
+      : reasonLines(home, { money: false, faults: false }),
   );
 
   // Remote actions: offered when this Home Assistant has them.
@@ -999,4 +1000,37 @@ function backupCard(b) {
         h('div', { class: 'what' }, f.name, h('div', { class: 'muted small' }, `${Math.max(1, Math.round(f.size / 1024))} KB`)),
         h('a', { class: 'btn text', href: `/api/backups/${f.name}`, download: f.name }, t('backupDownload')))))
       : h('p', { class: 'muted' }, t('backupsNone')));
+}
+
+// ------------------------------------------------------------- known faults
+
+/// Every fault of the home, each with "I know about this".
+function faultList(home, reload) {
+  const x = home.health;
+  if (!x || x.failure || !x.faults.length) return null;
+  const put = async (body) => reload(await api('PUT', `homes/${home.id}/known`, body));
+  return h('ul', { class: 'faults' }, x.faults.map((f) => {
+    const known = x.known[f.key];
+    return h('li', { class: known ? '' : 'warn' },
+      icon(f.kind === 'battery' ? 'battery' : 'device'),
+      h('div', { class: 'grow' },
+        h('div', {}, `${t(f.kind === 'battery' ? 'faultBattery' : 'faultDevice')}: ${f.label}`),
+        known ? h('div', { class: 'muted small' },
+          t('knownBy', { name: known.byName, time: fmtDateTime(known.at) }) + (known.note ? `: ${known.note}` : '')) : null),
+      h('button', {
+        class: 'btn text', type: 'button',
+        'aria-label': `${t(known ? 'knownUndo' : 'knownMark')}: ${f.label}`,
+        onclick: async (ev) => {
+          if (known) {
+            ev.currentTarget.disabled = true;
+            try { await put({ fault: f.key, known: false }); } catch (e) { toast(errorText(e)); }
+            return;
+          }
+          formDialog(t('knownMark'), [
+            h('p', {}, t('knownHint', { device: f.label })),
+            field(t('knownNote'), input('note', { maxlength: 200, placeholder: t('knownNoteHint') })),
+          ], { submit: t('knownMark'), onSubmit: (v) => put({ fault: f.key, note: v.note }) });
+        },
+      }, t(known ? 'knownUndo' : 'knownMark')));
+  }));
 }

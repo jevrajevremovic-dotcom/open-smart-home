@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_smart_home/app/app.dart';
 import 'package:open_smart_home/app/router/app_router.dart';
+import 'package:open_smart_home/features/floor_plan/floor_plan.dart';
+import 'package:open_smart_home/features/floor_plan/home_map.dart';
 import 'package:open_smart_home/features/kiosk/application/kiosk_controller.dart';
 import 'package:open_smart_home/features/kiosk/presentation/kiosk_columns.dart';
 import 'package:open_smart_home/integrations/home_assistant/home_assistant_providers.dart';
@@ -129,7 +131,7 @@ void main() {
       testWidgets(
         'app, $shape, $tone',
         (tester) => withClock(_now, () async {
-          await open(tester, size, dark: dark);
+          final c = await open(tester, size, dark: dark);
           for (final (name, path) in [
             ('home', AppRoutes.home),
             ('rooms', AppRoutes.rooms),
@@ -142,6 +144,21 @@ void main() {
             await settle(tester, 14);
             await shot(tester, 'app_${name}_${shape}_$tone');
           }
+          // The home map: rooms as they are laid out, some devices on it.
+          final map = c.read(floorPlanProvider.notifier);
+          await map.addAllRooms();
+          final rooms = c.read(floorPlanProvider).rooms;
+          for (final (id, room, n) in [
+            ('light.living_room_main', 'living_room', 0),
+            ('binary_sensor.hallway_smoke', 'hallway', 0),
+            ('cover.garage_door', 'garage', 0),
+            ('sensor.living_room_temperature', 'living_room', 1),
+          ]) {
+            await map.place(id, spotIn(rooms[room], n));
+          }
+          await goTo(tester, AppRoutes.floorPlan);
+          await settle(tester, 14);
+          await shot(tester, 'app_map_${shape}_$tone');
           await unmount(tester);
         }),
       );

@@ -8577,16 +8577,58 @@ abstract class AppLocalizations {
   /// **'The full app with all its menus comes back.'**
   String get simpleLeaveBody;
 
+  /// No description provided for @mapFromRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a map of my rooms'**
+  String get mapFromRooms;
+
+  /// No description provided for @mapAddRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a room'**
+  String get mapAddRoom;
+
+  /// No description provided for @mapRemoveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the room off'**
+  String get mapRemoveRoom;
+
+  /// No description provided for @mapTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get mapTemperature;
+
+  /// No description provided for @mapMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'motion'**
+  String get mapMotion;
+
+  /// No description provided for @mapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A tap opens a room. A long press switches its lights.'**
+  String get mapHint;
+
+  /// No description provided for @mapResize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size: {room}'**
+  String mapResize(String room);
+
   /// No description provided for @floorPlanTitle.
   ///
   /// In en, this message translates to:
-  /// **'Floor plan'**
+  /// **'Home map'**
   String get floorPlanTitle;
 
   /// No description provided for @floorPlanEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Load a picture of your home\'s plan (a drawing or a photo of it), then place devices on it. A tap on a device on the plan switches it.'**
+  /// **'Your rooms drawn as a map: a room lights up while its lights are on, and shows its temperature and motion. You can put a picture of the plan behind them.'**
   String get floorPlanEmpty;
 
   /// No description provided for @floorPlanPick.
@@ -8607,23 +8649,11 @@ abstract class AppLocalizations {
   /// **'Add a device'**
   String get floorPlanAdd;
 
-  /// No description provided for @floorPlanChangePhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Another picture'**
-  String get floorPlanChangePhoto;
-
   /// No description provided for @floorPlanEditHint.
   ///
   /// In en, this message translates to:
-  /// **'Drag the devices to their places.'**
+  /// **'Drag a room or device to its place. Tap a room, then pull its corner to change its size.'**
   String get floorPlanEditHint;
-
-  /// No description provided for @floorPlanUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'The floor plan is kept on the device, so it is not available on the web.'**
-  String get floorPlanUnsupported;
 
   /// No description provided for @widgetHomeTitle.
   ///

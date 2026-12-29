@@ -5060,11 +5060,35 @@ class AppLocalizationsSr extends AppLocalizations {
   String get simpleLeaveBody => 'Vratiće se cela aplikacija sa svim menijima.';
 
   @override
-  String get floorPlanTitle => 'Tlocrt';
+  String get mapFromRooms => 'Napravi mapu od mojih soba';
+
+  @override
+  String get mapAddRoom => 'Dodaj sobu';
+
+  @override
+  String get mapRemoveRoom => 'Skloni sobu';
+
+  @override
+  String get mapTemperature => 'Temperatura';
+
+  @override
+  String get mapMotion => 'ima pokreta';
+
+  @override
+  String get mapHint =>
+      'Dodir otvara sobu. Duži pritisak pali ili gasi njena svetla.';
+
+  @override
+  String mapResize(String room) {
+    return 'Veličina: $room';
+  }
+
+  @override
+  String get floorPlanTitle => 'Mapa kuće';
 
   @override
   String get floorPlanEmpty =>
-      'Učitajte sliku osnove stana ili kuće (crtež ili fotografija plana), pa na nju postavite uređaje. Dodir na uređaj na planu ga pali i gasi.';
+      'Vaše sobe nacrtane kao mapa: soba zasvetli kad je u njoj upaljeno svetlo i pokazuje temperaturu i pokret. Možete da postavite i sliku plana iza njih.';
 
   @override
   String get floorPlanPick => 'Izaberi sliku plana';
@@ -5076,14 +5100,8 @@ class AppLocalizationsSr extends AppLocalizations {
   String get floorPlanAdd => 'Dodaj uređaj';
 
   @override
-  String get floorPlanChangePhoto => 'Druga slika';
-
-  @override
-  String get floorPlanEditHint => 'Prevucite uređaje na njihova mesta.';
-
-  @override
-  String get floorPlanUnsupported =>
-      'Tlocrt se čuva na uređaju, pa u web verziji nije dostupan.';
+  String get floorPlanEditHint =>
+      'Prevucite sobu ili uređaj na njegovo mesto. Dodirnite sobu, pa povucite ugao da joj promenite veličinu.';
 
   @override
   String get widgetHomeTitle => 'Kuća';

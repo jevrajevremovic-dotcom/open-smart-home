@@ -14,6 +14,7 @@ import '../../devices/presentation/all_lights.dart';
 import '../../devices/presentation/device_grid.dart';
 import '../../devices/presentation/device_presentation.dart';
 import '../../devices/presentation/stale_data_banner.dart';
+import '../../floor_plan/floor_plan.dart';
 import '../../restricted/application/restricted_mode.dart';
 import 'room_card.dart';
 import 'room_photo.dart';
@@ -68,6 +69,13 @@ class RoomsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.navRooms),
         actions: [
+          if (rooms.isNotEmpty)
+            IconButton(
+              key: const Key('openHomeMap'),
+              tooltip: l10n.floorPlanTitle,
+              onPressed: () => showFloorPlan(context),
+              icon: const Icon(Icons.map_outlined),
+            ),
           if (!ref.watch(restrictedModeProvider).enabled)
             IconButton(
               key: const Key('openAddDevice'),

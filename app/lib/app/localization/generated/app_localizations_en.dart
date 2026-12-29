@@ -5031,11 +5031,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simpleLeaveBody => 'The full app with all its menus comes back.';
 
   @override
-  String get floorPlanTitle => 'Floor plan';
+  String get mapFromRooms => 'Make a map of my rooms';
+
+  @override
+  String get mapAddRoom => 'Add a room';
+
+  @override
+  String get mapRemoveRoom => 'Take the room off';
+
+  @override
+  String get mapTemperature => 'Temperature';
+
+  @override
+  String get mapMotion => 'motion';
+
+  @override
+  String get mapHint => 'A tap opens a room. A long press switches its lights.';
+
+  @override
+  String mapResize(String room) {
+    return 'Size: $room';
+  }
+
+  @override
+  String get floorPlanTitle => 'Home map';
 
   @override
   String get floorPlanEmpty =>
-      'Load a picture of your home\'s plan (a drawing or a photo of it), then place devices on it. A tap on a device on the plan switches it.';
+      'Your rooms drawn as a map: a room lights up while its lights are on, and shows its temperature and motion. You can put a picture of the plan behind them.';
 
   @override
   String get floorPlanPick => 'Choose the plan picture';
@@ -5047,14 +5070,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get floorPlanAdd => 'Add a device';
 
   @override
-  String get floorPlanChangePhoto => 'Another picture';
-
-  @override
-  String get floorPlanEditHint => 'Drag the devices to their places.';
-
-  @override
-  String get floorPlanUnsupported =>
-      'The floor plan is kept on the device, so it is not available on the web.';
+  String get floorPlanEditHint =>
+      'Drag a room or device to its place. Tap a room, then pull its corner to change its size.';
 
   @override
   String get widgetHomeTitle => 'Home';

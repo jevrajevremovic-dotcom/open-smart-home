@@ -283,7 +283,7 @@ hub/              centar za kuće: server za instalatersku firmu + ekran za zid 
 - Na webu se keš (kao i token) čuva samo dok je kartica otvorena.
 - Na webu nema pinovanja sertifikata (vidi „Web verzija”).
 - Widgeti, obaveštenja i muzika u obaveštenju osvežavaju se dok aplikacija radi (ili u pozadini, ako je uključena veza u pozadini).
-- Tlocrt, fotografije soba i foto-okvir čuvaju se na uređaju, pa ih na webu nema.
+- Slika plana iza mape kuće, fotografije soba i foto-okvir čuvaju se na uređaju, pa ih na webu nema.
 - Govor na srpskom zavisi od glasa instaliranog u Androidu (podešavanja izgovora teksta).
 
 ## Doprinos i licenca

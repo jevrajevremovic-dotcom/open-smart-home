@@ -4,6 +4,7 @@
 
 ### Dodato
 
+- **Mapa kuće** (raniji Tlocrt; Sobe, Još i kartica na zidnom tabletu): sobe iz Home Assistanta nacrtane kao mapa, jednim dodirom i bez slike. Soba zasvetli kad su u njoj upaljena svetla (jače što ih je više), dobije obrub dok ima pokreta i pokazuje temperaturu, a može i da se boji po njoj. Dodir otvara sobu, duži pritisak pali ili gasi njena svetla. Sobe se prevlače i menjaju veličinu, uređaji na njima idu zajedno sa njima, a svaki sprat ima svoju mapu. Slika plana je sada samo pozadina po želji; raniji tlocrti ostaju kakvi jesu. Marker senzora pokazuje broj, a nedostupan uređaj je crven. Radi i na webu (bez slike).
 - Centar: upozorenja dežurnom mejlom (SMTP firme) ili Telegramom kad se kuća ne javi, sa rasporedom dežurstava, prosleđivanjem sledećem i administratorima ako niko ne preuzme, tihim satima i „Preuzimam” (vidi se i na ekranu za zid).
 - Centar: prijava u dva koraka (TOTP) sa rezervnim kodovima, obavezna za administratore (po izboru za sve); administrator može poništiti drugome.
 - Centar: stranice „Moj nalog” i „Podešavanja”.

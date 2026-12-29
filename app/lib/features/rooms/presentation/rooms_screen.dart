@@ -17,6 +17,7 @@ import '../../devices/presentation/stale_data_banner.dart';
 import '../../floor_plan/floor_plan.dart';
 import '../../restricted/application/restricted_mode.dart';
 import 'room_card.dart';
+import 'room_guide_screen.dart';
 import 'room_photo.dart';
 
 class RoomsScreen extends ConsumerWidget {
@@ -29,6 +30,8 @@ class RoomsScreen extends ConsumerWidget {
     final hasUnassigned = ref.watch(
       deviceIdsByRoomProvider.select((m) => m.containsKey(null)),
     );
+
+    final withoutRoom = ref.watch(homelessProvider.select((l) => l.length));
 
     final entries = [
       for (final r in rooms) (r.id, r.name, r.icon),
@@ -129,6 +132,31 @@ class RoomsScreen extends ConsumerWidget {
                     sliver: RoomSliverGrid(rooms: list),
                   ),
                 ],
+            if (withoutRoom > 0 &&
+                rooms.isNotEmpty &&
+                !ref.watch(restrictedModeProvider).enabled)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                sliver: SliverToBoxAdapter(
+                  child: ListTile(
+                    key: const Key('openRoomGuide'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.help_outline),
+                    title: Text(l10n.guideWithoutRoom(withoutRoom)),
+                    trailing: Text(
+                      l10n.guideArrange,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RoomGuideScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

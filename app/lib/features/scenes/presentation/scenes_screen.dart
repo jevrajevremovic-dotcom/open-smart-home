@@ -10,6 +10,7 @@ import '../../../core/widgets/status_widgets.dart';
 import '../../automations/presentation/ai_automation_screen.dart';
 import '../../automations/presentation/automation_editor_screen.dart';
 import '../../automations/presentation/habit_suggestions.dart';
+import '../../automations/presentation/moods_screen.dart';
 import '../../automations/presentation/scene_editor_screen.dart';
 import '../../devices/application/device_providers.dart';
 import '../../devices/domain/device_command.dart';
@@ -68,6 +69,23 @@ class ScenesScreen extends ConsumerWidget {
                             icon: const Icon(Icons.add),
                           ),
                   ),
+                  if (!ref.watch(restrictedModeProvider).enabled)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: OutlinedButton.icon(
+                          key: const Key('openMoods'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MoodsScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.auto_awesome_outlined),
+                          label: Text(l10n.moodsTitle),
+                        ),
+                      ),
+                    ),
                   if (scenes.isEmpty)
                     EmptyHint(
                       icon: Icons.palette_outlined,

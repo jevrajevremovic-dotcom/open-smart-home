@@ -611,7 +611,10 @@ class MockHomeAssistantServer {
   void _applyScene(String sceneEntityId) {
     final id = (_states[sceneEntityId]?['attributes'] as Map?)?['id'];
     final config = scenes[id];
-    final entities = config?['entities'];
+    _applyStates(config?['entities']);
+  }
+
+  void _applyStates(Object? entities) {
     if (entities is! Map) return;
     for (final MapEntry(:key, :value) in entities.entries) {
       final current = _states[key];
@@ -1477,6 +1480,10 @@ class MockHomeAssistantServer {
       }
       return const [];
     }
+    if (domain == 'scene' && service == 'apply') {
+      _applyStates(data['entities']);
+      return const [];
+    }
     // Backup now: the last-backup sensor moves to now (as HA's own does).
     if (domain == 'backup' && service == 'create_automatic') {
       remoteCalls.add('backup.create_automatic');
@@ -1851,6 +1858,8 @@ class MockHomeAssistantServer {
   }
 
   String? stateForTest(String id) => _states[id]?['state'] as String?;
+
+  Map<String, Object?> attributesForTest(String id) => _attrs(id);
 
   void setStateForTest(String id, String state) {
     final current = _states[id];

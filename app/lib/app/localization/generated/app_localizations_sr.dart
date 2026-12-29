@@ -5060,13 +5060,13 @@ class AppLocalizationsSr extends AppLocalizations {
   String get simpleLeaveBody => 'Vratiće se cela aplikacija sa svim menijima.';
 
   @override
-  String get mapFromRooms => 'Napravi mapu od mojih soba';
+  String get mapFromRooms => 'Napravi mapu od mojih prostorija';
 
   @override
-  String get mapAddRoom => 'Dodaj sobu';
+  String get mapAddRoom => 'Dodaj prostoriju';
 
   @override
-  String get mapRemoveRoom => 'Skloni sobu';
+  String get mapRemoveRoom => 'Skloni prostoriju';
 
   @override
   String get mapTemperature => 'Temperatura';
@@ -5076,7 +5076,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get mapHint =>
-      'Dodir otvara sobu. Duži pritisak pali ili gasi njena svetla.';
+      'Dodir otvara prostoriju. Duži pritisak pali ili gasi svetla u njoj.';
 
   @override
   String mapResize(String room) {
@@ -5084,11 +5084,146 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get guideTitle => 'Prostorije i imena';
+
+  @override
+  String guideWithoutRoom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count uređaja bez prostorije',
+      few: '$count uređaja bez prostorije',
+      one: '1 uređaj bez prostorije',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guideHint =>
+      'Niste sigurni koji je koji? Svetlo može da trepne, a senzor se ovde oglasi kad mahnete ispred njega ili otvorite vrata.';
+
+  @override
+  String get guideAllPlaced => 'Svi uređaji imaju prostoriju.';
+
+  @override
+  String get guideNoRooms =>
+      'Prvo napravite prostorije u Home Assistantu (Podešavanja → Oblasti).';
+
+  @override
+  String get guideCodes => 'Imena koja ništa ne govore';
+
+  @override
+  String get guideCodesHint =>
+      'Ovi uređaji se još zovu po svojoj šifri. Dodirnite uređaj i dajte mu ime.';
+
+  @override
+  String get guideReacted => 'Upravo se javio';
+
+  @override
+  String get guideChooseRoom => 'Izaberi prostoriju';
+
+  @override
+  String get guideOtherRoom => 'Druga';
+
+  @override
+  String get guideBlink => 'Trepni';
+
+  @override
+  String get guideBlinkFailed =>
+      'Svetlo nije odgovorilo. Proverite da li je kako je bilo.';
+
+  @override
+  String guideAssigned(String device, String room) {
+    return '$device → $room';
+  }
+
+  @override
+  String get guideArrange => 'Rasporedi';
+
+  @override
+  String get moodsTitle => 'Gotova raspoloženja';
+
+  @override
+  String get moodsHint =>
+      'Sastavljena za svetla i roletne koje imate. Proba menja samo svetla i posle 10 sekundi ih vraća kako su bila. Sačuvano ostaje među scenama.';
+
+  @override
+  String get moodsForRoom => 'Za jednu prostoriju';
+
+  @override
+  String get moodsForHome => 'Za celu kuću';
+
+  @override
+  String get moodFilm => 'Film';
+
+  @override
+  String get moodFilmText => 'Svetla prigušena na 10 %, roletne spuštene.';
+
+  @override
+  String get moodRelax => 'Opušteno';
+
+  @override
+  String get moodRelaxText => 'Toplo svetlo na 40 %.';
+
+  @override
+  String get moodBright => 'Puno svetlo';
+
+  @override
+  String get moodBrightText => 'Sva svetla najjače, neutralno belo.';
+
+  @override
+  String get moodNight => 'Laku noć';
+
+  @override
+  String get moodNightText =>
+      'Svetla, televizori i zvučnici ugašeni, roletne spuštene.';
+
+  @override
+  String get moodAway => 'Izlazim';
+
+  @override
+  String get moodAwayText => 'Svetla, televizori i zvučnici ugašeni.';
+
+  @override
+  String moodDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Menja $count uređaja.',
+      one: 'Menja 1 uređaj.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moodTry => 'Probaj 10 sekundi';
+
+  @override
+  String get moodBack => 'Vrati odmah';
+
+  @override
+  String get moodSaveAsScene => 'Sačuvaj';
+
+  @override
+  String get moodHave => 'Već je sačuvano';
+
+  @override
+  String moodSaved(String name) {
+    return 'Sačuvana scena: $name';
+  }
+
+  @override
+  String get moodTryFailed => 'Proba nije uspela.';
+
+  @override
+  String get moodBackFailed => 'Svetla nisu vraćena. Proverite ih ručno.';
+
+  @override
   String get floorPlanTitle => 'Mapa kuće';
 
   @override
   String get floorPlanEmpty =>
-      'Vaše sobe nacrtane kao mapa: soba zasvetli kad je u njoj upaljeno svetlo i pokazuje temperaturu i pokret. Možete da postavite i sliku plana iza njih.';
+      'Vaše prostorije nacrtane kao mapa: prostorija zasvetli kad je u njoj upaljeno svetlo i pokazuje temperaturu i pokret. Možete da postavite i sliku plana iza njih.';
 
   @override
   String get floorPlanPick => 'Izaberi sliku plana';
@@ -5101,7 +5236,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get floorPlanEditHint =>
-      'Prevucite sobu ili uređaj na njegovo mesto. Dodirnite sobu, pa povucite ugao da joj promenite veličinu.';
+      'Prevucite prostoriju ili uređaj na mesto. Dodirnite prostoriju, pa povucite ugao da joj promenite veličinu.';
 
   @override
   String get widgetHomeTitle => 'Kuća';

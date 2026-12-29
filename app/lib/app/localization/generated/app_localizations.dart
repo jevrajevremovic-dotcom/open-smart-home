@@ -8619,6 +8619,222 @@ abstract class AppLocalizations {
   /// **'Size: {room}'**
   String mapResize(String room);
 
+  /// No description provided for @guideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms and names'**
+  String get guideTitle;
+
+  /// No description provided for @guideWithoutRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device without a room} other{{count} devices without a room}}'**
+  String guideWithoutRoom(int count);
+
+  /// No description provided for @guideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure which one is which? A light can blink, and a sensor shows up here when you wave at it or open its door.'**
+  String get guideHint;
+
+  /// No description provided for @guideAllPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device has a room.'**
+  String get guideAllPlaced;
+
+  /// No description provided for @guideNoRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'First make rooms in Home Assistant (Settings → Areas).'**
+  String get guideNoRooms;
+
+  /// No description provided for @guideCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Names that say nothing'**
+  String get guideCodes;
+
+  /// No description provided for @guideCodesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These devices are still called by their code. Tap one to name it.'**
+  String get guideCodesHint;
+
+  /// No description provided for @guideReacted.
+  ///
+  /// In en, this message translates to:
+  /// **'Just reacted'**
+  String get guideReacted;
+
+  /// No description provided for @guideChooseRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a room'**
+  String get guideChooseRoom;
+
+  /// No description provided for @guideOtherRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Another'**
+  String get guideOtherRoom;
+
+  /// No description provided for @guideBlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Blink'**
+  String get guideBlink;
+
+  /// No description provided for @guideBlinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The light did not answer. Check that it is as it was.'**
+  String get guideBlinkFailed;
+
+  /// No description provided for @guideAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} → {room}'**
+  String guideAssigned(String device, String room);
+
+  /// No description provided for @guideArrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange'**
+  String get guideArrange;
+
+  /// No description provided for @moodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made moods'**
+  String get moodsTitle;
+
+  /// No description provided for @moodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out for the lights and blinds you have. A try changes only the lights and puts them back after 10 seconds. What you save joins your scenes.'**
+  String get moodsHint;
+
+  /// No description provided for @moodsForRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'For one room'**
+  String get moodsForRoom;
+
+  /// No description provided for @moodsForHome.
+  ///
+  /// In en, this message translates to:
+  /// **'For the whole home'**
+  String get moodsForHome;
+
+  /// No description provided for @moodFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get moodFilm;
+
+  /// No description provided for @moodFilmText.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights down to 10 %, blinds closed.'**
+  String get moodFilmText;
+
+  /// No description provided for @moodRelax.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed'**
+  String get moodRelax;
+
+  /// No description provided for @moodRelaxText.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm light at 40 %.'**
+  String get moodRelaxText;
+
+  /// No description provided for @moodBright.
+  ///
+  /// In en, this message translates to:
+  /// **'Full light'**
+  String get moodBright;
+
+  /// No description provided for @moodBrightText.
+  ///
+  /// In en, this message translates to:
+  /// **'All lights at full, neutral white.'**
+  String get moodBrightText;
+
+  /// No description provided for @moodNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get moodNight;
+
+  /// No description provided for @moodNightText.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights, TVs and speakers off, blinds closed.'**
+  String get moodNightText;
+
+  /// No description provided for @moodAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Going out'**
+  String get moodAway;
+
+  /// No description provided for @moodAwayText.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights, TVs and speakers off.'**
+  String get moodAwayText;
+
+  /// No description provided for @moodDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Sets 1 device.} other{Sets {count} devices.}}'**
+  String moodDevices(int count);
+
+  /// No description provided for @moodTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try for 10 seconds'**
+  String get moodTry;
+
+  /// No description provided for @moodBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it back now'**
+  String get moodBack;
+
+  /// No description provided for @moodSaveAsScene.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get moodSaveAsScene;
+
+  /// No description provided for @moodHave.
+  ///
+  /// In en, this message translates to:
+  /// **'Already saved'**
+  String get moodHave;
+
+  /// No description provided for @moodSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved scene: {name}'**
+  String moodSaved(String name);
+
+  /// No description provided for @moodTryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The try did not work.'**
+  String get moodTryFailed;
+
+  /// No description provided for @moodBackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The lights were not put back. Check them by hand.'**
+  String get moodBackFailed;
+
   /// No description provided for @floorPlanTitle.
   ///
   /// In en, this message translates to:

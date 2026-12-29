@@ -5054,6 +5054,140 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get guideTitle => 'Rooms and names';
+
+  @override
+  String guideWithoutRoom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices without a room',
+      one: '1 device without a room',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guideHint =>
+      'Not sure which one is which? A light can blink, and a sensor shows up here when you wave at it or open its door.';
+
+  @override
+  String get guideAllPlaced => 'Every device has a room.';
+
+  @override
+  String get guideNoRooms =>
+      'First make rooms in Home Assistant (Settings → Areas).';
+
+  @override
+  String get guideCodes => 'Names that say nothing';
+
+  @override
+  String get guideCodesHint =>
+      'These devices are still called by their code. Tap one to name it.';
+
+  @override
+  String get guideReacted => 'Just reacted';
+
+  @override
+  String get guideChooseRoom => 'Choose a room';
+
+  @override
+  String get guideOtherRoom => 'Another';
+
+  @override
+  String get guideBlink => 'Blink';
+
+  @override
+  String get guideBlinkFailed =>
+      'The light did not answer. Check that it is as it was.';
+
+  @override
+  String guideAssigned(String device, String room) {
+    return '$device → $room';
+  }
+
+  @override
+  String get guideArrange => 'Arrange';
+
+  @override
+  String get moodsTitle => 'Ready-made moods';
+
+  @override
+  String get moodsHint =>
+      'Worked out for the lights and blinds you have. A try changes only the lights and puts them back after 10 seconds. What you save joins your scenes.';
+
+  @override
+  String get moodsForRoom => 'For one room';
+
+  @override
+  String get moodsForHome => 'For the whole home';
+
+  @override
+  String get moodFilm => 'Film';
+
+  @override
+  String get moodFilmText => 'Lights down to 10 %, blinds closed.';
+
+  @override
+  String get moodRelax => 'Relaxed';
+
+  @override
+  String get moodRelaxText => 'Warm light at 40 %.';
+
+  @override
+  String get moodBright => 'Full light';
+
+  @override
+  String get moodBrightText => 'All lights at full, neutral white.';
+
+  @override
+  String get moodNight => 'Good night';
+
+  @override
+  String get moodNightText => 'Lights, TVs and speakers off, blinds closed.';
+
+  @override
+  String get moodAway => 'Going out';
+
+  @override
+  String get moodAwayText => 'Lights, TVs and speakers off.';
+
+  @override
+  String moodDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sets $count devices.',
+      one: 'Sets 1 device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moodTry => 'Try for 10 seconds';
+
+  @override
+  String get moodBack => 'Put it back now';
+
+  @override
+  String get moodSaveAsScene => 'Save';
+
+  @override
+  String get moodHave => 'Already saved';
+
+  @override
+  String moodSaved(String name) {
+    return 'Saved scene: $name';
+  }
+
+  @override
+  String get moodTryFailed => 'The try did not work.';
+
+  @override
+  String get moodBackFailed =>
+      'The lights were not put back. Check them by hand.';
+
+  @override
   String get floorPlanTitle => 'Home map';
 
   @override

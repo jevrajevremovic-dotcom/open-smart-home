@@ -8,6 +8,7 @@ import 'package:open_smart_home/app/router/app_router.dart';
 import 'package:open_smart_home/features/assist/presentation/assist_sheet.dart';
 import 'package:open_smart_home/features/automations/presentation/ai_automation_screen.dart';
 import 'package:open_smart_home/features/automations/presentation/automation_editor_screen.dart';
+import 'package:open_smart_home/features/automations/presentation/moods_screen.dart';
 import 'package:open_smart_home/features/automations/presentation/scene_editor_screen.dart';
 import 'package:open_smart_home/features/cameras/presentation/camera_recordings.dart';
 import 'package:open_smart_home/features/connection/presentation/connection_check_screen.dart';
@@ -39,6 +40,7 @@ import 'package:open_smart_home/features/media/presentation/media_sheet.dart';
 import 'package:open_smart_home/features/notifications/presentation/notifications.dart';
 import 'package:open_smart_home/features/search/command_palette.dart';
 import 'package:open_smart_home/features/settings/presentation/settings_screen.dart';
+import 'package:open_smart_home/features/rooms/presentation/room_guide_screen.dart';
 
 import 'app_widget_test.dart' show goTo, pumpApp, settle, unmount;
 import 'screen_checks.dart';
@@ -156,6 +158,8 @@ void main() {
             'ai automation': (x) => push(x, const AiAutomationScreen()),
             'automation editor': (x) => push(x, const AutomationEditorScreen()),
             'scene editor': (x) => push(x, const SceneEditorScreen()),
+            'moods': (x) => push(x, const MoodsScreen()),
+            'rooms and names': (x) => push(x, const RoomGuideScreen()),
           }.entries) {
         unawaited(open(tester.element(find.byType(Scaffold).first)));
         await settle(tester, 12);

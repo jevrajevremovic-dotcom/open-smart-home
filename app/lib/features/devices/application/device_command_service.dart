@@ -92,6 +92,20 @@ class DeviceCommandService {
     );
   }
 
+  /// Sets [entities] (entity id → state and attributes) in one go, with the
+  /// documented `scene.apply`, without saving a scene.
+  Future<void> applyScene(Map<String, Map<String, Object?>> entities) async {
+    if (!(_isOnline?.call() ?? true)) {
+      throw const AppFailure(
+        FailureKind.network,
+        debugMessage: 'data not live; command refused',
+      );
+    }
+    if (entities.isEmpty) return;
+    _log.info('→ scene.apply (${entities.length})');
+    await _api.callService('scene', 'apply', data: {'entities': entities});
+  }
+
   /// Opens or closes all [covers] (blinds, curtains) in one documented
   /// `cover.open_cover/close_cover` call. Garage doors are never included:
   /// opening one needs its own confirmation.

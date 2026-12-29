@@ -4,13 +4,16 @@
 
 ### Dodato
 
-- **Mapa kuće** (raniji Tlocrt; Sobe, Još i kartica na zidnom tabletu): sobe iz Home Assistanta nacrtane kao mapa, jednim dodirom i bez slike. Soba zasvetli kad su u njoj upaljena svetla (jače što ih je više), dobije obrub dok ima pokreta i pokazuje temperaturu, a može i da se boji po njoj. Dodir otvara sobu, duži pritisak pali ili gasi njena svetla. Sobe se prevlače i menjaju veličinu, uređaji na njima idu zajedno sa njima, a svaki sprat ima svoju mapu. Slika plana je sada samo pozadina po želji; raniji tlocrti ostaju kakvi jesu. Marker senzora pokazuje broj, a nedostupan uređaj je crven. Radi i na webu (bez slike).
+- **Mapa kuće** (raniji Tlocrt; Prostorije, Još i kartica na zidnom tabletu): sobe iz Home Assistanta nacrtane kao mapa, jednim dodirom i bez slike. Soba zasvetli kad su u njoj upaljena svetla (jače što ih je više), dobije obrub dok ima pokreta i pokazuje temperaturu, a može i da se boji po njoj. Dodir otvara sobu, duži pritisak pali ili gasi njena svetla. Sobe se prevlače i menjaju veličinu, uređaji na njima idu zajedno sa njima, a svaki sprat ima svoju mapu. Slika plana je sada samo pozadina po želji; raniji tlocrti ostaju kakvi jesu. Marker senzora pokazuje broj, a nedostupan uređaj je crven. Radi i na webu (bez slike).
+- **Prostorije i imena** (Prostorije, i čarobnjak za montažu): uređaji bez prostorije na jednom mestu. Svetlo može da trepne i vrati se kako je bilo, a senzor se oglasi kad mahnete ispred njega, pa se zna koji je koji. Prostorija se bira jednim dodirom, a predlaže se po imenu uređaja. Ispod su uređaji koji se još zovu po šifri.
+- **Gotova raspoloženja** (Scene): Film, Opušteno, Puno svetlo, Laku noć i Izlazim, sastavljena za svetla i roletne koje kuća ima. „Probaj 10 sekundi” menja samo svetla i vraća ih kako su bila; sačuvano raspoloženje je obična scena u Home Assistantu. Utičnice, brave, garaža i grejanje se ne diraju.
 - Centar: upozorenja dežurnom mejlom (SMTP firme) ili Telegramom kad se kuća ne javi, sa rasporedom dežurstava, prosleđivanjem sledećem i administratorima ako niko ne preuzme, tihim satima i „Preuzimam” (vidi se i na ekranu za zid).
 - Centar: prijava u dva koraka (TOTP) sa rezervnim kodovima, obavezna za administratore (po izboru za sve); administrator može poništiti drugome.
 - Centar: stranice „Moj nalog” i „Podešavanja”.
 - Centar: šifrovane dnevne rezervne kopije sa vraćanjem (`hub restore`), spisak prijavljenih pregledača sa odjavom, `/healthz`, provera zdravlja u Dockeru i `OSH_HUB_PING_URL` za spoljni nadzor.
 - Centar: serviser može da vidi samo dodeljene kuće, pojedinačno ili po regionu.
 - Centar: prijave kvarova sa rokovima iz ugovora; kad kuća padne, prijava se otvara sama. Uz to istorija dostupnosti po danima i mesecima, i u mesečnom izveštaju.
+- Centar: „Znam za ovo” na nedostupnom uređaju ili praznoj bateriji (uz napomenu, npr. „deo je naručen”). Takav kvar ne drži kuću žutom i ne budi dežurnog, a čim uređaj proradi oznaka se sama briše, pa se sledeći kvar opet vidi. Klijent vidi samo da serviser zna.
 - Centar: portal za klijenta (stanje kuće, ugovor, izveštaj, prijava kvara, odobravanje radnji na daljinu), po želji na posebnom portu bez dela za zaposlene.
 - Centar: novi izgled, stakleni paneli preko fotografije planinskog jezera, na svim stranama i na ekranu za zid.
 - Centar: `tool/demo.dart` pokreće centar sa izmišljenim kućama, za razgledanje.

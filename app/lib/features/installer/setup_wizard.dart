@@ -14,6 +14,7 @@ import '../devices/application/device_providers.dart';
 import '../ha_notify/ha_push.dart';
 import '../kiosk/application/device_admin.dart';
 import '../kiosk/application/kiosk_controller.dart';
+import '../rooms/presentation/room_guide_screen.dart';
 
 /// The installer's checklist for a new panel or phone, in order: the
 /// connection, rooms, messages, the kiosk with its PIN, the panel's owner
@@ -133,6 +134,19 @@ class _InstallerSetupScreenState extends ConsumerState<InstallerSetupScreen> {
             done(noRoom == 0, l10n.setupNoRoom(noRoom)),
             const SizedBox(height: 6),
             Text(l10n.setupRoomsHint, style: theme.textTheme.bodySmall),
+            if (noRoom > 0) ...[
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                key: const Key('setupRoomGuide'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const RoomGuideScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.meeting_room_outlined),
+                label: Text(l10n.guideTitle),
+              ),
+            ],
           ],
         ),
       ),

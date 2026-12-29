@@ -12,6 +12,8 @@
 - **Prostorije**: kartica sobe otvara sve u toj sobi; dugme sa paletom gore desno menja
   fotografiju, ikonicu i boju sobe.
 - **Glas**: dugme Assist (dole desno) — recite npr. „ugasi svetla u dnevnoj sobi”.
+- **Mapa kuće** (ikonica mape gore u Prostorijama): „Napravi mapu od mojih prostorija”, pa prevucite svaku na njeno mesto. Dodir otvara prostoriju, duži pritisak pali ili gasi svetla u njoj.
+- **Gotova raspoloženja** (Scene): probajte 10 sekundi, pa sačuvajte ono što vam se sviđa.
 - **Još** (na Početnoj, i gore levo na tabletu): baterije, Na odmoru, Stižem kući, Wi-Fi za goste, Žurka, Buđenje svetlom, Ova nedelja, Mapa kuće i Priča za laku noć.
 - **Stižem kući** sa puta: dugi pritisak na ikonicu aplikacije → „Stižem kući” (ugreje kuću i javi ukućanima).
 - **Na odmoru**: Još → Na odmoru pre puta; po povratku isto mesto → „Vratili smo se”.

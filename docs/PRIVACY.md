@@ -49,7 +49,7 @@ Na isti način serviser dobija i kvar koji prijavite, sa tekstom prijave. Vama n
 
 Centar po izboru instalatera pravi rezervne kopije svih ovih podataka. Uvek su šifrovane lozinkom koju zna samo on.
 
-Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu (ako je tako ugovoreno, tek kad ih odobrite), i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Ovo treba da stoji u ugovoru o održavanju.
+Radnje na daljinu (backup, ažuriranja, restart) instalater pokreće ručno, uz potvrdu (ako je tako ugovoreno, tek kad ih odobrite), i svaka se upisuje u dnevnik koji dobijate u mesečnom izveštaju. Izuzetak je zakazano održavanje: ako ga dogovorite, server instalatera u izabrano vreme sam pravi rezervnu kopiju i, ako je tako dogovoreno, instalira ažuriranja. Plan vidite na svojoj stranici, a ako je ugovoreno da odobravate radnje, bez vašeg odobrenja se ne pokreće i možete ga povući u svakom trenutku. Ovo treba da stoji u ugovoru o održavanju.
 
 ## Dozvole na Androidu
 

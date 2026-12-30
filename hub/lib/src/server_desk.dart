@@ -165,7 +165,7 @@ extension HubDesk on Hub {
           continue;
         }
         final home = store.homeById(o.homeId);
-        if (home == null) continue;
+        if (home == null || _expectedSilent(home)) continue;
         final t =
             autoTicket(home.id) ??
             _openTicket(
@@ -240,10 +240,15 @@ extension HubDesk on Hub {
           continue;
         }
         if (!due(t.tellAfter, urgent: t.urgent)) continue;
-        final notes = t.notes.where((n) => store.clientById(n.by) != null);
+        final own = t.createdBy == 'system';
+        final notes = t.notes.where(
+          (n) => own ? n.by == 'system' : store.clientById(n.by) != null,
+        );
         final reached = await alerts.notify(
           to(home, t.assignee),
-          alerts.texts.fromClientSubject(home, t, first: notes.isEmpty),
+          own
+              ? alerts.texts.maintenanceSubject(home, t)
+              : alerts.texts.fromClientSubject(home, t, first: notes.isEmpty),
           alerts.texts.withLink(
             notes.isEmpty ? t.text : notes.last.text,
             _staffLink('prijava/${t.id}'),
@@ -457,6 +462,7 @@ extension HubDesk on Hub {
         for (final a in _approvalsOf(home).take(20))
           _approvalJson(a, now, forClient: true),
       ],
+      'maintenance': _maintenanceJson(home, now, forClient: true),
     };
   }
 
@@ -867,6 +873,13 @@ extension HubDesk on Hub {
         );
         await store.save();
         _aside(() => _tellStaff(now));
+        return _json(res, _clientView(c, now));
+
+      case ('POST', ['homes', final id, 'maintenance']):
+        final c = _client(r);
+        final home = _clientHome(id, c);
+        _decidePlan(home, c, await _body(r));
+        await store.save();
         return _json(res, _clientView(c, now));
 
       case ('POST', ['tickets', final id, 'notes']):

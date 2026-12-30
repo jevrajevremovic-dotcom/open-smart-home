@@ -5,6 +5,7 @@ import { toast, errorText, field, input, formValues, formDialog, confirmDialog, 
 import { t, lang, setLang, locale, fmtDateTime, fmtDate, fmtMoney } from './i18n.js';
 import { levelOf, levelText, statusPill, reasonLines, knownLabels, reportCard, entryText, availabilityCard } from './homes.js';
 import { ticketsView, ticketView, ticketsCard, approvalNote, clientsCard } from './tickets.js';
+import { maintenanceCard } from './maintenance.js';
 
 const root = document.getElementById('app');
 export let me = null;
@@ -376,7 +377,7 @@ function renderHome(home) {
         h('div', { class: 'what' },
           h('div', {}, entryText(e)),
           h('div', { class: 'muted small' }, [
-            fmtDate(e.at), t(`kind_${e.kind}`), e.byName,
+            fmtDate(e.at), t(`kind_${e.kind}`), e.byName === 'system' ? t('system') : e.byName,
             e.minutes ? `${e.minutes} min` : null,
             e.charge ? fmtMoney(e.charge, c.currency) : null,
           ].filter(Boolean).join(' · '))),
@@ -408,7 +409,7 @@ function renderHome(home) {
 
   shell('homes', head,
     h('div', { class: 'columns' },
-      h('div', {}, stateCard, ticketsCard(home), remoteCard, logCard),
+      h('div', {}, stateCard, ticketsCard(home), remoteCard, maintenanceCard(home, reload), logCard),
       h('div', {}, availabilityCard(home.availability), contractCard, admin ? clientsCard(home, reload) : null,
         reportCard(home, hubName), settingsCard)));
 }

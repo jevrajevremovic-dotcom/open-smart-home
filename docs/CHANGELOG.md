@@ -14,6 +14,7 @@
 - Centar: serviser može da vidi samo dodeljene kuće, pojedinačno ili po regionu.
 - Centar: prijave kvarova sa rokovima iz ugovora; kad kuća padne, prijava se otvara sama. Uz to istorija dostupnosti po danima i mesecima, i u mesečnom izveštaju.
 - Centar: „Znam za ovo” na nedostupnom uređaju ili praznoj bateriji (uz napomenu, npr. „deo je naručen”). Takav kvar ne drži kuću žutom i ne budi dežurnog, a čim uređaj proradi oznaka se sama briše, pa se sledeći kvar opet vidi. Klijent vidi samo da serviser zna.
+- Centar: zakazano održavanje. U dogovoreno vreme centar sam napravi rezervnu kopiju i, tek kad je potvrđena, instalira ažuriranja jedno po jedno, pa proveri uređaje. Ako nešto zapne, staje i otvara prijavu. Klijent odobrava plan i može da ga povuče.
 - Centar: portal za klijenta (stanje kuće, ugovor, izveštaj, prijava kvara, odobravanje radnji na daljinu), po želji na posebnom portu bez dela za zaposlene.
 - Centar: novi izgled, stakleni paneli preko fotografije planinskog jezera, na svim stranama i na ekranu za zid.
 - Centar: `tool/demo.dart` pokreće centar sa izmišljenim kućama, za razgledanje.

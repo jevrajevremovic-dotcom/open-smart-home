@@ -4,6 +4,7 @@ import { h, clear, icon, api } from './dom.js';
 import { t, lang, setLang, fmtDateTime, fmtDate, fmtMoney } from './i18n.js';
 import { toast, errorText, field, input, formValues, formDialog, confirmDialog, check, onSignedOut } from './ui.js';
 import { reasonLines, knownLabels, reportCard, availabilityCard, ticketTitle } from './homes.js';
+import { planAsks, clientMaintenance } from './maintenance.js';
 
 const root = document.getElementById('app');
 let me = null;
@@ -127,6 +128,7 @@ function homePage(home, data) {
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn primary', type: 'button', onclick: () => reportDialog(home) }, icon('build'), t('clientReport'))),
     waiting.map((a) => approvalCard(a)),
+    planAsks(home, render),
     h('div', { class: 'columns' },
       h('div', {},
         h('section', { class: 'card' }, h('h2', {}, t('stateTitle')),
@@ -139,6 +141,7 @@ function homePage(home, data) {
                 h('li', {}, icon('backup'), h('span', {}, t('backupLast', { time: fmtDateTime(x.lastBackup) }))))
                 : reasonLines(home, { money: false, client: true })),
         ticketsSection(home),
+        clientMaintenance(home, render),
         approvalsSection(home)),
       h('div', {}, agreementCard(home), availabilityCard(home.availability), reportCard(home, hubName, t('clientReportCard')))),
     h('p', { class: 'notice muted small spaced' }, t('clientPrivacy', { hub: hubName })),

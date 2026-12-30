@@ -96,6 +96,8 @@ class HomeHealth {
     Map<String, KnownFault>? known,
     this.updates = const [],
     this.updateIds = const [],
+    this.unattended = const {},
+    this.installing = const {},
     this.lastBackup,
     this.backupKnown = false,
     this.lastOk,
@@ -138,6 +140,14 @@ class HomeHealth {
 
   final List<String> updates;
   final List<String> updateIds;
+
+  /// Of those, what may be installed with nobody watching: `{id: name}`.
+  /// Not the firmware of devices, nor what Home Assistant cannot install
+  /// itself. Only from a fresh reading, as [installing].
+  final Map<String, String> unattended;
+
+  /// Updates Home Assistant says are being installed right now.
+  final Set<String> installing;
   final DateTime? lastBackup;
   final bool backupKnown;
 
@@ -229,6 +239,8 @@ HomeHealth summarizeStates(
   final fine = <String>{};
   final updates = <String>[];
   final updateIds = <String>[];
+  final unattended = <String, String>{};
+  final installing = <String>{};
   DateTime? backup;
   var backupKnown = false;
   for (final raw in states) {
@@ -253,6 +265,11 @@ HomeHealth summarizeStates(
     if (domain == 'update' && state == 'on') {
       updates.add(label);
       updateIds.add(id);
+      final can = attributes['supported_features'];
+      if (attributes['device_class'] != 'firmware' && can is int && can.isOdd) {
+        unattended[id] = label;
+      }
+      if (attributes['in_progress'] == true) installing.add(id);
     }
     final battery = attributes['device_class'] == 'battery';
     if (battery && domain == 'sensor') {
@@ -284,6 +301,8 @@ HomeHealth summarizeStates(
     fine: fine,
     updates: updates..sort(),
     updateIds: updateIds,
+    unattended: unattended,
+    installing: installing,
     lastBackup: backup,
     backupKnown: backupKnown,
     lastOk: now,

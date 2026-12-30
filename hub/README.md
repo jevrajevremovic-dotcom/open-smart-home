@@ -7,6 +7,7 @@ Jedan server za celu instalatersku firmu. Vidi Home Assistant svake kuće koju s
 - **Prijave:** kvarovi koje prijavi klijent ili serviser, a kad kuća padne centar prijavu otvori sam. Uz to ide dostupnost po danima i rokovi iz ugovora.
 - **Portal za klijenta:** klijent na svojoj stranici vidi kuću, ugovor i izveštaje, prijavljuje kvar i odobrava radnje na daljinu.
 - **Na daljinu:** backup, ažuriranja i restart Home Assistanta, svaki put uz potvrdu.
+- **Zakazano održavanje:** rezervna kopija i ažuriranja sami od sebe, u dogovoreno vreme (vidi dole).
 - **Tim:** administratori i serviseri, svako sa svojom prijavom, i zapis svake radnje. Serviser može da vidi sve kuće ili samo dodeljene.
 - **Ekran za zid:** tamna tabla na kojoj su kuće koje traže nekoga velike i čitaju se sa druge strane sobe, a kuće koje su u redu stoje u traci na dnu.
 
@@ -20,7 +21,8 @@ Centar sa vašeg servera čita Home Assistant klijenta preko njegovog REST API-j
 - vreme poslednjeg backup-a;
 - nazive ažuriranja na čekanju;
 - verziju Home Assistanta;
-- od kada do kada se kuća nije javljala.
+- od kada do kada se kuća nije javljala;
+- plan zakazanog održavanja i poslednjih 20 termina: šta je instalirano i šta posle toga nije radilo.
 
 Stanja svetala, kamera, prisutnosti i ostalog ne čuva. To ipak jesu podaci koji napuštaju kuću klijenta, pa **klijent to treba da zna i da odobri u ugovoru o održavanju**. Centar to piše i na svojoj početnoj strani.
 
@@ -36,6 +38,22 @@ Stanja svetala, kamera, prisutnosti i ostalog ne čuva. To ipak jesu podaci koji
 - **Ekrani za zid:** nemaju lozinku. Povezuju se kodom koji administrator upiše u centar. Ekran vidi samo stanje kuća i imena klijenata, bez iznosa i kontakata, i može se odvezati u svakom trenutku.
 - **Sertifikati:** ispravnost sertifikata se proverava. Nevažeći sertifikat znači grešku, a ne prihvatanje.
 - **Otvoreni internet:** centar ne treba da bude na njemu. Pristup ide preko Tailscale-a (ili VPN-a). Izuzetak je poseban port samo sa klijentskim stranicama (vidi „Portal za klijenta”).
+
+## Zakazano održavanje
+
+Na strani kuće izaberete koliko često (svakog dana, jednom nedeljno ili mesečno), dan i sat, i da li se posle kopije instaliraju i ažuriranja. Ako po ugovoru klijent odobrava radnje, plan prvo odobrava on. Njegovo „da” važi za sve termine dok ga ne povuče ili dok se plan ne izmeni.
+
+Kad dođe vreme, centar:
+
+1. traži od Home Assistanta automatsku rezervnu kopiju i čeka da je on potvrdi (najduže sat vremena). Bez potvrde se ništa ne instalira;
+2. instalira ažuriranja jedno po jedno, a sam Home Assistant poslednji. Firmver uređaja preskače, jer prekinut firmver može da pokvari uređaj;
+3. posle najmanje 10 minuta poredi uređaje sa stanjem pre početka.
+
+Ako nešto ne uspe, centar staje i otvara prijavu, a poruka dežurnom ide posle tihih sati. Kratak prekid zbog restarta nikoga ne budi. Ako se kuća ni posle pola sata ne javi, stiže obično upozorenje. Prekid tokom ažuriranja ulazi u dostupnost kuće.
+
+Termin traje 3 sata: toliko centar pokušava ako se kuća ne javlja, i posle toga ne počinje novo ažuriranje. Vreme je po satu centra (`TZ`).
+
+Uslov: u Home Assistantu klijenta moraju biti podešene automatske rezervne kopije (Podešavanja → Sistem → Rezervne kopije). Centar ne ume da vrati kopiju; to radi serviser.
 
 ## Pokretanje (Docker)
 
@@ -53,7 +71,7 @@ U `docker-compose.yml` podesite:
 - `OSH_HUB_POLL_SECONDS`: koliko često se kuće čitaju (podrazumevano 120, najmanje 30);
 - `OSH_HUB_URL`: adresa centra (npr. `https://centar.tailnet.ts.net`), za link u upozorenjima;
 - `OSH_HUB_LANG`: jezik upozorenja, `sr` (podrazumevano) ili `en`;
-- `TZ`: vremenska zona za tihe sate i vremena u porukama (podrazumevano `Europe/Belgrade`);
+- `TZ`: vremenska zona za zakazano održavanje, tihe sate i vremena u porukama (podrazumevano `Europe/Belgrade`);
 - `OSH_HUB_TRUST_PROXY`: `true` samo kad do centra može isključivo proxy (kao u datom `docker-compose.yml`, gde je port otvoren samo na 127.0.0.1). Tada se pogrešni pokušaji broje po adresi pregledača;
 - `OSH_HUB_BACKUP_DIR`: fascikla za rezervne kopije (podrazumevano `/data/backups`);
 - `OSH_HUB_CLIENT_PORT` i `OSH_HUB_CLIENT_URL`: poseban port za klijentske stranice i njegova adresa (vidi „Portal za klijenta”);

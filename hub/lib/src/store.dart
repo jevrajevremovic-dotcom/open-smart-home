@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'desk.dart';
 import 'health.dart';
+import 'maintenance.dart';
 import 'secrets.dart';
 
 enum Role { admin, tech }
@@ -371,6 +372,7 @@ class Home {
     this.remoteUrl,
     this.region = '',
     this.watchedSince,
+    this.maintenance,
     Contract? contract,
     List<ServiceEntry>? entries,
   }) : contract = contract ?? Contract(),
@@ -387,6 +389,9 @@ class Home {
   /// Since when the hub keeps track of the home's outages.
   DateTime? watchedSince;
 
+  /// The agreed maintenance, if any.
+  MaintenancePlan? maintenance;
+
   /// The long-lived access token, sealed with AES-GCM (see `TokenSealer`).
   String sealedToken;
   final DateTime createdAt;
@@ -402,6 +407,7 @@ class Home {
     'watchedSince': watchedSince?.toUtc().toIso8601String(),
     'sealedToken': sealedToken,
     'createdAt': createdAt.toUtc().toIso8601String(),
+    'maintenance': maintenance?.toJson(),
     'contract': contract.toJson(),
     'entries': [for (final e in entries) e.toJson()],
   };
@@ -417,6 +423,10 @@ class Home {
         : null,
     sealedToken: j['sealedToken']! as String,
     createdAt: DateTime.parse(j['createdAt']! as String),
+    maintenance: switch (j['maintenance']) {
+      final Map<String, Object?> m => MaintenancePlan.fromJson(m),
+      _ => null,
+    },
     contract: Contract.fromJson(j['contract'] as Map<String, Object?>?),
     entries: [
       for (final e in (j['entries'] as List<Object?>? ?? const []))
@@ -688,6 +698,7 @@ class HubStore {
   final blind = <BlindSpot>[];
   final clients = <ClientAccount>[];
   final approvals = <Approval>[];
+  final runs = <MaintenanceRun>[];
 
   /// The number of the last ticket; never used twice.
   int lastTicket = 0;
@@ -722,6 +733,7 @@ class HubStore {
     blind.addAll(list('blind').map(BlindSpot.fromJson));
     clients.addAll(list('clients').map(ClientAccount.fromJson));
     approvals.addAll(list('approvals').map(Approval.fromJson));
+    runs.addAll(list('runs').map(MaintenanceRun.fromJson));
     lastTicket = (j['lastTicket'] as num?)?.toInt() ?? 0;
     lastRound = j['lastRound'] is String
         ? DateTime.parse(j['lastRound']! as String)
@@ -748,6 +760,7 @@ class HubStore {
     'blind': [for (final b in blind) b.toJson()],
     'clients': [for (final c in clients) c.toJson()],
     'approvals': [for (final a in approvals) a.toJson()],
+    'runs': [for (final r in runs) r.toJson()],
     'lastTicket': lastTicket,
     'lastRound': lastRound?.toUtc().toIso8601String(),
     'settings': settings.toJson(),
@@ -813,6 +826,7 @@ class HubStore {
     outages.removeWhere((o) => o.homeId == home.id);
     tickets.removeWhere((t) => t.homeId == home.id);
     approvals.removeWhere((a) => a.homeId == home.id);
+    runs.removeWhere((r) => r.homeId == home.id);
     for (final u in users) {
       u.homeIds.remove(home.id);
     }

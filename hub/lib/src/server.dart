@@ -8,11 +8,13 @@ import 'desk.dart';
 import 'health.dart';
 import 'home_assistant.dart';
 import 'limiter.dart';
+import 'maintenance.dart';
 import 'secrets.dart';
 import 'store.dart';
 import 'totp.dart';
 
 part 'server_desk.dart';
+part 'server_maintenance.dart';
 
 /// Maintenance the hub can run in a client's Home Assistant: documented
 /// services, offered only when that Home Assistant lists them.
@@ -130,6 +132,7 @@ class Hub {
       baseUrl: config.baseUrl,
       lang: config.lang,
       channelsOverride: alertChannels,
+      silenceExpected: _expectedSilent,
     );
   }
 
@@ -153,6 +156,7 @@ class Hub {
   DateTime? lastRound;
   late final DateTime _started = _clock();
   bool _polling = false;
+  bool _maintaining = false;
 
   /// Messages on their way (see `_aside`).
   final _asides = <Future<void>>{};
@@ -209,7 +213,7 @@ class Hub {
       // Escalation and the end of quiet hours do not wait for a poll.
       _alertTimer = Timer.periodic(
         const Duration(minutes: 1),
-        (_) => unawaited(checkAlerts()),
+        (_) => unawaited(maintain().whenComplete(checkAlerts)),
       );
     }
   }
@@ -1137,6 +1141,7 @@ class Hub {
         final fee = b['monthlyFee'];
         final respond = _hours(b['respondHours']);
         final resolve = _hours(b['resolveHours']);
+        final asked = home.contract.approvals;
         home.contract
           ..respondHours = respond
           ..resolveHours = resolve
@@ -1150,6 +1155,7 @@ class Hub {
           ..since = parseDay(b['since'])
           ..notes = _text(b['notes'], 2000);
         store.log(user.id, 'contract.edit', id, home.name);
+        if (!asked && home.contract.approvals) _askAboutPlan(home);
         await store.save();
         return _json(res, _homeJson(home, now, full: true, staff: user));
 
@@ -1211,6 +1217,21 @@ class Hub {
               ? null
               : KnownFault(by: user.id, at: now, note: _text(b['note'], 200)),
         );
+        return _json(res, _homeJson(home, now, full: true, staff: user));
+
+      case ('PUT', ['homes', final id, 'maintenance']):
+        final user = _staff(r);
+        final home = _home(id, user);
+        _setPlan(home, user, await _body(r), now);
+        await store.save();
+        return _json(res, _homeJson(home, now, full: true, staff: user));
+
+      case ('DELETE', ['homes', final id, 'maintenance']):
+        final user = _staff(r);
+        final home = _home(id, user);
+        home.maintenance = null;
+        store.log(user.id, 'maintenance.off', id, home.name);
+        await store.save();
         return _json(res, _homeJson(home, now, full: true, staff: user));
 
       case ('GET', ['homes', final id, 'actions']):
@@ -1875,6 +1896,7 @@ class Hub {
           for (final a in _approvalsOf(home).take(10)) _approvalJson(a, now),
         ],
         'hasClient': _clientsOf(home).isNotEmpty,
+        'maintenance': _maintenanceJson(home, now),
         if (staff?.role == Role.admin)
           'clients': [
             for (final x in store.clients)

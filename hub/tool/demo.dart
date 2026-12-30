@@ -247,6 +247,38 @@ Future<void> main() async {
     ),
   ]);
 
+  MaintenancePlan plan({bool? approved}) => MaintenancePlan(
+    every: Every.week,
+    weekday: DateTime.tuesday,
+    hour: 3,
+    updates: true,
+    setBy: 'marko',
+    setAt: ago(days: 20),
+    approved: approved,
+  );
+  // Waits for the client / went well / stopped at new faults.
+  store.homes[0].maintenance = plan();
+  store.homes[1].maintenance = plan();
+  store.homes[2].maintenance = plan();
+  MaintenanceRun run(int home, int days, RunStep how) => MaintenanceRun(
+    id: 'run-$home-$days',
+    homeId: 'demo-home-$home',
+    at: ago(days: days),
+    until: ago(days: days, hours: -3),
+    stepAt: ago(days: days),
+    step: how,
+    backupAt: ago(days: days),
+    endedAt: ago(days: days, minutes: -25),
+    installed: ['HACS', 'Home Assistant Core'],
+  );
+  store.runs.addAll([
+    run(1, 14, RunStep.done),
+    run(1, 7, RunStep.done),
+    run(2, 7, RunStep.failed)
+      ..reason = 'new_faults'
+      ..broken = ['Svetlo garaža'],
+  ]);
+
   final hub = Hub(
     HubConfig(
       dataDir: dir,

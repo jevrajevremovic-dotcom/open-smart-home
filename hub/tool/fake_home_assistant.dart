@@ -15,6 +15,11 @@ class FakeHomeAssistant {
   final String token;
   List<Map<String, Object?>> states;
   final calls = <String>[];
+  DateTime Function() clock = DateTime.now;
+
+  /// Off: the call is accepted and nothing comes of it.
+  bool backupWorks = true;
+  bool installWorks = true;
 
   /// Off: answers every request with 502, as a dead server behind a proxy.
   bool online = true;
@@ -69,19 +74,17 @@ class FakeHomeAssistant {
       final name = path.substring('/api/services/'.length).replaceAll('/', '.');
       final body = await utf8.decoder.bind(r).join();
       calls.add(body.isEmpty || body == '{}' ? name : '$name $body');
-      if (name == 'backup.create_automatic') {
+      if (name == 'backup.create_automatic' && backupWorks) {
         _set(
           'sensor.backup_last_successful_automatic_backup',
-          DateTime.now().toUtc().toIso8601String(),
+          clock().toUtc().toIso8601String(),
         );
       }
-      if (name == 'update.install') {
+      if (name == 'update.install' && installWorks) {
+        final ids = (jsonDecode(body) as Map)['entity_id'] as List;
         states = [
           for (final s in states)
-            if ((s['entity_id']! as String).startsWith('update.'))
-              {...s, 'state': 'off'}
-            else
-              s,
+            if (ids.contains(s['entity_id'])) {...s, 'state': 'off'} else s,
         ];
       }
       res.write('[]');
@@ -126,6 +129,7 @@ List<Map<String, Object?>> troubledHome(DateTime now) => [
   }),
   state('update.home_assistant_core_update', 'on', {
     'friendly_name': 'Home Assistant Core',
+    'supported_features': 31,
   }),
   state(
     'sensor.backup_last_successful_automatic_backup',

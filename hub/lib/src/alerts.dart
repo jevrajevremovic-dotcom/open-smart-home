@@ -7,6 +7,7 @@ import 'package:mailer/smtp_server.dart';
 
 import 'desk.dart';
 import 'health.dart';
+import 'maintenance.dart';
 import 'secrets.dart';
 import 'store.dart';
 
@@ -259,6 +260,109 @@ class AlertTexts {
       _sr ? 'Odobrite ili odbijte: $link' : 'Approve or refuse: $link',
   ].join('\n');
 
+  String maintenanceAsk(MaintenancePlan p, String? link) {
+    final hour = '${'${p.hour}'.padLeft(2, '0')}:00';
+    final day = (_sr ? _daysSr : _daysEn)[p.weekday - 1];
+    final what = p.updates
+        ? (_sr
+              ? 'rezervna kopija, pa ažuriranja koja tada čekaju'
+              : 'a backup, then the updates waiting at that time')
+        : (_sr ? 'rezervna kopija' : 'a backup');
+    final when = switch (p.every) {
+      Every.day => _sr ? 'svakog dana' : 'every day',
+      Every.week => _sr ? 'jednom nedeljno, $day' : 'every week, $day',
+      Every.month =>
+        _sr
+            ? 'jednom mesečno, $day u prvih sedam dana'
+            : 'every month, $day in the first seven days',
+    };
+    return [
+      _sr
+          ? 'Serviser predlaže redovno održavanje na daljinu: $what.'
+          : 'The technician proposes regular remote maintenance: $what.',
+      _sr ? 'Kada: $when od $hour.' : 'When: $when from $hour.',
+      if (link != null)
+        _sr ? 'Odobrite ili odbijte: $link' : 'Approve or refuse: $link',
+    ].join('\n');
+  }
+
+  static const _daysSr = [
+    'ponedeljak',
+    'utorak',
+    'sreda',
+    'četvrtak',
+    'petak',
+    'subota',
+    'nedelja',
+  ];
+  static const _daysEn = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  String get maintenanceTitle => _sr
+      ? 'Zakazano održavanje nije prošlo kako treba'
+      : 'Scheduled maintenance did not go as planned';
+
+  String maintenanceSubject(Home home, Ticket t) =>
+      '„${home.name}”: $maintenanceTitle (#${t.number})';
+
+  String maintenanceWhy(String code, MaintenanceRun run) {
+    final update = run.queue.firstOrNull?.$2 ?? '';
+    final silent = run.step == RunStep.missed;
+    return [
+      switch (code) {
+        'hub_off' =>
+          _sr
+              ? 'Termin je propušten: centar tada nije radio ili nije imao internet.'
+              : 'The time was missed: the hub was off or had no internet.',
+        'silent' when silent =>
+          _sr
+              ? 'Termin je propušten: kuća se tada nije javljala.'
+              : 'The time was missed: the home was not answering.',
+        'silent' =>
+          _sr
+              ? 'Kuća se ne javlja posle ažuriranja.'
+              : 'The home is not answering after the updates.',
+        'backup_missing' =>
+          _sr
+              ? 'Ovaj Home Assistant nema automatsku rezervnu kopiju. Ništa nije menjano.'
+              : 'This Home Assistant has no automatic backup. Nothing was changed.',
+        'backup_refused' =>
+          _sr
+              ? 'Home Assistant je odbio da napravi rezervnu kopiju. Ništa nije menjano.'
+              : 'Home Assistant refused to make a backup. Nothing was changed.',
+        'backup_unconfirmed' =>
+          _sr
+              ? 'Rezervna kopija nije potvrđena za sat vremena. Ažuriranja nisu pokretana.'
+              : 'The backup was not confirmed within an hour. No update was started.',
+        'new_faults' =>
+          _sr
+              ? 'Posle ažuriranja se ne javljaju: ${run.broken.join(', ')}.'
+              : 'Not answering after the updates: ${run.broken.join(', ')}.',
+        'update_unconfirmed' =>
+          _sr
+              ? 'Ažuriranje „$update” nije potvrđeno na vreme.'
+              : 'The update “$update” was not confirmed in time.',
+        _ =>
+          _sr
+              ? 'Home Assistant je odbio ažuriranje „$update”.'
+              : 'Home Assistant refused the update “$update”.',
+      },
+      if (run.installed.isNotEmpty)
+        _sr
+            ? 'Instalirano: ${run.installed.join(', ')}.'
+            : 'Installed: ${run.installed.join(', ')}.',
+      if (run.left > 0)
+        _sr ? 'Nije instalirano: ${run.left}.' : 'Not installed: ${run.left}.',
+    ].join('\n');
+  }
+
   String withLink(String text, String? link) =>
       [if (text.isNotEmpty) text, ?link].join('\n\n');
 
@@ -278,6 +382,7 @@ class AlertEngine {
     this.baseUrl,
     this.lang = 'sr',
     this.channelsOverride,
+    this.silenceExpected,
   });
 
   final HubStore store;
@@ -290,6 +395,9 @@ class AlertEngine {
 
   /// Tests replace the real channels.
   final List<AlertChannel> Function()? channelsOverride;
+
+  /// A home restarting in its agreed maintenance raises no alert.
+  final bool Function(Home home)? silenceExpected;
 
   AlertSettings get settings => store.settings.alerts;
   AlertTexts get texts => AlertTexts(lang);
@@ -469,6 +577,7 @@ class AlertEngine {
         final down = open(AlertKind.down);
         if (level == HomeLevel.down) {
           if (down == null &&
+              !(silenceExpected?.call(home) ?? false) &&
               now.difference(since) >= Duration(minutes: s.downMinutes)) {
             open(AlertKind.attention)?.closedAt = now;
             final alert = Alert(

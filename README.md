@@ -72,7 +72,7 @@ Open-source, lokalno orijentisana Smart Home aplikacija za Android telefone, tab
 - Verzija sa sopstvenim imenom, bojom, logom i kontaktom podrške (`tool/build_brand.sh`), vođeno podešavanje i servisni ekran sa dijagnostikom bez tajni
 - Zidni tablet kao upravljani uređaj (device owner): aplikacija je početni ekran i ne može se izaći iz nje — vidi [INSTALLER.md](docs/INSTALLER.md)
 - Rezervna kopija podešavanja tableta u Home Assistantu, vraćanje jednim dodirom
-- **Centar za kuće** ([hub/](hub/README.md)): server za instalatersku firmu, sa stanjem svih kuća, ugovorima i uplatama, dnevnikom servisa, backup-om i ažuriranjima na daljinu, nalozima za zaposlene i ekranom za zid kancelarije koji radi 24/7
+- **Centar za kuće** ([hub/](hub/README.md)): server za instalatersku firmu, sa stanjem svih kuća, ugovorima i uplatama, dnevnikom servisa, backup-om i ažuriranjima na daljinu (i zakazano, uz odobrenje klijenta), nalozima za zaposlene i ekranom za zid kancelarije koji radi 24/7
 
 **Svakodnevno**
 - „Još”: baterije (sa podsetnikom u HA), Na odmoru, Stižem kući, Wi-Fi za goste (QR), Žurka, buđenje svetlom, „Ova nedelja”, tlocrt i priča za laku noć

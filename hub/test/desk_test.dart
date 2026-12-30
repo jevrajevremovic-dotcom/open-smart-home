@@ -611,6 +611,243 @@ void main() {
       expect(b.calls, hasLength(1));
     });
 
+    group('maintenance', () {
+      late Browser x;
+      late String id;
+      final update = {'friendly_name': 'HACS', 'supported_features': 1};
+      final weekly = {'every': 'week', 'weekday': 2, 'hour': 3};
+
+      Future<void> tick([Duration step = const Duration(minutes: 1)]) async {
+        clock = clock.add(step);
+        await hub.maintain();
+        await hub.checkAlerts();
+        await hub.settled();
+      }
+
+      Future<Json> plan(Json body) =>
+          x.ok('PUT', '/api/homes/$id/maintenance', body);
+      Json maintenance(Json home) => home['maintenance']! as Json;
+      MaintenanceRun last() => hub.store.runs.last;
+      Future<void> toDue() async {
+        clock = hub.store.homeById(id)!.maintenance!.next!;
+        await tick();
+      }
+
+      setUp(() async {
+        a.clock = b.clock = () => clock;
+        x = await admin();
+        hub.store.settings.alerts.enabled = true;
+        id = await home(x, b, 'Kuća Zemun');
+      });
+
+      test('the next time, by day, week and month', () {
+        MaintenancePlan p(Every e, int day) => MaintenancePlan(
+          every: e,
+          weekday: day,
+          hour: 3,
+          updates: false,
+          setBy: '',
+          setAt: clock,
+        );
+        // A Wednesday.
+        final now = DateTime(2026, 12, 30, 12);
+        expect(p(Every.day, 1).nextAfter(now), DateTime(2026, 12, 31, 3));
+        expect(p(Every.week, 3).nextAfter(now), DateTime(2027, 1, 6, 3));
+        expect(p(Every.month, 5).nextAfter(now), DateTime(2027, 1, 1, 3));
+        expect(p(Every.month, 4).nextAfter(now), DateTime(2027, 1, 7, 3));
+        expect(
+          p(Every.week, 3).nextAfter(DateTime(2027, 1, 6, 3)),
+          DateTime(2027, 1, 13, 3),
+        );
+      });
+
+      test('backup first, then updates one by one, its own last', () async {
+        b.states = [
+          ...b.states,
+          state('update.hacs_update', 'on', update),
+          state('update.brava', 'on', {...update, 'device_class': 'firmware'}),
+          state('update.bez_instalacije', 'on', {'supported_features': 0}),
+        ];
+        await plan({...weekly, 'updates': true});
+        await tick();
+        expect(b.calls, isEmpty, reason: 'not due yet');
+        await toDue();
+        expect(b.calls, ['backup.create_automatic']);
+        await tick();
+        expect(b.calls.last, contains('update.hacs_update'));
+        await tick();
+        expect(b.calls.last, contains('home_assistant_core'));
+        expect(b.calls, hasLength(3));
+        await tick();
+        expect(last().step, RunStep.settle);
+        await tick(const Duration(minutes: 10));
+        expect(last().step, RunStep.done);
+        expect(last().installed, ['HACS', 'Home Assistant Core']);
+        final h = await x.ok('GET', '/api/homes/$id');
+        expect(
+          list(h, 'entries').first['text'],
+          'maintenance|HACS|Home Assistant Core',
+        );
+        expect(h['ticketList'], isEmpty);
+        // Not again until next week.
+        await tick();
+        expect(b.calls, hasLength(3));
+        expect(
+          hub.store.homeById(id)!.maintenance!.next!.difference(last().at),
+          greaterThan(const Duration(days: 6)),
+        );
+      });
+
+      test('no update without a confirmed backup', () async {
+        b.backupWorks = false;
+        await plan({...weekly, 'updates': true});
+        await toDue();
+        await tick(const Duration(minutes: 59));
+        expect(last().active, isTrue);
+        await tick();
+        expect(last().reason, 'backup_unconfirmed');
+        expect(b.calls, ['backup.create_automatic']);
+        expect(sent, isEmpty, reason: 'quiet hours');
+        await tick(const Duration(hours: 5));
+        expect(sent.single.$2, contains('Zakazano održavanje'));
+        // The same trouble a week later: the same ticket.
+        await toDue();
+        await tick(const Duration(hours: 1));
+        expect(hub.store.runs, hasLength(2));
+        expect(hub.store.tickets.single.notes, hasLength(1));
+
+        // A Home Assistant without that backup is told apart.
+        b.services = {'update.install'};
+        await toDue();
+        expect(last().reason, 'backup_missing');
+      });
+
+      test('a restart is no alarm, a home that stays silent is', () async {
+        await plan({...weekly, 'updates': true});
+        await toDue();
+        await tick();
+        expect(last().step, RunStep.update);
+        b.online = false;
+        await tick();
+        await tick(const Duration(minutes: 20));
+        expect(hub.store.alerts, isEmpty);
+        expect(hub.store.tickets, isEmpty);
+        await tick(const Duration(minutes: 10));
+        expect(last().reason, 'silent');
+        expect(hub.store.alerts, hasLength(1));
+        expect(hub.store.tickets, hasLength(1), reason: 'one, not two');
+      });
+
+      test('devices silent since the updates are named', () async {
+        await plan({...weekly, 'updates': true});
+        await toDue();
+        await tick();
+        b.states = [
+          ...b.states,
+          state('light.hodnik', 'unavailable', {'friendly_name': 'Hodnik'}),
+        ];
+        await tick();
+        await tick(const Duration(minutes: 30));
+        expect(last().reason, 'new_faults');
+        expect(last().broken, ['Hodnik']);
+        expect(hub.store.tickets.single.text, contains('Hodnik'));
+      });
+
+      test('a silent home is tried through the window, then missed', () async {
+        await plan(weekly);
+        b.online = false;
+        await toDue();
+        expect(hub.store.runs, isEmpty);
+        await tick(const Duration(hours: 1));
+        expect(hub.store.runs, isEmpty);
+        await tick(const Duration(hours: 2));
+        expect(last().step, RunStep.missed);
+        expect(last().reason, 'silent');
+        expect(b.calls, isEmpty);
+      });
+
+      test('nothing new after the window; survives a restart', () async {
+        await plan({...weekly, 'updates': true});
+        await toDue();
+        await hub.stop();
+        final again = store();
+        await again.load();
+        hub = await start(again);
+        expect(hub.store.runs.single.active, isTrue);
+        await tick(const Duration(hours: 4));
+        expect(last().step, RunStep.done);
+        expect(last().left, 1);
+        expect(b.calls, ['backup.create_automatic'], reason: 'asked once');
+      });
+
+      test('the client says yes to the plan, and can take it back', () async {
+        await x.ok('PUT', '/api/homes/$id/contract', {'approvals': true});
+        final path = '/api/homes/$id/maintenance';
+        final (none, json) = await x.call('PUT', path, weekly);
+        expect((none, json['error']), (409, 'approval_no_client'));
+        final c = await client(x, [id]);
+        Json shown(Json j) => maintenance(list(j, 'homes').single);
+        final mine = '/api/client/homes/$id/maintenance';
+
+        var p = maintenance(await plan({...weekly, 'updates': true}));
+        expect((p['plan']! as Json)['state'], 'pending');
+        await hub.settled();
+        expect(sent.last.$3, contains('utorak'));
+        clock = clock.add(const Duration(days: 8));
+        await tick();
+        expect(b.calls, isEmpty);
+
+        p = shown(await c.ok('GET', '/api/client/homes'));
+        final seen = p['plan']! as Json;
+        expect(seen.containsKey('setByName'), isFalse);
+        // Changed while they were reading: that yes is not for this plan.
+        await plan({...weekly, 'hour': 4, 'updates': true});
+        expect(
+          (await c.call('POST', mine, {
+            'approve': true,
+            'setAt': seen['setAt'],
+          })).$1,
+          409,
+        );
+        p = shown(await c.ok('GET', '/api/client/homes'));
+        final setAt = (p['plan']! as Json)['setAt'];
+        p = shown(await c.ok('POST', mine, {'approve': true, 'setAt': setAt}));
+        expect((p['plan']! as Json)['state'], 'on');
+        // Saving the same again keeps the yes.
+        p = maintenance(await plan({...weekly, 'hour': 4, 'updates': true}));
+        expect((p['plan']! as Json)['state'], 'on');
+
+        await toDue();
+        expect(b.calls, ['backup.create_automatic']);
+        // Taken back during the run: nothing more is started.
+        await c.ok('POST', mine, {'approve': false, 'setAt': setAt});
+        await tick();
+        expect(last().step, RunStep.done);
+        expect(b.calls, hasLength(1));
+        clock = clock.add(const Duration(days: 8));
+        await tick();
+        expect(b.calls, hasLength(1));
+
+        // Not for somebody else's home.
+        hub.store.clients.single.homeIds.clear();
+        expect(
+          (await c.call('POST', mine, {'approve': true, 'setAt': setAt})).$1,
+          404,
+        );
+      });
+
+      test('only who sees the home sets it; bad times are refused', () async {
+        final (t, _) = await tech(x, {'allHomes': false});
+        final path = '/api/homes/$id/maintenance';
+        expect((await t.call('PUT', path, weekly)).$1, 404);
+        expect((await t.call('DELETE', path)).$1, 404);
+        expect((await x.call('PUT', path, {...weekly, 'hour': 24})).$1, 400);
+        await plan(weekly);
+        final off = await x.ok('DELETE', path);
+        expect(off['maintenance'], isNull);
+      });
+    });
+
     test('a removed home leaves nothing behind', () async {
       final x = await admin();
       final id = await home(x, a, 'Stan Vračar');

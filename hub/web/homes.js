@@ -121,6 +121,11 @@ export function reportText(home, month, installer) {
 
 /// Remote actions are logged as `domain.service`; shown in words.
 export function entryText(e) {
+  // `maintenance|<update>|…`, written by the hub itself.
+  if (e.kind === 'remote' && e.text.split('|')[0] === 'maintenance') {
+    const done = e.text.split('|').slice(1);
+    return done.length ? t('entryMaintenanceUpdates', { list: done.join(', ') }) : t('entryMaintenance');
+  }
   const remote = {
     'backup.create_automatic': 'backup',
     'update.install': 'updates',

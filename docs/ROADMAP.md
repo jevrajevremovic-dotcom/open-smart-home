@@ -58,7 +58,7 @@ Spisak „kasnije” iz prvog plana je takođe urađen:
 3. ✅ Pristup samo dodeljenim kućama (po serviseru ili regionu).
 4. ✅ Prijave (otvaraju se sami kad kuća padne) i istorija dostupnosti po kući; to je osnova za ugovor sa garancijom (SLA).
 5. ✅ Portal za klijenta: izveštaji, ugovor, prijava kvara i odobravanje radnji na daljinu. Za kasnije: prijava klijenta u dva koraka.
-6. Zakazano održavanje: noćni backup i ažuriranja u terminu koji je klijent odobrio.
+6. ✅ Zakazano održavanje: backup i ažuriranja u terminu koji je klijent odobrio. Ostaje proba na pravom Home Assistantu.
 7. Metrike. Prava baza (SQLite/Postgres) nije planirana. ✅ Dnevna šifrovana rezervna kopija, `/healthz` i spoljni nadzor već postoje.
 8. Inventar po kući (uređaji, serijski brojevi, garancije) i zajednički cenovnik i ponude u centru.
 9. Prijava firmenim nalogom (Google Workspace / Microsoft 365).
